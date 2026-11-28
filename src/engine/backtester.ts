@@ -55,7 +55,7 @@ export function runBacktest(
   const atrPeriod = config.atrPeriod ?? 14;
   const atrStopMult = config.atrStopMult ?? 1.5;
   const riskReward = config.riskReward ?? 2.2;
-  const maxHoldBars = config.maxHoldBars ?? 64;
+  const maxHoldBars = config.maxHoldBars ?? 240;
   const commissionR = config.commissionR ?? 0.04; // Spread + slippage drag in R units
 
   const atr = computeAtrSeries(bars, atrPeriod);

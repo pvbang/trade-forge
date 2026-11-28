@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 import LightweightChartCanvas from './components/LightweightChartCanvas';
 import BacktestPanel from './components/BacktestPanel';
+import WealthAcceleratorPanel from './components/WealthAcceleratorPanel';
 import TpSlDashboardView from './components/TpSlDashboardView';
 import PineStudioView from './components/PineStudioView';
 import IndicatorsHubView from './components/IndicatorsHubView';
@@ -319,7 +320,7 @@ export default function App() {
   const [studioRun, setStudioRun] = useState<CompiledIndicatorRun | null>(null);
 
   // Terminal bottom drawer tab & backtest params
-  const [bottomTab, setBottomTab] = useState<'signals' | 'backtest' | 'tpsl'>('signals');
+  const [bottomTab, setBottomTab] = useState<'signals' | 'backtest' | 'tpsl' | 'wealth'>('signals');
   const [backtestIndId, setBacktestIndId] = useState<string>(ELITE_INDICATORS[0].id);
   const [btSlTpMode, setBtSlTpMode] = useState<'structural' | 'fixed_rr'>('structural');
   const [btRiskReward, setBtRiskReward] = useState<number>(ELITE_INDICATORS[0].defaultRiskReward);
@@ -976,24 +977,28 @@ export default function App() {
       .sort((a, b) => b.time - a.time);
   }, [compiledRuns, indicatorSettings]);
 
-  const terminalBacktestMetrics = useMemo(() => {
-    if (displayBars.length < 20) return null;
-    const chosenRun =
+  const activeAnalyticsRun = useMemo(() => {
+    return (
       compiledRuns.find((r) => r.indicatorId === backtestIndId && r.ok) ||
-      compiledRuns.find((r) => r.ok);
-    if (!chosenRun) return null;
+      compiledRuns.find((r) => r.ok) ||
+      null
+    );
+  }, [compiledRuns, backtestIndId]);
+
+  const terminalBacktestMetrics = useMemo(() => {
+    if (displayBars.length < 20 || !activeAnalyticsRun) return null;
     return runBacktest(
       displayBars,
-      chosenRun.signals,
+      activeAnalyticsRun.signals,
       {
-        indicatorId: chosenRun.indicatorId,
-        indicatorName: chosenRun.name,
+        indicatorId: activeAnalyticsRun.indicatorId,
+        indicatorName: activeAnalyticsRun.name,
         symbol,
         interval,
       },
       { slTpMode: btSlTpMode, riskReward: btRiskReward, atrStopMult: btAtrStop }
     );
-  }, [displayBars, compiledRuns, backtestIndId, symbol, interval, btSlTpMode, btRiskReward, btAtrStop]);
+  }, [displayBars, activeAnalyticsRun, symbol, interval, btSlTpMode, btRiskReward, btAtrStop]);
 
   const handleSelectReplayBar = useCallback((barIndex: number) => {
     setReplayIndex(barIndex);
@@ -1803,6 +1808,17 @@ export default function App() {
                       >
                         TP/SL 1000 Pip
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => setBottomTab('wealth')}
+                        className={`min-h-[34px] rounded-md px-3 font-medium transition-colors whitespace-nowrap shrink-0 ${
+                          bottomTab === 'wealth'
+                            ? 'bg-white text-slate-900 shadow-xs dark:bg-[#1E2638] dark:text-[#E5A93B]'
+                            : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        Wealth / Kelly
+                      </button>
                     </div>
 
                     {bottomTab === 'signals' && (
@@ -1838,9 +1854,10 @@ export default function App() {
                       </div>
                     )}
 
-                    {bottomTab === 'backtest' && compiledRuns.filter((r) => r.ok).length > 0 && (
+                    {(bottomTab === 'backtest' || bottomTab === 'wealth') &&
+                      compiledRuns.filter((r) => r.ok).length > 0 && (
                       <select
-                        value={terminalBacktestMetrics?.indicatorId || ''}
+                        value={activeAnalyticsRun?.indicatorId || ''}
                         onChange={(e) => {
                           const id = e.target.value;
                           setBacktestIndId(id);
@@ -2191,6 +2208,18 @@ export default function App() {
                       onToggleBacktestOnChart={handleToggleBacktestMode}
                       selectedTradeId={selectedTrade?.id ?? null}
                       onSelectTrade={handleSelectTrade}
+                    />
+                  ) : bottomTab === 'wealth' ? (
+                    <WealthAcceleratorPanel
+                      bars={displayBars}
+                      signals={activeAnalyticsRun?.signals || []}
+                      indicatorName={activeAnalyticsRun?.name || 'Active Indicator'}
+                      symbol={symbol}
+                      interval={interval}
+                      decimals={activeInstrument.decimals}
+                      hasMoreHistory={hasMoreHistory && replayIndex === null}
+                      loadingMoreHistory={loadingMoreHistory}
+                      onLoadMoreHistory={handleLoadMoreHistory}
                     />
                   ) : (
                     <TpSlDashboardView
