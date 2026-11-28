@@ -1,0 +1,6 @@
+{
+  "name": "AurumQuant — Trading Knowledge Codex & Pine Script Terminal",
+  "description": "Structured institutional trading knowledge base synthesized from 60+ sources with a native open-source Pine Script v5/v6 runtime (Resin & PineTS), unlimited Lightweight Charts indicator stacking, quantitative backtesting, and live XAUUSD & Forex feeds.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
