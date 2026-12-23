@@ -247,3 +247,18 @@ aurumquant/
 AurumQuant is released as open-source software for **educational, quantitative research, and analytical purposes**.
 
 > **Risk Disclaimer:** Historical backtest results, TP/SL pip audits, and indicator certainty scores do not guarantee future market performance. Nothing in AurumQuant constitutes financial or investment advice. Always apply strict risk management when trading leveraged instruments.
+
+---
+
+## Quantum Neon EA (XAUUSD · MetaTrader 5)
+
+This repository also hosts the **Quantum Neon** EA (v1.01) — a lightweight multi-strategy MT5 Expert Advisor on XAUUSD built from the Gold Beaver 5.58 core signals + the Forge Trend-Pullback engine:
+
+- Source & build: `ea/QuantumNeon/` (`Quantum Neon v1.01.mq5`, modules, `assets/qn_logo.bmp`, `build.py`)
+- Presets: `presets/QuantumNeon_*.set` (5 strategies × Risk 0.5% / Fixed 0.01)
+- Documentation & validation results: [`QUANTUM_NEON.md`](QUANTUM_NEON.md)
+- Reference source: `ea/Gold Beaver 5.58 HandMapped/` + `ea/Gold_Beaver_5.58 source.zip`
+
+Build (Windows + MT5 installed): `python ea/QuantumNeon/build.py`
+
+Repository layout: `src/`, `server.ts`, `docs/` (AurumQuant web chart terminal) · `knowledge_base/` · `ea/QuantumNeon/` · `presets/` · `QUANTUM_NEON.md`.

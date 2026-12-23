@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Build Quantum Neon EA (Windows + MetaTrader 5).
+
+Why the copy: the dashboard embeds the logo via `#resource "assets\\qn_logo.bmp"`,
+which MetaEditor only resolves when the source tree lives inside the MQL5 data folder.
+MetaEditor's CLI also fails on paths containing spaces, so the main .mq5 is compiled
+through a temporary space-free name.
+
+Usage:
+    python ea/QuantumNeon/build.py
+"""
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+MT5_DIR = r"C:\Program Files\MetaTrader 5"
+METAEDITOR = os.path.join(MT5_DIR, "MetaEditor64.exe")
+DATA = os.path.join(os.environ["APPDATA"], "MetaQuotes", "Terminal",
+                    "D0E8209F77C8CF37AD8BF550E51FF075")
+SRC = os.path.dirname(os.path.abspath(__file__))
+DST = os.path.join(DATA, "MQL5", "Experts", "QuantumNeon")
+EXPERTS = os.path.join(DATA, "MQL5", "Experts")
+
+
+def decode_log(path):
+    raw = open(path, "rb").read()
+    try:
+        return raw.decode("utf-16")
+    except UnicodeDecodeError:
+        return raw.decode("utf-8", errors="replace")
+
+
+def main():
+    if os.path.isdir(DST):
+        shutil.rmtree(DST)
+    shutil.copytree(SRC, DST)
+    mq5s = sorted(f for f in os.listdir(SRC) if f.lower().endswith(".mq5"))
+    if not mq5s:
+        print("ERROR: no .mq5 file in", SRC)
+        return 1
+    mq5_name = mq5s[0]                      # e.g. "Quantum Neon v1.01.mq5"
+    base = os.path.splitext(mq5_name)[0]    # e.g. "Quantum Neon v1.01"
+    tmp_name = "_qn_build.mq5"
+    shutil.copy2(os.path.join(DST, mq5_name), os.path.join(DST, tmp_name))
+    for e in glob.glob(os.path.join(DST, "*.ex5")):
+        os.remove(e)
+    log = os.path.join(DST, "_build.log")
+    if os.path.exists(log):
+        os.remove(log)
+    subprocess.run([METAEDITOR, "/compile:%s" % os.path.join(DST, tmp_name), "/log:%s" % log],
+                   timeout=180)
+    if not os.path.exists(log):
+        print("ERROR: compile log missing (MetaEditor failed to start?)")
+        return 1
+    txt = decode_log(log)
+    m = re.search(r"Result:\s*(\d+)\s*errors?,\s*(\d+)\s*warnings?", txt)
+    if not m:
+        print(txt[-2000:])
+        return 1
+    errs, warns = int(m.group(1)), int(m.group(2))
+    print("[compile] %s errors=%d warnings=%d" % (mq5_name, errs, warns))
+    if errs > 0:
+        print("\n".join(l for l in txt.splitlines() if "error" in l.lower())[:2000])
+        return 1
+    ex5 = os.path.join(DST, "_qn_build.ex5")
+    out_repo = os.path.join(SRC, base + ".ex5")
+    shutil.copy2(ex5, out_repo)
+    os.remove(os.path.join(DST, tmp_name))
+    out_data = os.path.join(EXPERTS, base + ".ex5")
+    shutil.copy2(ex5, out_data)
+    print("ex5 ->", out_repo)
+    print("ex5 ->", out_data)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

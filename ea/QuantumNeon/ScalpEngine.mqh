@@ -1,0 +1,752 @@
+//+------------------------------------------------------------------+
+//| ScalpEngine.mqh — BeaverLite high-frequency scalper engines      |
+//|  - HOGGY : 10 H1-pivot breakout slots (queue state machine)      |
+//|  - UBS   : 3 pivot-breakout groups (H1/H1/M30) with $ trail      |
+//| Ported from Gold Beaver 5.58 (modes 37 / 32). Per-slot magics:    |
+//|  Hoggy: base+36..44, base+50 ; UBS: base+78..80                   |
+//+------------------------------------------------------------------+
+#ifndef BL_SCALP_MQH
+#define BL_SCALP_MQH
+
+#include "Exec.mqh"
+
+#define SC_HOGGY_SLOTS    10
+#define SC_HOGGY_QUEUE    600
+#define SC_UBS_GROUPS     3
+
+struct SHoggySlotCfg
+{
+   int    dir;
+   double f0;
+   double f1;
+   double f2;
+   int    i0;
+   int    i1;
+   int    i2;
+   int    i3;
+   int    i4;
+   double f3;
+   int    magicOff;
+};
+
+struct SHoggyItem
+{
+   int      state;      // 0 waiting, 1 pending, 2 position, 3 retired
+   int      slot;
+   double   rawLvl;
+   double   entry;
+   long     barIdx;
+   ulong    ticket;
+   datetime setupTime;
+   datetime cooldownUntil;
+   bool     movedAway;
+   bool     crossedRaw;
+};
+
+SHoggySlotCfg g_hslots[SC_HOGGY_SLOTS] = {
+   {  1, 0.0006259, 1.9, 15.0, 20, 12, 136, 15, 900, 0.0415, 36 },
+   {  1, 0.0005007, 2.0, 15.0, 20, 18, 127, 20, 300, 0.0332, 37 },
+   {  1, 0.0005665, 2.2, 14.0, 25, 18, 221, 55, 900, 0.0306, 38 },
+   {  1, 0.0004576, 2.2, 21.0,  8, 18, 105, 30, 900, 0.0306, 39 },
+   {  1, 0.0005388, 2.3, 14.0, 20, 18, 135, 60, 900, 0.0300, 40 },
+   { -1, 0.0006390, 1.8, 16.0, 20, 16, 169, 20, 300, 0.0337, 41 },
+   { -1, 0.0005158, 2.0, 14.0, 25, 16, 111, 30, 900, 0.0306, 42 },
+   { -1, 0.0005356, 2.1, 13.0, 10, 12, 260, 15, 900, 0.0425, 43 },
+   { -1, 0.0006350, 1.8, 16.0, 20, 22, 169, 60, 900, 0.0300, 44 },
+   { -1, 0.0005158, 2.0, 14.0, 25, 16, 111, 55, 900, 0.0306, 50 }
+};
+
+SHoggyItem g_hq[SC_HOGGY_QUEUE];
+int        g_hqCount = 0;
+bool       g_hoggyInit = false;
+long       g_hoggyBarCounter = 100000;
+datetime   g_hoggyLastH1Bar = 0;
+double     g_hoggyPrevBid = 0.0;
+double     g_hoggyPrevAsk = 0.0;
+datetime   g_hoggyPrevTickTime = 0;
+
+//--- UBS state
+ENUM_TIMEFRAMES g_ubsTf[SC_UBS_GROUPS];
+int        g_ubsMaxBars[SC_UBS_GROUPS];
+double     g_ubsOffset[SC_UBS_GROUPS];
+bool       g_ubsScaleTrail[SC_UBS_GROUPS];
+ulong      g_ubsPend[6];
+double     g_ubsPendPrice[6];
+datetime   g_ubsPendSetup[6];
+ulong      g_ubsManaged[SC_UBS_GROUPS];
+datetime   g_ubsScaleDay = 0;
+double     g_ubsScaleVal = 1.0;
+datetime   g_ubsNfpDoneDay = 0;
+long       g_ubsLastM5Bucket = -1;
+bool       g_ubsForceRescan = false;
+bool       g_ubsInitDone = false;
+
+datetime   g_nfpDates[128];
+int        g_nfpCount = 0;
+
+bool BL_UseHoggy = false;
+bool BL_UseUbs   = false;
+
+int BL_HoggySlotForMagic(long magic)
+{
+   for(int s = 0; s < SC_HOGGY_SLOTS; s++)
+      if(magic == g_blMagic + g_hslots[s].magicOff) return s;
+   return -1;
+}
+
+void BL_HoggyReset()
+{
+   g_hqCount = 0;
+   g_hoggyInit = false;
+   g_hoggyBarCounter = 100000;
+   g_hoggyLastH1Bar = 0;
+   g_hoggyPrevBid = 0.0; g_hoggyPrevAsk = 0.0; g_hoggyPrevTickTime = 0;
+   for(int i = 0; i < SC_HOGGY_QUEUE; i++) g_hq[i].state = 3;
+}
+
+void BL_UbsReset()
+{
+   for(int i = 0; i < 6; i++) { g_ubsPend[i] = 0; g_ubsPendPrice[i] = 0.0; g_ubsPendSetup[i] = 0; }
+   for(int g = 0; g < SC_UBS_GROUPS; g++) g_ubsManaged[g] = 0;
+   g_ubsScaleDay = 0; g_ubsScaleVal = 1.0; g_ubsNfpDoneDay = 0;
+   g_ubsLastM5Bucket = -1; g_ubsForceRescan = false; g_ubsInitDone = false;
+   g_ubsTf[0] = PERIOD_H1;  g_ubsMaxBars[0] = 50;  g_ubsOffset[0] = 2.0; g_ubsScaleTrail[0] = true;
+   g_ubsTf[1] = PERIOD_H1;  g_ubsMaxBars[1] = 50;  g_ubsOffset[1] = 1.0; g_ubsScaleTrail[1] = true;
+   g_ubsTf[2] = PERIOD_M30; g_ubsMaxBars[2] = 100; g_ubsOffset[2] = 1.0; g_ubsScaleTrail[2] = false;
+}
+
+//--- Hoggy helpers -------------------------------------------------
+bool BL_HoggyIsPivot(int sIdx, int bar)
+{
+   int nOlder = g_hslots[sIdx].i0;
+   int nNewer = g_hslots[sIdx].i1;
+   bool lookHigh = (g_hslots[sIdx].dir > 0);
+   if(Bars(_Symbol, PERIOD_H1) < bar + nOlder + 2) return false;
+   double val = lookHigh ? iHigh(_Symbol, PERIOD_H1, bar) : iLow(_Symbol, PERIOD_H1, bar);
+   if(val <= 0.0) return false;
+   for(int k = MathMax(1, bar - nNewer); k <= bar - 1; k++)
+   {
+      double c = lookHigh ? iHigh(_Symbol, PERIOD_H1, k) : iLow(_Symbol, PERIOD_H1, k);
+      if(lookHigh ? (c >= val) : (c <= val)) return false;
+   }
+   for(int k = bar + 1; k <= bar + nOlder; k++)
+   {
+      double c = lookHigh ? iHigh(_Symbol, PERIOD_H1, k) : iLow(_Symbol, PERIOD_H1, k);
+      if(lookHigh ? (c > val) : (c < val)) return false;
+   }
+   return true;
+}
+
+void BL_HoggyEnqueue(int slotIdx, double rawLvl, long itemBarIdx)
+{
+   for(int k = 0; k < g_hqCount; k++)
+      if(g_hq[k].state != 3 && g_hq[k].slot == slotIdx && g_hq[k].barIdx == itemBarIdx) return;
+   int dst = -1;
+   for(int k = 0; k < g_hqCount; k++)
+      if(g_hq[k].state == 3) { dst = k; break; }
+   if(dst < 0)
+   {
+      if(g_hqCount >= SC_HOGGY_QUEUE) return;
+      dst = g_hqCount++;
+   }
+   double entry = MathRound(rawLvl * (1.0 - (double)g_hslots[slotIdx].dir * g_hslots[slotIdx].f0) * 100.0) / 100.0;
+   g_hq[dst].state = 0;
+   g_hq[dst].slot = slotIdx;
+   g_hq[dst].rawLvl = rawLvl;
+   g_hq[dst].entry = entry;
+   g_hq[dst].barIdx = itemBarIdx;
+   g_hq[dst].ticket = 0;
+   g_hq[dst].setupTime = 0;
+   g_hq[dst].cooldownUntil = 0;
+   g_hq[dst].movedAway = false;
+   g_hq[dst].crossedRaw = false;
+}
+
+bool BL_ClosedMoveOver1Pt(ulong posId, double dir, datetime now)
+{
+   if(posId == 0) return false;
+   if(!HistorySelectByPosition((long)posId))
+   {
+      if(!HistorySelect(now - 30 * 86400, now + 60)) return false;
+   }
+   double entryPx = 0.0, exitPx = 0.0;
+   int tot = HistoryDealsTotal();
+   for(int di = 0; di < tot; di++)
+   {
+      ulong dtk = HistoryDealGetTicket(di);
+      if(dtk == 0) continue;
+      if((ulong)HistoryDealGetInteger(dtk, DEAL_POSITION_ID) != posId) continue;
+      long de = HistoryDealGetInteger(dtk, DEAL_ENTRY);
+      if(de == DEAL_ENTRY_IN) entryPx = HistoryDealGetDouble(dtk, DEAL_PRICE);
+      else if(de == DEAL_ENTRY_OUT || de == DEAL_ENTRY_INOUT) exitPx = HistoryDealGetDouble(dtk, DEAL_PRICE);
+   }
+   return (entryPx > 0.0 && exitPx > 0.0 && (exitPx - entryPx) * dir > 1.0);
+}
+
+void BL_HoggyTrail(double bid, double ask)
+{
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      int s = BL_HoggySlotForMagic(PositionGetInteger(POSITION_MAGIC));
+      if(s < 0) continue;
+      bool isBuy = ((ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+      double dir = isBuy ? 1.0 : -1.0;
+      double open = PositionGetDouble(POSITION_PRICE_OPEN);
+      double curSL = PositionGetDouble(POSITION_SL);
+      double curTP = PositionGetDouble(POSITION_TP);
+      double curPx = isBuy ? bid : ask;
+      double move = (curPx - open) * dir;
+      if(move >= 1.0 - 1e-9)
+      {
+         double lockMove = MathMax(0.5 * move, move - open * (g_hslots[s].f3 / 100.0));
+         double candSL = NormalizeDouble(open + dir * lockMove, g_blDigits);
+         if(curSL <= 0.0 || (candSL - curSL) * dir > 1e-9)
+            BL_ModifySLTP(tk, candSL, curTP);
+      }
+   }
+}
+
+void BL_HoggyReconcilePending()
+{
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+   {
+      ulong tk = OrderGetTicket(i);
+      if(tk == 0) continue;
+      if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
+      int s = BL_HoggySlotForMagic(OrderGetInteger(ORDER_MAGIC));
+      if(s < 0) continue;
+      long ot = OrderGetInteger(ORDER_TYPE);
+      if(ot != ORDER_TYPE_BUY_STOP && ot != ORDER_TYPE_SELL_STOP) continue;
+      bool known = false;
+      for(int k = 0; k < g_hqCount; k++)
+         if(g_hq[k].state == 1 && g_hq[k].ticket == tk) { known = true; break; }
+      if(known) continue;
+      if(g_hqCount >= SC_HOGGY_QUEUE) continue;
+      int dst = g_hqCount++;
+      double p = OrderGetDouble(ORDER_PRICE_OPEN);
+      g_hq[dst].state = 1;
+      g_hq[dst].slot = s;
+      g_hq[dst].rawLvl = p;
+      g_hq[dst].entry = p;
+      g_hq[dst].barIdx = 0;
+      g_hq[dst].ticket = tk;
+      g_hq[dst].setupTime = (datetime)OrderGetInteger(ORDER_TIME_SETUP);
+      g_hq[dst].cooldownUntil = 0;
+      g_hq[dst].movedAway = false;
+      g_hq[dst].crossedRaw = false;
+   }
+}
+
+void BL_HoggyInit(double bid, double ask, datetime now)
+{
+   g_hoggyInit = true;
+   g_hoggyBarCounter = 100000;
+   datetime h1Bar = iTime(_Symbol, PERIOD_H1, 0);
+   g_hoggyLastH1Bar = h1Bar;
+   for(int s = 0; s < SC_HOGGY_SLOTS; s++)
+   {
+      bool lookHigh = (g_hslots[s].dir > 0);
+      for(int b = g_hslots[s].i2; b >= g_hslots[s].i1 + 1; b--)
+      {
+         if(!BL_HoggyIsPivot(s, b)) continue;
+         double lvl = lookHigh ? iHigh(_Symbol, PERIOD_H1, b) : iLow(_Symbol, PERIOD_H1, b);
+         bool broken = false;
+         for(int c = b - g_hslots[s].i1 - 1; c >= 0; c--)
+         {
+            double v = lookHigh ? iHigh(_Symbol, PERIOD_H1, c) : iLow(_Symbol, PERIOD_H1, c);
+            if(lookHigh ? (v > lvl) : (v < lvl)) { broken = true; break; }
+         }
+         if(!broken) BL_HoggyEnqueue(s, lvl, g_hoggyBarCounter - b);
+      }
+   }
+   BL_HoggyReconcilePending();
+   g_hoggyPrevBid = bid;
+   g_hoggyPrevAsk = ask;
+   g_hoggyPrevTickTime = now;
+}
+
+void BL_HoggyTick(datetime now)
+{
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   if(bid <= 0.0 || ask <= 0.0) return;
+
+   BL_HoggyTrail(bid, ask);
+
+   datetime h1Bar = iTime(_Symbol, PERIOD_H1, 0);
+   if(h1Bar <= 0) return;
+   if(!g_hoggyInit)
+   {
+      BL_HoggyInit(bid, ask, now);
+      return;
+   }
+   if(h1Bar != g_hoggyLastH1Bar)
+   {
+      g_hoggyLastH1Bar = h1Bar;
+      g_hoggyBarCounter++;
+      for(int s = 0; s < SC_HOGGY_SLOTS; s++)
+      {
+         int b = g_hslots[s].i1 + 1;
+         if(BL_HoggyIsPivot(s, b))
+         {
+            double lvl = (g_hslots[s].dir > 0) ? iHigh(_Symbol, PERIOD_H1, b) : iLow(_Symbol, PERIOD_H1, b);
+            BL_HoggyEnqueue(s, lvl, g_hoggyBarCounter - b);
+         }
+      }
+      for(int k = 0; k < g_hqCount; k++)
+      {
+         if(g_hq[k].state == 0)
+         {
+            int s = g_hq[k].slot;
+            if((g_hoggyBarCounter - g_hq[k].barIdx) > g_hslots[s].i2) g_hq[k].state = 3;
+         }
+      }
+   }
+
+   MqlDateTime dt;
+   TimeToStruct(now, dt);
+   bool canPlace = (g_blAllowEntries && BL_TradeSessionOpen(now) && BL_SpreadOk());
+
+   for(int k = 0; k < g_hqCount; k++)
+   {
+      int st = g_hq[k].state;
+      if(st == 3) continue;
+      int s = g_hq[k].slot;
+      bool isBuy = (g_hslots[s].dir > 0);
+      double dir = isBuy ? 1.0 : -1.0;
+      int i4Sec = g_hslots[s].i4;
+
+      if(st == 1)
+      {
+         ulong tk = g_hq[k].ticket;
+         datetime alignedCd = (datetime)((((long)now / i4Sec) + 1) * i4Sec);
+         if(OrderSelect(tk))
+         {
+            bool expTimeHit = ((long)(now - g_hq[k].setupTime) >= (long)g_hslots[s].i3 * 3600);
+            bool friLate = (dt.day_of_week == 5 && dt.hour >= 22);
+            if(expTimeHit || friLate)
+            {
+               if(BL_TradeSessionOpen(now) && BL_DeleteOrder(tk))
+               {
+                  g_hq[k].state = 0;
+                  g_hq[k].cooldownUntil = alignedCd;
+               }
+            }
+            continue;
+         }
+         ulong posTk = 0;
+         if(PositionSelectByTicket(tk)) posTk = tk;
+         else
+         {
+            for(int pi = PositionsTotal() - 1; pi >= 0; pi--)
+            {
+               ulong ptk = PositionGetTicket(pi);
+               if(ptk == 0) continue;
+               if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+               if(PositionGetInteger(POSITION_MAGIC) != g_blMagic + g_hslots[s].magicOff) continue;
+               bool claimed = false;
+               for(int q = 0; q < g_hqCount; q++)
+                  if(q != k && g_hq[q].state == 2 && g_hq[q].ticket == ptk) { claimed = true; break; }
+               if(!claimed) { posTk = ptk; break; }
+            }
+         }
+         if(posTk != 0)
+         {
+            g_hq[k].ticket = posTk;
+            g_hq[k].state = 2;
+            if(isBuy ? (bid > g_hq[k].rawLvl) : (bid < g_hq[k].rawLvl)) g_hq[k].crossedRaw = true;
+         }
+         else
+         {
+            bool wasFilled = false;
+            if(HistoryOrderSelect(tk))
+               wasFilled = (HistoryOrderGetInteger(tk, ORDER_STATE) == ORDER_STATE_FILLED);
+            if(wasFilled)
+            {
+               if(isBuy ? (bid > g_hq[k].rawLvl) : (bid < g_hq[k].rawLvl)) g_hq[k].crossedRaw = true;
+               if(g_hq[k].crossedRaw || BL_ClosedMoveOver1Pt(tk, dir, now)) g_hq[k].state = 3;
+               else { g_hq[k].state = 0; g_hq[k].cooldownUntil = alignedCd; }
+            }
+            else
+            {
+               g_hq[k].state = 0;
+               g_hq[k].cooldownUntil = alignedCd;
+            }
+         }
+         continue;
+      }
+
+      if(st == 2)
+      {
+         ulong tk = g_hq[k].ticket;
+         if(PositionSelectByTicket(tk))
+         {
+            if(isBuy ? (bid > g_hq[k].rawLvl) : (bid < g_hq[k].rawLvl)) g_hq[k].crossedRaw = true;
+         }
+         else
+         {
+            bool retire = g_hq[k].crossedRaw || BL_ClosedMoveOver1Pt(tk, dir, now);
+            if(retire) g_hq[k].state = 3;
+            else
+            {
+               g_hq[k].state = 0;
+               g_hq[k].cooldownUntil = (datetime)((((long)now / i4Sec) + 1) * i4Sec);
+            }
+         }
+         continue;
+      }
+
+      // st == 0 waiting
+      if(isBuy ? (bid > g_hq[k].rawLvl) : (bid < g_hq[k].rawLvl)) { g_hq[k].state = 3; continue; }
+      if(!canPlace) continue;
+      if(now < g_hq[k].cooldownUntil) continue;
+      if(dt.day_of_week == 5 && dt.hour > 21) continue;
+
+      double entry = NormalizeDouble(g_hq[k].entry, g_blDigits);
+      double mkt = isBuy ? ask : bid;
+      double gap = (entry - mkt) * dir;
+      if(gap <= 0.0) continue;
+      if(gap > 6.75) { g_hq[k].movedAway = true; continue; }
+      double prevMkt = isBuy ? g_hoggyPrevAsk : g_hoggyPrevBid;
+      double prevGap = (entry - prevMkt) * dir;
+      bool crossedIn = (g_hq[k].movedAway && g_hoggyPrevAsk > 0.0 && prevGap > 6.75);
+      bool newI4Bar = (g_hoggyPrevTickTime > 0 && ((long)now / i4Sec) != ((long)g_hoggyPrevTickTime / i4Sec));
+      if(!crossedIn && !newI4Bar) continue;
+
+      double sl = NormalizeDouble(entry - dir * g_hslots[s].f1, g_blDigits);
+      double tp = NormalizeDouble(entry + dir * g_hslots[s].f2, g_blDigits);
+      double lots = BL_LotForOrder(isBuy ? 1 : -1, entry, sl, g_blFixedMode, g_blFixedLot, g_blRiskPct);
+      if(lots <= 0.0) continue;
+      if(!BL_MoneyOk(isBuy, lots, entry)) continue;
+      ulong ord = 0;
+      if(BL_SendStop(isBuy, lots, entry, sl, tp, g_blMagic + g_hslots[s].magicOff, "BL|HOG" + IntegerToString(s), 0, ord) && ord != 0)
+      {
+         g_hq[k].ticket = ord;
+         g_hq[k].setupTime = now;
+         g_hq[k].state = 1;
+      }
+   }
+
+   g_hoggyPrevBid = bid;
+   g_hoggyPrevAsk = ask;
+   g_hoggyPrevTickTime = now;
+}
+
+//--- UBS helpers ----------------------------------------------------
+void BL_InitNfpDates()
+{
+   if(g_nfpCount > 0) return;
+   const string raw =
+      "2020.01.10 2020.02.07 2020.03.06 2020.04.03 2020.05.08 2020.06.05 2020.07.02 2020.08.07 2020.09.04 2020.10.02 2020.11.06 2020.12.04 "
+      "2021.01.08 2021.02.05 2021.03.05 2021.05.07 2021.06.04 2021.07.02 2021.08.06 2021.09.03 2021.10.08 2021.11.05 2021.12.03 "
+      "2022.01.07 2022.02.04 2022.03.04 2022.04.01 2022.05.06 2022.06.03 2022.07.08 2022.08.05 2022.09.02 2022.10.07 2022.11.04 2022.12.02 "
+      "2023.01.06 2023.02.03 2023.03.10 2023.05.05 2023.06.02 2023.07.07 2023.08.04 2023.09.01 2023.10.06 2023.11.03 2023.12.08 "
+      "2024.01.05 2024.02.02 2024.03.08 2024.04.05 2024.05.03 2024.06.07 2024.07.05 2024.08.02 2024.09.06 2024.10.04 2024.11.01 2024.12.06 "
+      "2025.01.10 2025.02.07 2025.03.07 2025.04.04 2025.05.02 2025.06.06 2025.07.03 2025.08.01 2025.09.05 2025.10.03 2025.11.07 2025.12.16 "
+      "2026.01.09 2026.02.06 2026.03.06 2026.05.08 2026.06.05 2026.07.02 2026.08.07 2026.09.04 2026.10.02";
+   string parts[];
+   int n = StringSplit(raw, ' ', parts);
+   g_nfpCount = 0;
+   for(int i = 0; i < n && i < 128; i++)
+   {
+      datetime t = StringToTime(parts[i] + " 00:00");
+      if(t > 0) { g_nfpDates[g_nfpCount] = t; g_nfpCount++; }
+   }
+}
+
+bool BL_IsNfpDay(datetime t)
+{
+   BL_InitNfpDates();
+   MqlDateTime dt;
+   if(!TimeToStruct(t, dt)) return false;
+   datetime dayStart = (datetime)((long)(t / 86400) * 86400);
+   if(dayStart <= D'2026.10.02')
+   {
+      for(int i = 0; i < g_nfpCount; i++)
+         if(g_nfpDates[i] == dayStart) return true;
+      return false;
+   }
+   return (dt.day_of_week == 5 && dt.day < 8);
+}
+
+double BL_UbsDailyScale(datetime posOpenTime)
+{
+   datetime dayStart = (datetime)((long)(posOpenTime / 86400) * 86400);
+   if(dayStart == g_ubsScaleDay && g_ubsScaleDay > 0) return g_ubsScaleVal;
+   double scale = 1.0;
+   int sh = iBarShift(_Symbol, PERIOD_D1, dayStart, false);
+   if(sh >= 0)
+   {
+      datetime barT = iTime(_Symbol, PERIOD_D1, sh);
+      int startBar = sh + ((dayStart <= barT) ? 1 : 0);
+      double ranges[];
+      ArrayResize(ranges, 60);
+      int cnt = 0;
+      for(int k = 0; k < 60; k++)
+      {
+         double h = iHigh(_Symbol, PERIOD_D1, startBar + k);
+         double l = iLow(_Symbol, PERIOD_D1, startBar + k);
+         if(h <= 0.0 || l <= 0.0) break;
+         ranges[cnt++] = h - l;
+      }
+      if(cnt >= 20)
+      {
+         double prevRange = ranges[0];
+         ArrayResize(ranges, cnt);
+         ArraySort(ranges);
+         double med = ((cnt & 1) != 0) ? ranges[cnt / 2] : (0.5 * (ranges[cnt / 2 - 1] + ranges[cnt / 2]));
+         if(med > 0.0) scale = MathMax(0.5, MathMin(2.0, prevRange / med));
+      }
+   }
+   g_ubsScaleDay = dayStart;
+   g_ubsScaleVal = scale;
+   return scale;
+}
+
+double BL_UbsFindPivot(bool lookHigh, double refBid, ENUM_TIMEFRAMES tf, int maxBars)
+{
+   if(Bars(_Symbol, tf) < maxBars + 22) return -1.0;
+   for(int b = 2; b <= maxBars; b++)
+   {
+      double val = lookHigh ? iHigh(_Symbol, tf, b) : iLow(_Symbol, tf, b);
+      double adj = lookHigh ? iHigh(_Symbol, tf, b - 1) : iLow(_Symbol, tf, b - 1);
+      if(lookHigh ? (val <= adj) : (val >= adj)) continue;
+      bool ok = true;
+      for(int k = b + 1; k <= b + 20; k++)
+      {
+         double w = lookHigh ? iHigh(_Symbol, tf, k) : iLow(_Symbol, tf, k);
+         if(lookHigh ? (w >= val) : (w <= val)) { ok = false; break; }
+      }
+      if(!ok) continue;
+      for(int k = 0; k < b; k++)
+      {
+         double c = lookHigh ? iHigh(_Symbol, tf, k) : iLow(_Symbol, tf, k);
+         if(lookHigh ? (c > val + 1e-9) : (c < val - 1e-9)) { ok = false; break; }
+      }
+      if(!ok) continue;
+      double gap = lookHigh ? (val - refBid) : (refBid - val);
+      if(gap < 20.0 - 1e-9) return -1.0;
+      return val;
+   }
+   return -1.0;
+}
+
+void BL_UbsReconcile()
+{
+   g_ubsInitDone = true;
+   for(int i = 0; i < 6; i++) { g_ubsPend[i] = 0; g_ubsPendPrice[i] = 0.0; g_ubsPendSetup[i] = 0; }
+   for(int g = 0; g < SC_UBS_GROUPS; g++) g_ubsManaged[g] = 0;
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+   {
+      ulong tk = OrderGetTicket(i);
+      if(tk == 0) continue;
+      if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
+      long off = OrderGetInteger(ORDER_MAGIC) - (g_blMagic + 78);
+      if(off < 0 || off >= SC_UBS_GROUPS) continue;
+      int grp = (int)off;
+      ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
+      int side = (ot == ORDER_TYPE_BUY_STOP || ot == ORDER_TYPE_BUY_LIMIT) ? 0 : 1;
+      int slot = grp * 2 + side;
+      g_ubsPend[slot] = tk;
+      g_ubsPendPrice[slot] = OrderGetDouble(ORDER_PRICE_OPEN);
+      g_ubsPendSetup[slot] = (datetime)OrderGetInteger(ORDER_TIME_SETUP);
+   }
+}
+
+void BL_UbsManagePositions(double bid, double ask)
+{
+   ulong tks[64];
+   int cnt = 0;
+   for(int i = PositionsTotal() - 1; i >= 0 && cnt < 64; i--)
+   {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      long off = PositionGetInteger(POSITION_MAGIC) - (g_blMagic + 78);
+      if(off < 0 || off >= SC_UBS_GROUPS) continue;
+      tks[cnt++] = tk;
+   }
+   for(int i = 0; i < cnt; i++)
+   {
+      ulong tk = tks[i];
+      if(!PositionSelectByTicket(tk)) continue;
+      int grp = (int)(PositionGetInteger(POSITION_MAGIC) - (g_blMagic + 78));
+      if(grp < 0 || grp >= SC_UBS_GROUPS) continue;
+      bool isBuy = ((ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+      double open = PositionGetDouble(POSITION_PRICE_OPEN);
+      double curSL = PositionGetDouble(POSITION_SL);
+      double curTP = PositionGetDouble(POSITION_TP);
+      datetime openT = (datetime)PositionGetInteger(POSITION_TIME);
+
+      if(g_ubsManaged[grp] != tk)
+      {
+         g_ubsManaged[grp] = tk;
+         bool needInitSL = (curSL <= 0.0) || (isBuy ? (curSL < bid - 3.0) : (curSL > ask + 3.0));
+         if(needInitSL)
+         {
+            double initSL = NormalizeDouble(isBuy ? (bid - 3.0) : (ask + 3.0), g_blDigits);
+            if(BL_ModifySLTP(tk, initSL, curTP)) curSL = initSL;
+         }
+      }
+      if(isBuy ? (bid <= open - 3.0 + 1e-9) : (ask >= open + 3.0 - 1e-9))
+      {
+         BL_ClosePosition(tk, "BL|ubs-stop");
+         continue;
+      }
+      double profit = isBuy ? (bid - open) : (open - ask);
+      if(profit >= 0.8 - 1e-9)
+      {
+         double scale = g_ubsScaleTrail[grp] ? BL_UbsDailyScale(openT) : 1.0;
+         double candSL = NormalizeDouble(isBuy ? (bid - 0.8 * scale) : (ask + 0.8 * scale), g_blDigits);
+         bool better = (curSL <= 0.0) || (isBuy ? (candSL > curSL + 0.004 - 1e-9) : (candSL < curSL - 0.004 + 1e-9));
+         if(better) BL_ModifySLTP(tk, candSL, curTP);
+      }
+   }
+}
+
+void BL_UbsFlattenAll()
+{
+   for(int s = 0; s < 6; s++)
+   {
+      if(g_ubsPend[s] != 0) { BL_DeleteOrder(g_ubsPend[s]); g_ubsPend[s] = 0; }
+   }
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+   {
+      ulong tk = OrderGetTicket(i);
+      if(tk == 0) continue;
+      if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
+      long off = OrderGetInteger(ORDER_MAGIC) - (g_blMagic + 78);
+      if(off < 0 || off >= SC_UBS_GROUPS) continue;
+      BL_DeleteOrder(tk);
+   }
+   ulong tks[64];
+   int cnt = 0;
+   for(int i = PositionsTotal() - 1; i >= 0 && cnt < 64; i--)
+   {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      long off = PositionGetInteger(POSITION_MAGIC) - (g_blMagic + 78);
+      if(off < 0 || off >= SC_UBS_GROUPS) continue;
+      tks[cnt++] = tk;
+   }
+   for(int i = 0; i < cnt; i++) BL_ClosePosition(tks[i], "BL|ubs-nfp");
+}
+
+void BL_UbsTick(datetime now)
+{
+   if(((long)now % 86400) < 3720) return;
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   if(bid <= 0.0 || ask <= 0.0) return;
+   if(!g_ubsInitDone) BL_UbsReconcile();
+
+   int todSec = (int)((long)now % 86400);
+   datetime dayStart = (datetime)((long)(now / 86400) * 86400);
+   if(todSec >= 52800 && todSec <= 57600 && BL_IsNfpDay(now))
+   {
+      if(g_ubsNfpDoneDay != dayStart)
+      {
+         g_ubsNfpDoneDay = dayStart;
+         BL_UbsFlattenAll();
+      }
+      return;
+   }
+   if(g_ubsNfpDoneDay != 0)
+   {
+      g_ubsNfpDoneDay = 0;
+      g_ubsForceRescan = true;
+   }
+
+   BL_UbsManagePositions(bid, ask);
+
+   for(int slot = 0; slot < 6; slot++)
+   {
+      ulong tk = g_ubsPend[slot];
+      if(tk == 0) continue;
+      if(!OrderSelect(tk)) { g_ubsPend[slot] = 0; continue; }
+      if((long)(now - g_ubsPendSetup[slot]) >= 738000)
+      {
+         if(BL_DeleteOrder(tk)) g_ubsPend[slot] = 0;
+      }
+   }
+
+   long m5Bucket = (long)now / 300;
+   bool m5Due = (m5Bucket != g_ubsLastM5Bucket) || g_ubsForceRescan;
+   g_ubsLastM5Bucket = m5Bucket;
+   if(!m5Due) return;
+   g_ubsForceRescan = false;
+
+   if(!g_blAllowEntries || !BL_TradeSessionOpen(now) || !BL_SpreadOk()) return;
+
+   bool grpHasOpen[SC_UBS_GROUPS];
+   for(int g = 0; g < SC_UBS_GROUPS; g++) grpHasOpen[g] = false;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      long off = PositionGetInteger(POSITION_MAGIC) - (g_blMagic + 78);
+      if(off >= 0 && off < SC_UBS_GROUPS) grpHasOpen[(int)off] = true;
+   }
+
+   double h1PivBuy = -2.0, h1PivSell = -2.0;
+   for(int grp = 0; grp < SC_UBS_GROUPS; grp++)
+   {
+      if(grpHasOpen[grp]) continue;
+      double pivBuy = -1.0, pivSell = -1.0;
+      if(grp == 0 || grp == 1)
+      {
+         if(h1PivBuy < -1.5)
+         {
+            h1PivBuy  = BL_UbsFindPivot(true, bid, PERIOD_H1, g_ubsMaxBars[grp]);
+            h1PivSell = BL_UbsFindPivot(false, bid, PERIOD_H1, g_ubsMaxBars[grp]);
+         }
+         pivBuy = h1PivBuy;
+         pivSell = h1PivSell;
+      }
+      else
+      {
+         pivBuy  = BL_UbsFindPivot(true, bid, g_ubsTf[grp], g_ubsMaxBars[grp]);
+         pivSell = BL_UbsFindPivot(false, bid, g_ubsTf[grp], g_ubsMaxBars[grp]);
+      }
+      double offset = g_ubsOffset[grp];
+      for(int d = 0; d < 2; d++)
+      {
+         bool isBuy = (d == 0);
+         double piv = isBuy ? pivBuy : pivSell;
+         if(piv <= 0.0) continue;
+         int slot = grp * 2 + d;
+         double entry = NormalizeDouble(piv + (isBuy ? -offset : offset), g_blDigits);
+         if(g_ubsPend[slot] != 0)
+         {
+            if(MathAbs(g_ubsPendPrice[slot] - entry) < 0.005) continue;
+            if(!BL_DeleteOrder(g_ubsPend[slot])) continue;
+            g_ubsPend[slot] = 0;
+         }
+         double sl = NormalizeDouble(entry + (isBuy ? -3.0 : 3.0), g_blDigits);
+         double tp = NormalizeDouble(entry + (isBuy ? 10.0 : -10.0), g_blDigits);
+         double lots = BL_LotForOrder(isBuy ? 1 : -1, entry, sl, g_blFixedMode, g_blFixedLot, g_blRiskPct);
+         if(lots <= 0.0) continue;
+         if(!BL_MoneyOk(isBuy, lots, entry)) continue;
+         ulong ord = 0;
+         if(BL_SendStop(isBuy, lots, entry, sl, tp, g_blMagic + 78 + grp, "BL|UBS" + IntegerToString(grp), 0, ord) && ord != 0)
+         {
+            g_ubsPend[slot] = ord;
+            g_ubsPendPrice[slot] = entry;
+            g_ubsPendSetup[slot] = now;
+         }
+      }
+   }
+}
+
+void BL_ScalpTick(datetime now)
+{
+   if(BL_UseHoggy) BL_HoggyTick(now);
+   if(BL_UseUbs)   BL_UbsTick(now);
+}
+
+#endif
