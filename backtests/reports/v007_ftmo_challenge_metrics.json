@@ -1,0 +1,224 @@
+{
+ "results": {
+  "net_profit": 1018.17,
+  "gross_profit": 1312.73,
+  "gross_loss": -294.56,
+  "profit_factor": 4.46,
+  "expected_payoff": 127.27,
+  "recovery_factor": 3.04,
+  "sharpe_ratio": 4.09,
+  "balance_dd_abs": 145.33,
+  "balance_dd_max": 222.17,
+  "balance_dd_rel": 2.2,
+  "equity_dd_abs": 180.01,
+  "equity_dd_max": 334.61,
+  "equity_dd_rel": 3.3,
+  "total_trades": 8,
+  "total_deals": 16,
+  "profit_trades_pct": 37.5,
+  "profit_trades": 3,
+  "loss_trades": 5,
+  "long_trades_pct": 37.5,
+  "short_trades_pct": 0.0,
+  "largest_profit": 768.13,
+  "largest_loss": -72.2,
+  "avg_profit": 437.58,
+  "avg_loss": -58.53,
+  "max_consec_losses": 4,
+  "max_consec_wins": 1,
+  "on_tester": -992.0,
+  "bars": 22726,
+  "ticks": 1361386,
+  "history_quality": "100%",
+  "initial_deposit": 10000.0,
+  "leverage": "1:100",
+  "period": "M15 (2026.01.06 - 2026.12.19)",
+  "symbol": "XAUUSD+",
+  "expert": "Forge",
+  "currency": "USD",
+  "inputs": "=== FORGE EA — STRATEGY & PROFILE ====",
+  "min_holding": "0:27:40",
+  "avg_holding": "4:33:20"
+ },
+ "derived": {
+  "n_trades": 8,
+  "net_from_deals": 1018.17,
+  "win_rate_pct": 37.5,
+  "avg_win": 437.3,
+  "avg_loss": -58.74,
+  "expectancy": 127.27,
+  "months": 1,
+  "positive_months": 1,
+  "positive_month_ratio_pct": 100.0,
+  "top_month_profit_share": 1.0,
+  "monthly": {
+   "2026.01": {
+    "n": 8,
+    "net": 1018.17,
+    "wins": 3,
+    "wr": 37.5
+   }
+  },
+  "dow": {
+   "Mon": {
+    "n": 2,
+    "net": 56.74,
+    "wins": 1,
+    "wr": 50.0
+   },
+   "Tue": {
+    "n": 2,
+    "net": -129.33,
+    "wins": 0,
+    "wr": 0.0
+   },
+   "Wed": {
+    "n": 3,
+    "net": 322.99,
+    "wins": 1,
+    "wr": 33.3
+   },
+   "Fri": {
+    "n": 1,
+    "net": 767.77,
+    "wins": 1,
+    "wr": 100.0
+   }
+  },
+  "hour": {
+   "23": {
+    "n": 2,
+    "net": 844.61,
+    "wins": 2,
+    "wr": 100.0
+   },
+   "20": {
+    "n": 1,
+    "net": -20.1,
+    "wins": 0,
+    "wr": 0.0
+   },
+   "16": {
+    "n": 1,
+    "net": -68.76,
+    "wins": 0,
+    "wr": 0.0
+   },
+   "17": {
+    "n": 1,
+    "net": -60.57,
+    "wins": 0,
+    "wr": 0.0
+   },
+   "14": {
+    "n": 1,
+    "net": -72.5,
+    "wins": 0,
+    "wr": 0.0
+   },
+   "06": {
+    "n": 1,
+    "net": 467.28,
+    "wins": 1,
+    "wr": 100.0
+   },
+   "19": {
+    "n": 1,
+    "net": -71.79,
+    "wins": 0,
+    "wr": 0.0
+   }
+  },
+  "sessions": {
+   "Rollover(21-24)": {
+    "n": 2,
+    "net": 844.61,
+    "wins": 2,
+    "wr": 100.0
+   },
+   "NY(16-21)": {
+    "n": 4,
+    "net": -221.22,
+    "wins": 0,
+    "wr": 0.0
+   },
+   "Overlap(12-16)": {
+    "n": 1,
+    "net": -72.5,
+    "wins": 0,
+    "wr": 0.0
+   },
+   "Asian/rollover(00-07)": {
+    "n": 1,
+    "net": 467.28,
+    "wins": 1,
+    "wr": 100.0
+   }
+  }
+ },
+ "mc": {
+  "n_sims": 1000,
+  "horizon": 8,
+  "dd_pct_p50": 1.94,
+  "dd_pct_p95": 4.03,
+  "dd_pct_p99": 4.95,
+  "prob_dd_gt_10pct": 0.0,
+  "longest_loss_streak_p95": 6,
+  "final_pnl_p05": -277.4,
+  "final_pnl_p50": 969.5,
+  "final_pnl_p95": 2476.2,
+  "prob_negative": 0.104
+ },
+ "deals": 17,
+ "telemetry": {
+  "days": 248,
+  "date_from": "2026.01.06",
+  "date_to": "2026.12.18",
+  "worst_daily_dd_pct": 1.286,
+  "max_closed_equity_dd_pct": 2.064,
+  "max_equity_dd_pct": 6.868,
+  "total_trades": 8
+ },
+ "ftmo": {
+  "rolling": {
+   "pass_rate": 0.0403,
+   "windows": 248,
+   "median_days": 7.0,
+   "fail_reasons": {
+    "timeout": 238
+   }
+  },
+  "monte_carlo": {
+   "pass_rate": 0.294,
+   "n_sims": 1000,
+   "median_days": 117.0,
+   "fail_reasons": {
+    "timeout": 706
+   }
+  },
+  "hist_days": 248
+ },
+ "r_multiples": {
+  "n": 8,
+  "mean_R": 1.809,
+  "median_R": -0.653,
+  "win_rate_pct": 37.5
+ },
+ "meta": {
+  "name": "v007_ftmo_challenge",
+  "symbol": "XAUUSD+",
+  "period": "M15",
+  "from": "2026.01.06",
+  "to": "2026.12.19",
+  "model": 1,
+  "deposit": 10000,
+  "leverage": "1:100",
+  "execution_mode": 0,
+  "elapsed_s": 10.4,
+  "mq5": "ea/_dev/Forge/Forge.mq5",
+  "set": "D:\\coding\\ea\\trade-forge\\presets\\FTMO_Challenge.set",
+  "report": "backtests/reports/v007_ftmo_challenge_report.htm",
+  "telemetry": "backtests/reports/v007_ftmo_challenge_telemetry.csv",
+  "trades_csv": "backtests/reports/v007_ftmo_challenge_trades.csv"
+ }
+}

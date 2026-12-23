@@ -1,0 +1,2 @@
+open_time,close_time,engine,side,volume,open_price,close_price,profit,commission,swap,net,R
+2026.01.14 23:55:29,2026.01.15 01:06:30,GAPFADE ref=4627.03 atr=7,buy,0.06,4626.70,4619.09,-45.66,-0.36,-12.04,-58.06,0.000

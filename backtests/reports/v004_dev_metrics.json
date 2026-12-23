@@ -1,0 +1,344 @@
+{
+ "results": {
+  "net_profit": 2901.63,
+  "gross_profit": 4238.4,
+  "gross_loss": -1336.77,
+  "profit_factor": 3.17,
+  "expected_payoff": 37.2,
+  "recovery_factor": 8.57,
+  "sharpe_ratio": 14.14,
+  "balance_dd_abs": 74.29,
+  "balance_dd_max": 235.97,
+  "balance_dd_rel": 1.95,
+  "equity_dd_abs": 91.63,
+  "equity_dd_max": 338.52,
+  "equity_dd_rel": 2.78,
+  "total_trades": 78,
+  "total_deals": 156,
+  "profit_trades_pct": 51.28,
+  "profit_trades": 40,
+  "loss_trades": 38,
+  "long_trades_pct": 53.49,
+  "short_trades_pct": 48.57,
+  "largest_profit": 460.76,
+  "largest_loss": -71.95,
+  "avg_profit": 105.96,
+  "avg_loss": -34.87,
+  "max_consec_losses": 6,
+  "max_consec_wins": 9,
+  "on_tester": -7563.961117169692,
+  "bars": 15395,
+  "ticks": 116087003,
+  "history_quality": "100% real ticks",
+  "initial_deposit": 10000.0,
+  "leverage": "1:100",
+  "period": "M15 (2026.01.06 - 2026.08.31)",
+  "symbol": "XAUUSD+",
+  "expert": "Forge",
+  "currency": "USD",
+  "inputs": "InpMagic=20261223",
+  "min_holding": "0:21:50",
+  "avg_holding": "6:13:55"
+ },
+ "derived": {
+  "n_trades": 78,
+  "net_from_deals": 2901.63,
+  "win_rate_pct": 51.28,
+  "avg_win": 105.81,
+  "avg_loss": -35.02,
+  "expectancy": 37.2,
+  "months": 8,
+  "positive_months": 7,
+  "positive_month_ratio_pct": 87.5,
+  "top_month_profit_share": 0.332,
+  "monthly": {
+   "2026.01": {
+    "n": 14,
+    "net": 962.56,
+    "wins": 6,
+    "wr": 42.9
+   },
+   "2026.02": {
+    "n": 6,
+    "net": -99.7,
+    "wins": 2,
+    "wr": 33.3
+   },
+   "2026.03": {
+    "n": 10,
+    "net": 770.53,
+    "wins": 5,
+    "wr": 50.0
+   },
+   "2026.04": {
+    "n": 10,
+    "net": 187.63,
+    "wins": 5,
+    "wr": 50.0
+   },
+   "2026.05": {
+    "n": 10,
+    "net": 149.84,
+    "wins": 6,
+    "wr": 60.0
+   },
+   "2026.06": {
+    "n": 12,
+    "net": 323.09,
+    "wins": 5,
+    "wr": 41.7
+   },
+   "2026.07": {
+    "n": 8,
+    "net": 411.08,
+    "wins": 6,
+    "wr": 75.0
+   },
+   "2026.08": {
+    "n": 8,
+    "net": 196.6,
+    "wins": 5,
+    "wr": 62.5
+   }
+  },
+  "dow": {
+   "Mon": {
+    "n": 16,
+    "net": 851.96,
+    "wins": 10,
+    "wr": 62.5
+   },
+   "Tue": {
+    "n": 14,
+    "net": 478.09,
+    "wins": 8,
+    "wr": 57.1
+   },
+   "Wed": {
+    "n": 23,
+    "net": 778.84,
+    "wins": 10,
+    "wr": 43.5
+   },
+   "Fri": {
+    "n": 9,
+    "net": 703.4,
+    "wins": 7,
+    "wr": 77.8
+   },
+   "Thu": {
+    "n": 16,
+    "net": 89.34,
+    "wins": 5,
+    "wr": 31.2
+   }
+  },
+  "hour": {
+   "23": {
+    "n": 8,
+    "net": 924.85,
+    "wins": 7,
+    "wr": 87.5
+   },
+   "20": {
+    "n": 4,
+    "net": 32.48,
+    "wins": 1,
+    "wr": 25.0
+   },
+   "16": {
+    "n": 5,
+    "net": 74.81,
+    "wins": 1,
+    "wr": 20.0
+   },
+   "17": {
+    "n": 4,
+    "net": -101.39,
+    "wins": 1,
+    "wr": 25.0
+   },
+   "14": {
+    "n": 8,
+    "net": -105.9,
+    "wins": 2,
+    "wr": 25.0
+   },
+   "06": {
+    "n": 5,
+    "net": 836.46,
+    "wins": 4,
+    "wr": 80.0
+   },
+   "19": {
+    "n": 4,
+    "net": -95.07,
+    "wins": 1,
+    "wr": 25.0
+   },
+   "18": {
+    "n": 6,
+    "net": -30.08,
+    "wins": 2,
+    "wr": 33.3
+   },
+   "09": {
+    "n": 2,
+    "net": 271.85,
+    "wins": 2,
+    "wr": 100.0
+   },
+   "15": {
+    "n": 8,
+    "net": -289.2,
+    "wins": 1,
+    "wr": 12.5
+   },
+   "01": {
+    "n": 4,
+    "net": 349.27,
+    "wins": 4,
+    "wr": 100.0
+   },
+   "13": {
+    "n": 2,
+    "net": -92.34,
+    "wins": 0,
+    "wr": 0.0
+   },
+   "02": {
+    "n": 2,
+    "net": 84.24,
+    "wins": 1,
+    "wr": 50.0
+   },
+   "05": {
+    "n": 2,
+    "net": 154.06,
+    "wins": 2,
+    "wr": 100.0
+   },
+   "00": {
+    "n": 6,
+    "net": 652.54,
+    "wins": 5,
+    "wr": 83.3
+   },
+   "22": {
+    "n": 6,
+    "net": 100.71,
+    "wins": 5,
+    "wr": 83.3
+   },
+   "12": {
+    "n": 1,
+    "net": -57.68,
+    "wins": 0,
+    "wr": 0.0
+   },
+   "04": {
+    "n": 1,
+    "net": 192.02,
+    "wins": 1,
+    "wr": 100.0
+   }
+  },
+  "sessions": {
+   "Rollover(21-24)": {
+    "n": 14,
+    "net": 1025.56,
+    "wins": 12,
+    "wr": 85.7
+   },
+   "NY(16-21)": {
+    "n": 23,
+    "net": -119.25,
+    "wins": 6,
+    "wr": 26.1
+   },
+   "Overlap(12-16)": {
+    "n": 19,
+    "net": -545.12,
+    "wins": 3,
+    "wr": 15.8
+   },
+   "Asian/rollover(00-07)": {
+    "n": 20,
+    "net": 2268.59,
+    "wins": 17,
+    "wr": 85.0
+   },
+   "London(07-12)": {
+    "n": 2,
+    "net": 271.85,
+    "wins": 2,
+    "wr": 100.0
+   }
+  }
+ },
+ "mc": {
+  "n_sims": 1000,
+  "horizon": 78,
+  "dd_pct_p50": 2.32,
+  "dd_pct_p95": 4.11,
+  "dd_pct_p99": 5.49,
+  "prob_dd_gt_10pct": 0.0,
+  "longest_loss_streak_p95": 8,
+  "final_pnl_p05": 1547.1,
+  "final_pnl_p50": 2915.2,
+  "final_pnl_p95": 4416.1,
+  "prob_negative": 0.0
+ },
+ "deals": 157,
+ "telemetry": {
+  "days": 168,
+  "date_from": "2026.01.06",
+  "date_to": "2026.08.28",
+  "worst_daily_dd_pct": 0.745,
+  "max_closed_equity_dd_pct": 1.951,
+  "max_equity_dd_pct": 4.578,
+  "total_trades": 78
+ },
+ "ftmo": {
+  "rolling": {
+   "pass_rate": 0.4524,
+   "windows": 168,
+   "median_days": 75.5,
+   "fail_reasons": {
+    "timeout": 92
+   }
+  },
+  "monte_carlo": {
+   "pass_rate": 0.992,
+   "n_sims": 1000,
+   "median_days": 62.0,
+   "fail_reasons": {
+    "timeout": 8
+   }
+  },
+  "hist_days": 168
+ },
+ "r_multiples": {
+  "n": 78,
+  "mean_R": 0.777,
+  "median_R": 0.036,
+  "win_rate_pct": 51.3
+ },
+ "meta": {
+  "name": "v004_dev",
+  "symbol": "XAUUSD+",
+  "period": "M15",
+  "from": "2026.01.06",
+  "to": "2026.08.31",
+  "model": 4,
+  "deposit": 10000,
+  "leverage": "1:100",
+  "execution_mode": 0,
+  "elapsed_s": 177.8,
+  "mq5": "ea/_dev/Forge/Forge.mq5",
+  "set": "D:\\coding\\ea\\trade-forge\\presets\\dev_current_v2.set",
+  "report": "backtests/reports/v004_dev_report.htm",
+  "telemetry": "backtests/reports/v004_dev_telemetry.csv",
+  "trades_csv": "backtests/reports/v004_dev_trades.csv"
+ }
+}

@@ -1,0 +1,122 @@
+{
+ "results": {
+  "net_profit": 42.83,
+  "gross_profit": 42.89,
+  "gross_loss": -0.06,
+  "profit_factor": 714.83,
+  "expected_payoff": 42.89,
+  "recovery_factor": 1.29,
+  "sharpe_ratio": 0.28,
+  "balance_dd_abs": 0.06,
+  "balance_dd_max": 0.06,
+  "balance_dd_rel": 0.0,
+  "equity_dd_abs": 23.71,
+  "equity_dd_max": 33.2,
+  "equity_dd_rel": 0.33,
+  "total_trades": 1,
+  "total_deals": 2,
+  "profit_trades_pct": 100.0,
+  "profit_trades": 1,
+  "loss_trades": 0,
+  "long_trades_pct": 100.0,
+  "short_trades_pct": 0.0,
+  "largest_profit": 42.89,
+  "largest_loss": 0.0,
+  "avg_profit": 42.89,
+  "avg_loss": 0.0,
+  "max_consec_losses": 0,
+  "max_consec_wins": 1,
+  "on_tester": 0.0,
+  "bars": 92,
+  "ticks": 601220,
+  "history_quality": "100% real ticks",
+  "initial_deposit": 10000.0,
+  "leverage": "1:100",
+  "period": "M15 (2026.01.06 - 2026.01.07)",
+  "symbol": "XAUUSD+",
+  "expert": "Smoke",
+  "currency": "USD",
+  "inputs": "InpMagic=990001",
+  "min_holding": "22:42:59",
+  "avg_holding": "22:42:59"
+ },
+ "derived": {
+  "n_trades": 1,
+  "net_from_deals": 42.83,
+  "win_rate_pct": 100.0,
+  "avg_win": 42.83,
+  "avg_loss": 0,
+  "expectancy": 42.83,
+  "months": 1,
+  "positive_months": 1,
+  "positive_month_ratio_pct": 100.0,
+  "top_month_profit_share": 1.0,
+  "monthly": {
+   "2026.01": {
+    "n": 1,
+    "net": 42.83,
+    "wins": 1,
+    "wr": 100.0
+   }
+  },
+  "dow": {
+   "Tue": {
+    "n": 1,
+    "net": 42.83,
+    "wins": 1,
+    "wr": 100.0
+   }
+  },
+  "hour": {
+   "23": {
+    "n": 1,
+    "net": 42.83,
+    "wins": 1,
+    "wr": 100.0
+   }
+  },
+  "sessions": {
+   "Rollover(21-24)": {
+    "n": 1,
+    "net": 42.83,
+    "wins": 1,
+    "wr": 100.0
+   }
+  }
+ },
+ "mc": {
+  "n_sims": 1000,
+  "horizon": 1,
+  "dd_pct_p50": 0.0,
+  "dd_pct_p95": 0.0,
+  "dd_pct_p99": 0.0,
+  "prob_dd_gt_10pct": 0.0,
+  "longest_loss_streak_p95": 0,
+  "final_pnl_p05": 42.8,
+  "final_pnl_p50": 42.8,
+  "final_pnl_p95": 42.8,
+  "prob_negative": 0.0
+ },
+ "deals": 3,
+ "ftmo": {
+  "error": "insufficient days",
+  "days": 1
+ },
+ "meta": {
+  "name": "smoke_cli",
+  "symbol": "XAUUSD+",
+  "period": "M15",
+  "from": "2026.01.06",
+  "to": "2026.01.07",
+  "model": 4,
+  "deposit": 10000,
+  "leverage": "1:100",
+  "execution_mode": 0,
+  "elapsed_s": 10.5,
+  "mq5": "ea/_dev/Smoke/Smoke.mq5",
+  "set": "D:\\coding\\ea\\trade-forge\\presets\\smoke_test.set",
+  "report": "backtests/reports/smoke_cli_report.htm",
+  "telemetry": null,
+  "trades_csv": null
+ }
+}

@@ -1,0 +1,24 @@
+ND	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS guard_soft_stop canOpen=0 flatten=0
+NN	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS guard_hard_stop canOpen=0 flatten=1
+HK	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS guard_day_reset canOpen=1 flatten=0
+PI	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS guard_overall_stop canOpen=0 flatten=1 stop=1
+NL	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS guard_profit_target canOpen=0 flatten=1
+ED	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS guard_restart_persist dayStart=10000.00 flatten=1
+PJ	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS guard_soft_resets_next_day blocked=1 nextCanOpen=1
+OP	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS tz_winter_utc2 2026.01.15 08:00
+OL	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS tz_summer_utc3 2026.07.15 07:00
+CJ	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS tz_on_dst_start_day_after_0100utc 2026.03.29 07:00
+NJ	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS tz_before_dst_start_day_early 2026.03.29 00:30
+IJ	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS tz_after_dst 2026.03.30 07:00
+PM	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS tz_after_oct_dst 2026.10.26 08:00
+RM	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS dow_check 2
+MI	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS exec_filling_ioc 1
+NL	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS risk_lot_0p05 lot=0.05 risk=50.00
+PD	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS risk_lot_clamped_positive lot=1.79
+OD	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS risk_lot_reject_too_wide lot=0.00
+DE	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS exit_open_pos pos=2 rc=10009
+KF	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS exit_restart_reattach attached=1 ticket=2
+MO	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS exit_trail_moves_sl oldSl=4444.48 newSl=4454.20
+IM	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS exit_close_pos 
+NJ	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST PASS exit_time_close handled=1
+RO	0	22:04:51.221	Core 01	2026.01.06 01:05:00   TEST SUMMARY pass=23 fail=0

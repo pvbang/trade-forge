@@ -1,0 +1,2 @@
+KG	0	13:57:15.706	Core 01	2026.01.06 00:00:00   SMOKE_INIT symbol=XAUUSD+ digits=2 point=0.01000 tick_size=0.01000 tick_value=1.00000 contract=100.00 vol_min=0.01 vol_max=100.00 vol_step=0.010 stops=20 freeze=0 spread=8 filling_mode=2 chosen_fill=1
+FP	0	13:57:15.706	Core 01	2026.01.06 01:15:00   SMOKE_ORDER ok=1 retcode=10009 comment=Request executed ask=4451.73 sl=4401.73 tp=4501.73 time=2026.01.06 01:15
