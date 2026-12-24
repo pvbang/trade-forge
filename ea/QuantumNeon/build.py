@@ -41,8 +41,8 @@ def main():
     if not mq5s:
         print("ERROR: no .mq5 file in", SRC)
         return 1
-    mq5_name = mq5s[0]                      # e.g. "Quantum Neon v1.02.mq5"
-    base = os.path.splitext(mq5_name)[0]    # e.g. "Quantum Neon v1.02"
+    mq5_name = mq5s[0]                      # e.g. "Quantum Neon v1.05.mq5"
+    base = os.path.splitext(mq5_name)[0]    # e.g. "Quantum Neon v1.05"
     tmp_name = "_qn_build.mq5"
     shutil.copy2(os.path.join(DST, mq5_name), os.path.join(DST, tmp_name))
     for e in glob.glob(os.path.join(DST, "*.ex5")):

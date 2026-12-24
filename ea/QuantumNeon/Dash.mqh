@@ -1,16 +1,22 @@
 //+------------------------------------------------------------------+
-//| Dash.mqh — Quantum Neon dashboard v1.02                          |
-//| Modern neon CCanvas HUD: rounded cards, glow borders, logo,      |
-//| pulsing status, risk bars, minimize/expand button.               |
-//| Live & visual tester only; repainted from OnTimer at ~1 Hz real.  |
+//| Dash.mqh — Quantum Neon dashboard v1.05                          |
+//| Modern flat/glass CCanvas HUD: crisp typography, AA rounded      |
+//| cards, gradient avatar ring, pill status, risk bars, equity      |
+//| sparkline, minimize/expand chip. Live & visual tester only;      |
+//| repainted from OnTimer at ~1 Hz real time.                       |
 //+------------------------------------------------------------------+
 #ifndef QN_DASH_MQH
 #define QN_DASH_MQH
 
 #include <Canvas\Canvas.mqh>
-#resource "assets\\qn_logo.bmp"
 
-#define QN_VER "v1.02"
+#resource "assets\\qn_avatar.bmp"
+#resource "assets\\qn_avatar_s.bmp"
+#resource "assets\\qn_toggle_open.bmp"
+#resource "assets\\qn_toggle_min.bmp"
+
+#define QN_VER "v1.05"
+#define QN_CURVE_MAX 64
 
 struct QNDashState
 {
@@ -25,6 +31,7 @@ struct QNDashState
    int      tradesToday;
    double   spreadPts;
    string   lotInfo;
+   string   currency;
    datetime serverTime;
    // risk bars
    double   dailyLimit, overallLimit;
@@ -35,167 +42,339 @@ class CQNDash
 {
 private:
    CCanvas   m_cv;
-   bool      m_enabled, m_created, m_logoOk;
-   bool      m_minimized, m_btnCreated;
+   bool      m_enabled, m_created, m_avOk, m_avSmOk, m_tglReady;
+   bool      m_minimized;
    string    m_name, m_btnName;
-   int       m_w, m_h, m_x, m_y, m_wFull, m_hFull, m_hCompact;
+   int       m_w, m_h, m_x, m_y;
+   int       m_wFull, m_hFull, m_wCompact, m_hCompact;
+   int       m_ox, m_oy;            // transparent margin inside the bitmap
    QNDashState m_st;
-   uint      m_logo[];
-   uint      cBG, cBG2, cCard, cCardHi, cLine, cLineHi, cCyan, cBlue, cMagenta, cPink, cText, cMuted, cGreen, cRed, cAmber;
+   uint      m_av[], m_avSm[];
+   double    m_curve[QN_CURVE_MAX];
+   int       m_curveN;
+
+   uint cBG, cBorder, cCard, cCardBd, cLine, cTrack, cCurveFill;
+   uint cText, cMuted, cFaint, cCyan, cSky, cViolet, cPink;
+   uint cGreen, cRed, cAmber;
+   uint cGreenBg, cGreenBd, cAmberBg, cAmberBd, cRedBg, cRedBd;
 
    uint K(uint rgb) { return (0xFF000000 | (rgb & 0xFFFFFF)); }
 
-   //--- primitives -------------------------------------------------
-   void FillRound(int x, int y, int w, int h, int r, uint clr)
+   uint Mix(uint a, uint b, double t)
+   {
+      if(t < 0.0) t = 0.0; if(t > 1.0) t = 1.0;
+      int ar = (int)((a >> 16) & 255), ag = (int)((a >> 8) & 255), ab = (int)(a & 255);
+      int br = (int)((b >> 16) & 255), bg = (int)((b >> 8) & 255), bb = (int)(b & 255);
+      int r = (int)MathRound(ar + (br - ar) * t);
+      int g = (int)MathRound(ag + (bg - ag) * t);
+      int bl = (int)MathRound(ab + (bb - ab) * t);
+      return (((uint)r << 16) | ((uint)g << 8) | (uint)bl);
+   }
+
+   //--- alpha-composited pixel (non-premultiplied ARGB canvas) ------
+   void PxBlend(int x, int y, uint rgb, double a)
+   {
+      if(x < 0 || y < 0 || x >= m_w || y >= m_h) return;
+      if(a <= 0.0) return;
+      if(a >= 0.999) { m_cv.PixelSet(x, y, K(rgb)); return; }
+      uint d = m_cv.PixelGet(x, y);
+      double da = (double)((d >> 24) & 255) / 255.0;
+      double oa = a + da * (1.0 - a);
+      if(oa <= 0.0001) { m_cv.PixelSet(x, y, 0); return; }
+      double sr = (double)((rgb >> 16) & 255), sg = (double)((rgb >> 8) & 255), sb = (double)(rgb & 255);
+      double dr = (double)((d >> 16) & 255), dg = (double)((d >> 8) & 255), db = (double)(d & 255);
+      double r = (sr * a + dr * da * (1.0 - a)) / oa;
+      double g = (sg * a + dg * da * (1.0 - a)) / oa;
+      double b = (sb * a + db * da * (1.0 - a)) / oa;
+      if(r > 255.0) r = 255.0; if(g > 255.0) g = 255.0; if(b > 255.0) b = 255.0;
+      uint out = (((uint)MathRound(oa * 255.0)) << 24) |
+                 (((uint)MathRound(r)) << 16) | (((uint)MathRound(g)) << 8) | (uint)MathRound(b);
+      m_cv.PixelSet(x, y, out);
+   }
+
+   //--- anti-aliased rounded rectangle in canvas coordinates --------
+   void FillRoundAA(int x, int y, int w, int h, int r, uint rgb, double opacity = 1.0)
    {
       if(w <= 0 || h <= 0) return;
       if(r * 2 > w) r = w / 2;
       if(r * 2 > h) r = h / 2;
-      m_cv.FillRectangle(x + r, y, x + w - 1 - r, y + h - 1, clr);
-      m_cv.FillRectangle(x, y + r, x + w - 1, y + h - 1 - r, clr);
-      if(r > 0)
+      uint srgb = rgb & 0xFFFFFF;
+      for(int yy = y; yy < y + h; yy++)
       {
-         m_cv.FillCircle(x + r, y + r, r, clr);
-         m_cv.FillCircle(x + w - 1 - r, y + r, r, clr);
-         m_cv.FillCircle(x + r, y + h - 1 - r, r, clr);
-         m_cv.FillCircle(x + w - 1 - r, y + h - 1 - r, r, clr);
+         if(yy < 0 || yy >= m_h) continue;
+         double py = yy + 0.5;
+         double dv = 0.0;
+         if(py < y + r) dv = (y + r) - py;
+         else if(py > y + h - r) dv = py - (y + h - r);
+         double xl, xr;
+         if(dv <= 0.0) { xl = x; xr = x + w; }
+         else if(dv >= r) continue;
+         else
+         {
+            double ext = MathSqrt(r * r - dv * dv);
+            xl = (x + r) - ext;
+            xr = (x + w - r) + ext;
+         }
+         int i0 = (int)MathFloor(xl);
+         int i1 = (int)MathCeil(xr);
+         for(int px = i0; px < i1; px++)
+         {
+            if(px < 0 || px >= m_w) continue;
+            double cov = MathMin((double)(px + 1), xr) - MathMax((double)px, xl);
+            if(cov <= 0.0) continue;
+            if(cov > 1.0) cov = 1.0;
+            double a = cov * opacity;
+            if(a >= 0.999) m_cv.PixelSet(px, yy, K(srgb));
+            else PxBlend(px, yy, srgb, a);
+         }
       }
    }
-   // rounded card: outer border ring (1px) + inner fill
-   void RoundCard(int x, int y, int w, int h, int r, uint bg, uint border)
+
+   //--- panel-local drawing helpers ---------------------------------
+   void RRect(int x, int y, int w, int h, int r, uint rgb, double op = 1.0)
    {
-      FillRound(x, y, w, h, r, border);
-      FillRound(x + 1, y + 1, w - 2, h - 2, (r > 1 ? r - 1 : 0), bg);
+      FillRoundAA(x + m_ox, y + m_oy, w, h, r, rgb, op);
    }
-   void Txt(int x, int y, string s, uint clr, int size = -90, uint flags = 0)
+   void Card(int x, int y, int w, int h, int r, uint fill, uint border)
    {
-      m_cv.FontSet("Segoe UI", size, flags);
-      m_cv.TextOut(x, y, s, clr, TA_LEFT | TA_TOP);
+      RRect(x, y, w, h, r, border);
+      RRect(x + 1, y + 1, w - 2, h - 2, r - 1, fill);
    }
-   void TxtR(int xr, int y, string s, uint clr, int size = -90, uint flags = 0)
+   void HLine(int x1, int x2, int y, uint clr)
    {
-      m_cv.FontSet("Segoe UI", size, flags);
-      m_cv.TextOut(xr - m_cv.TextWidth(s), y, s, clr, TA_LEFT | TA_TOP);
+      m_cv.LineHorizontal(x1 + m_ox, x2 + m_ox, y + m_oy, K(clr));
    }
-   void TxtC(int xc, int y, string s, uint clr, int size = -90, uint flags = 0)
+   void Dot(int x, int y, int r, uint clr)
    {
-      m_cv.FontSet("Segoe UI", size, flags);
-      m_cv.TextOut(xc - m_cv.TextWidth(s) / 2, y, s, clr, TA_LEFT | TA_TOP);
+      m_cv.FillCircle(x + m_ox, y + m_oy, r, K(clr));
    }
-   int TxtW(string s, int size = -90, uint flags = 0)
+   int CapH(int size)  { return (int)MathRound(MathAbs(size) * 0.108); }
+   int TopOff(int size){ return (int)MathRound(MathAbs(size) * 0.047); }
+   int FitSize(string str, int maxW, int size, string font = "Segoe UI", uint flags = 0)
    {
-      m_cv.FontSet("Segoe UI", size, flags);
+      int a = (int)MathAbs(size);
+      while(a > 40 && TxtW(str, -a, font, flags) > maxW) a -= 3;
+      return -a;
+   }
+   void Txt(int x, int capTop, string s, uint clr, int size, string font = "Segoe UI", uint flags = 0)
+   {
+      m_cv.FontSet(font, size, flags);
+      m_cv.TextOut(x + m_ox, capTop + m_oy - TopOff(size), s, K(clr), TA_LEFT | TA_TOP);
+   }
+   void TxtR(int xr, int capTop, string s, uint clr, int size, string font = "Segoe UI", uint flags = 0)
+   {
+      m_cv.FontSet(font, size, flags);
+      m_cv.TextOut(xr + m_ox - (int)m_cv.TextWidth(s), capTop + m_oy - TopOff(size), s, K(clr), TA_LEFT | TA_TOP);
+   }
+   int TxtW(string s, int size, string font = "Segoe UI", uint flags = 0)
+   {
+      m_cv.FontSet(font, size, flags);
       return (int)m_cv.TextWidth(s);
    }
-   void GlowText(int x, int y, string s, uint clr, uint glow, int size = -90, uint flags = 0)
+
+   //--- number formatting -------------------------------------------
+   string WithCommas(string s)
    {
-      Txt(x - 1, y, s, glow, size, flags);
-      Txt(x + 1, y, s, glow, size, flags);
-      Txt(x, y - 1, s, glow, size, flags);
-      Txt(x, y + 1, s, glow, size, flags);
-      Txt(x, y, s, clr, size, flags);
-   }
-   void Bar(int x, int y, int w, int h, double frac, uint bg, uint fill)
-   {
-      if(frac < 0) frac = 0; if(frac > 1) frac = 1;
-      FillRound(x, y, w, h, h / 2, bg);
-      int fw = (int)(w * frac);
-      if(fw > 3) FillRound(x, y, fw, h, h / 2, fill);
-   }
-   void GradientLine(int x, int y, int w, int h)
-   {
-      int w3 = w / 3;
-      m_cv.FillRectangle(x, y, x + w3 - 1, y + h - 1, cCyan);
-      m_cv.FillRectangle(x + w3, y, x + 2 * w3 - 1, y + h - 1, cBlue);
-      m_cv.FillRectangle(x + 2 * w3, y, x + w - 1, y + h - 1, cMagenta);
-   }
-   void Pill(int x, int y, int w, int h, string s, uint clr, uint bg)
-   {
-      RoundCard(x, y, w, h, h / 2, bg, clr);
-      int tw = TxtW(s, -78, FW_SEMIBOLD);
-      Txt(x + (w - tw) / 2, y + 3, s, clr, -78, FW_SEMIBOLD);
-   }
-   void LoadLogo()
-   {
-      m_logoOk = false;
-      uint w = 0, h = 0;
-      if(ResourceReadImage("::assets\\qn_logo.bmp", m_logo, w, h) && w > 0 && h > 0)
+      int dot = StringFind(s, ".");
+      string ip = (dot < 0) ? s : StringSubstr(s, 0, dot);
+      string fp = (dot < 0) ? "" : StringSubstr(s, dot);
+      bool neg = false;
+      if(StringLen(ip) > 0 && StringGetCharacter(ip, 0) == '-')
       {
-         int total = ArraySize(m_logo);
-         for(int i = 0; i < total; i++) m_logo[i] |= 0xFF000000;
-         m_logoOk = true;
+         neg = true; ip = StringSubstr(ip, 1);
       }
+      string out = "";
+      int n = StringLen(ip);
+      for(int i = 0; i < n; i++)
+      {
+         if(i > 0 && ((n - i) % 3) == 0) out += ",";
+         out += StringSubstr(ip, i, 1);
+      }
+      if(neg) out = "-" + out;
+      return out + fp;
+   }
+   string Money(double v, bool signed_ = false)
+   {
+      string sign = "";
+      if(v < 0.0) sign = "-";
+      else if(signed_) sign = "+";
+      string body = WithCommas(DoubleToString(MathAbs(v), 2));
+      string pre = (m_st.currency == "" || m_st.currency == "USD") ? "$" : "";
+      string post = (pre == "") ? (" " + m_st.currency) : "";
+      return sign + pre + body + post;
+   }
+
+   //--- bitmap assets -----------------------------------------------
+   bool LoadBmp(string res, uint &arr[], int &w, int &h)
+   {
+      uint uw = 0, uh = 0;
+      w = 0; h = 0;
+      if(!ResourceReadImage(res, arr, uw, uh) || uw == 0 || uh == 0) return false;
+      int total = ArraySize(arr);
+      for(int i = 0; i < total; i++) arr[i] |= 0xFF000000;
+      w = (int)uw; h = (int)uh;
+      return true;
+   }
+
+   //--- panel chrome ------------------------------------------------
+   void DrawChrome(int W, int H, int radius, bool accent = true)
+   {
+      // soft drop shadow on the transparent margin
+      FillRoundAA(m_ox - 2, m_oy - 1, W + 4, H + 2, radius + 2, 0x000000, 0.30);
+      FillRoundAA(m_ox - 1, m_oy,     W + 2, H + 1, radius + 1, 0x000000, 0.35);
+      RRect(0, 0, W, H, radius, cBorder);
+      RRect(1, 1, W - 2, H - 2, radius - 1, cBG);
+      if(!accent) return;
+      // thin gradient accent near the top edge
+      int x0 = 20, x1 = W - 20;
+      for(int x = x0; x < x1; x++)
+      {
+         double t = (double)(x - x0) / (double)(x1 - x0 - 1);
+         uint c = (t < 0.5) ? Mix(cCyan, cViolet, t * 2.0) : Mix(cViolet, cPink, (t - 0.5) * 2.0);
+         m_cv.PixelSet(x + m_ox, 1 + m_oy, K(c));
+         m_cv.PixelSet(x + m_ox, 2 + m_oy, K(c));
+      }
+   }
+
+   void StatusColors(const QNDashState &s, uint &clr, uint &bg, uint &bd)
+   {
+      clr = cGreen; bg = cGreenBg; bd = cGreenBd;
+      if(s.statusKind == 1) { clr = cAmber; bg = cAmberBg; bd = cAmberBd; }
+      else if(s.statusKind == 2) { clr = cRed; bg = cRedBg; bd = cRedBd; }
+   }
+
+   //--- equity sparkline -------------------------------------------
+   void DrawCurve(int x, int y, int w, int h)
+   {
+      HLine(x, x + w - 1, y + h - 1, cLine);
+      if(m_curveN < 2) return;
+      double mn = m_curve[0], mx = mn;
+      for(int i = 1; i < m_curveN; i++)
+      {
+         if(m_curve[i] < mn) mn = m_curve[i];
+         if(m_curve[i] > mx) mx = m_curve[i];
+      }
+      double rng = mx - mn;
+      if(rng < 0.01) rng = 0.01;
+      int xs[], ys[];
+      ArrayResize(xs, w);
+      ArrayResize(ys, w);
+      int topPad = 3, botPad = 2;
+      int usable = (h - 1) - topPad - botPad;
+      if(usable < 2) usable = 2;
+      for(int i = 0; i < w; i++)
+      {
+         double t = (double)i / (double)(w - 1) * (double)(m_curveN - 1);
+         int i0 = (int)MathFloor(t);
+         if(i0 > m_curveN - 1) i0 = m_curveN - 1;
+         int i1 = i0 + 1;
+         if(i1 > m_curveN - 1) i1 = m_curveN - 1;
+         double f = t - i0;
+         double v = m_curve[i0] + (m_curve[i1] - m_curve[i0]) * f;
+         double yn = (v - mn) / rng;
+         int py = y + h - 1 - botPad - (int)MathRound(yn * usable);
+         if(py < y + topPad) py = y + topPad;
+         if(py > y + h - 1 - botPad) py = y + h - 1 - botPad;
+         xs[i] = x + i + m_ox;
+         ys[i] = py + m_oy;
+         int col = x + i + m_ox;
+         for(int yy = py + 1; yy <= y + h - 2; yy++)
+            m_cv.PixelSet(col, yy + m_oy, K(cCurveFill));
+      }
+      m_cv.PolylineThick(xs, ys, K(cCyan), 3, STYLE_SOLID, LINE_END_ROUND);
+      Dot(xs[w - 1] - m_ox, ys[w - 1] - m_oy, 3, 0x0E3A4A);
+      Dot(xs[w - 1] - m_ox, ys[w - 1] - m_oy, 2, cCyan);
    }
 
 public:
    CQNDash()
    {
-      m_enabled = false; m_created = false; m_logoOk = false;
-      m_minimized = false; m_btnCreated = false;
+      m_enabled = false; m_created = false; m_avOk = false; m_avSmOk = false;
+      m_tglReady = false; m_minimized = false;
       m_name = "QuantumNeonHUD"; m_btnName = "QuantumNeonHUD_btn";
-      m_wFull = 448; m_hFull = 302; m_hCompact = 72;
-      m_w = m_wFull; m_h = m_hFull; m_x = 14; m_y = 24;
-      cBG      = K(0x05081A);
-      cBG2     = K(0x070C22);
-      cCard    = K(0x0B1230);
-      cCardHi  = K(0x0F1840);
-      cLine    = K(0x1B2A5E);
-      cLineHi  = K(0x2A3F86);
-      cCyan    = K(0x00E5FF);
-      cBlue    = K(0x3D7BFF);
-      cMagenta = K(0xC44CFF);
-      cPink    = K(0xFF4FD8);
-      cText    = K(0xF2F7FF);
-      cMuted   = K(0x8B9AD6);
-      cGreen   = K(0x39FF9C);
-      cRed     = K(0xFF5470);
-      cAmber   = K(0xFFC857);
+      m_wFull = 376; m_hFull = 286; m_wCompact = 344; m_hCompact = 48;
+      m_ox = 3; m_oy = 3;
+      m_w = m_wFull + 2 * m_ox; m_h = m_hFull + 2 * m_oy;
+      m_x = 13; m_y = 23;
+      m_curveN = 0;
+      cBG       = 0x0B0F1A;
+      cBorder   = 0x232F4C;
+      cCard     = 0x111827;
+      cCardBd   = 0x1F2B46;
+      cLine     = 0x1B2438;
+      cTrack    = 0x1A2338;
+      cCurveFill= 0x0E2231;
+      cText     = 0xF1F5F9;
+      cMuted    = 0x97A5C0;
+      cFaint    = 0x6F7D9A;
+      cCyan     = 0x22D3EE;
+      cSky      = 0x7DD3FC;
+      cViolet   = 0x8B5CF6;
+      cPink     = 0xEC4899;
+      cGreen    = 0x34D399;
+      cRed      = 0xFB7185;
+      cAmber    = 0xFBBF24;
+      cGreenBg  = 0x0C2A24; cGreenBd = 0x1E6B5A;
+      cAmberBg  = 0x2A2110; cAmberBd = 0x6B531E;
+      cRedBg    = 0x2A1218; cRedBd   = 0x6B2536;
    }
 
-   void Init(bool enabled, int x = 14, int y = 24)
+   void Init(bool enabled, int x = 13, int y = 23)
    {
       m_enabled = enabled; m_x = x; m_y = y; m_created = false;
-      m_minimized = false; m_btnCreated = false;
-      m_w = m_wFull; m_h = m_hFull;
+      m_minimized = false; m_tglReady = false; m_curveN = 0;
+      m_w = m_wFull + 2 * m_ox; m_h = m_hFull + 2 * m_oy;
    }
 
-   // real RGB (0xRRGGBB) -> MQL5 color (0x00BBGGRR) for chart objects
-   color RGB(uint rgb) { return (color)(((rgb >> 16) & 0xFF) | (rgb & 0xFF00) | ((rgb & 0xFF) << 16)); }
-
-   void EnsureButton()
+   void PushEquity(double eq)
    {
-      int bw = 22, bh = 20;
-      int bx = m_x + m_w - 32;
-      // Vertically centred in the compact strip, aligned with the header in full mode.
-      int by = m_y + (m_minimized ? (m_hCompact - bh) / 2 : 9);
-      // Always recreate the button AFTER the canvas label is (re)created, so it
-      // stays visible above the bitmap label (Z-order follows creation order).
-      if(ObjectFind(0, m_btnName) >= 0) ObjectDelete(0, m_btnName);
-      ObjectCreate(0, m_btnName, OBJ_BUTTON, 0, 0, 0);
-      ObjectSetInteger(0, m_btnName, OBJPROP_CORNER, CORNER_LEFT_UPPER);
-      ObjectSetInteger(0, m_btnName, OBJPROP_XDISTANCE, bx);
-      ObjectSetInteger(0, m_btnName, OBJPROP_YDISTANCE, by);
-      ObjectSetInteger(0, m_btnName, OBJPROP_XSIZE, bw);
-      ObjectSetInteger(0, m_btnName, OBJPROP_YSIZE, bh);
-      ObjectSetString(0, m_btnName, OBJPROP_TEXT, m_minimized ? "+" : "-");
-      ObjectSetString(0, m_btnName, OBJPROP_FONT, "Segoe UI");
-      ObjectSetInteger(0, m_btnName, OBJPROP_FONTSIZE, 10);
-      ObjectSetInteger(0, m_btnName, OBJPROP_COLOR, RGB(0x00E5FF));
-      ObjectSetInteger(0, m_btnName, OBJPROP_BGCOLOR, RGB(0x0C1230));
-      ObjectSetInteger(0, m_btnName, OBJPROP_BORDER_COLOR, RGB(0x2A3F86));
-      ObjectSetInteger(0, m_btnName, OBJPROP_BACK, false);
-      ObjectSetInteger(0, m_btnName, OBJPROP_ZORDER, 101);
-      ObjectSetInteger(0, m_btnName, OBJPROP_SELECTABLE, false);
-      ObjectSetInteger(0, m_btnName, OBJPROP_HIDDEN, true);
-      ObjectSetInteger(0, m_btnName, OBJPROP_STATE, false);
-      ObjectSetString(0, m_btnName, OBJPROP_TOOLTIP, "\n");
-      m_btnCreated = true;
+      if(m_curveN < QN_CURVE_MAX) m_curve[m_curveN++] = eq;
+      else
+      {
+         for(int i = 1; i < QN_CURVE_MAX; i++) m_curve[i - 1] = m_curve[i];
+         m_curve[QN_CURVE_MAX - 1] = eq;
+      }
+   }
+
+   void EnsureToggle()
+   {
+      int px, py;
+      if(m_minimized)
+      {
+         px = m_x + m_ox + (m_wCompact - 10 - 24);
+         py = m_y + m_oy + 12;
+      }
+      else
+      {
+         px = m_x + m_ox + (m_wFull - 16 - 24);
+         py = m_y + m_oy + 19;
+      }
+      string bmp = m_minimized ? "::assets\\qn_toggle_min.bmp" : "::assets\\qn_toggle_open.bmp";
+      if(ObjectFind(0, m_btnName) >= 0)
+      {
+         ObjectSetInteger(0, m_btnName, OBJPROP_XDISTANCE, px);
+         ObjectSetInteger(0, m_btnName, OBJPROP_YDISTANCE, py);
+         ObjectSetString(0, m_btnName, OBJPROP_BMPFILE, 0, bmp);
+      }
+      else
+      {
+         ObjectCreate(0, m_btnName, OBJ_BITMAP_LABEL, 0, 0, 0);
+         ObjectSetInteger(0, m_btnName, OBJPROP_CORNER, CORNER_LEFT_UPPER);
+         ObjectSetInteger(0, m_btnName, OBJPROP_XDISTANCE, px);
+         ObjectSetInteger(0, m_btnName, OBJPROP_YDISTANCE, py);
+         ObjectSetString(0, m_btnName, OBJPROP_BMPFILE, 0, bmp);
+         ObjectSetInteger(0, m_btnName, OBJPROP_BACK, false);
+         ObjectSetInteger(0, m_btnName, OBJPROP_ZORDER, 1001);
+         ObjectSetInteger(0, m_btnName, OBJPROP_SELECTABLE, false);
+         ObjectSetInteger(0, m_btnName, OBJPROP_HIDDEN, true);
+         ObjectSetString(0, m_btnName, OBJPROP_TOOLTIP, "\n");
+      }
+      m_tglReady = true;
    }
 
    string ButtonName() const { return m_btnName; }
    bool IsMinimized() const { return m_minimized; }
 
-   // Called from OnChartEvent(OBJECT_CLICK): toggles minimized/expanded state.
    bool HandleButtonClick(string sparam)
    {
       if(sparam != m_btnName) return false;
@@ -206,10 +385,10 @@ public:
    void Toggle()
    {
       m_minimized = !m_minimized;
-      m_w = m_wFull;
-      m_h = m_minimized ? m_hCompact : m_hFull;
+      if(ObjectFind(0, m_btnName) >= 0) ObjectDelete(0, m_btnName);
+      m_tglReady = false;
       if(m_created) { m_cv.Destroy(); m_created = false; }
-      Render();   // recreates canvas + button on top, redraws and refreshes the chart
+      Render();
    }
    bool Enabled() const { return m_enabled; }
    bool CanvasReady() const { return m_created; }
@@ -224,8 +403,8 @@ public:
       ObjectSetInteger(0, m_name, OBJPROP_BACK, false);
       ObjectSetInteger(0, m_name, OBJPROP_SELECTABLE, false);
       ObjectSetInteger(0, m_name, OBJPROP_HIDDEN, true);
-      ObjectSetInteger(0, m_name, OBJPROP_ZORDER, 100);
-      ObjectSetString(0, m_name, OBJPROP_TOOLTIP, "\n");   // suppress hover tooltip over the HUD
+      ObjectSetInteger(0, m_name, OBJPROP_ZORDER, 1000);
+      ObjectSetString(0, m_name, OBJPROP_TOOLTIP, "\n");
       m_created = true;
       return true;
    }
@@ -234,178 +413,244 @@ public:
    {
       if(!m_enabled) return;
       if(!AllowedNow()) return;
+      int W = m_minimized ? m_wCompact : m_wFull;
+      int H = m_minimized ? m_hCompact : m_hFull;
       bool fresh = false;
-      if(!m_created) { if(!Create()) return; fresh = true; }
-      Draw(m_st);
+      if(!m_created || m_w != W + 2 * m_ox || m_h != H + 2 * m_oy)
+      {
+         if(m_created) m_cv.Destroy();
+         m_w = W + 2 * m_ox; m_h = H + 2 * m_oy;
+         if(!Create()) return;
+         fresh = true;
+      }
+      m_cv.Erase(0);
+      if(m_minimized) DrawCompact(m_st);
+      else Draw(m_st);
       m_cv.Update(true);
-      if(fresh || !m_btnCreated) EnsureButton();
+      if(fresh || !m_tglReady) EnsureToggle();
    }
 
-   //--- compact (minimized) layout: single header strip
+   //--- compact (minimized) layout ----------------------------------
    void DrawCompact(const QNDashState &s)
    {
-      int W = m_w, H = m_h, pad = 12;
-      m_cv.Erase(cBG);
-      FillRound(0, 0, W, H, 16, K(0x0F2A55));
-      FillRound(2, 2, W - 4, H - 4, 14, cBG2);
-      FillRound(4, 4, W - 8, H - 8, 13, cBG);
-      GradientLine(20, 3, W - 40, 2);
+      int W = m_wCompact, H = m_hCompact;
+      DrawChrome(W, H, 14, false);
 
-      int lx = pad, ly = 8, lsz = 52;
-      FillRound(lx - 3, ly - 3, lsz + 6, lsz + 6, 14, K(0x123070));
-      FillRound(lx - 2, ly - 2, lsz + 4, lsz + 4, 13, K(0x0B1840));
-      if(!m_logoOk) LoadLogo();
-      if(m_logoOk) m_cv.BitBlt(lx, ly, m_logo, 56, 56, 0, 0, lsz, lsz);
+      // avatar
+      if(!m_avSmOk)
+      {
+         int aw = 0, ah = 0;
+         m_avSmOk = LoadBmp("::assets\\qn_avatar_s.bmp", m_avSm, aw, ah);
+      }
+      if(m_avSmOk) m_cv.BitBlt(10 + m_ox, 8 + m_oy, m_avSm, 32, 32, 0, 0, 32, 32);
 
-      int tx = lx + lsz + 12;
-      GlowText(tx, 3, "QUANTUM", cText, K(0x1A2A6A), -140, FW_BOLD);
-      int wq = TxtW("QUANTUM", -140, FW_BOLD);
-      int nx = tx + wq + 6;
-      GlowText(nx, 3, "NEON", cCyan, K(0x073B52), -140, FW_BOLD);
-      int wn = TxtW("NEON", -140, FW_BOLD);
-      Pill(nx + wn + 8, 6, 42, 18, QN_VER, cMagenta, K(0x1A0F3E));
-      Txt(tx, 30, s.strategy + "  ·  " + _Symbol, cCyan, -78, FW_SEMIBOLD);
+      // wordmark
+      int tx = 51;
+      Txt(tx, 12, "QUANTUM", cText, -82, "Segoe UI", FW_BOLD);
+      int wq = TxtW("QUANTUM", -82, "Segoe UI", FW_BOLD);
+      int wn = TxtW("NEON", -82, "Segoe UI", FW_BOLD);
+      Txt(tx + wq + 5, 12, "NEON", cCyan, -82, "Segoe UI", FW_BOLD);
+      int titleEnd = tx + wq + 5 + wn;
 
-      // right block (left of the toggle button)
-      int rx = W - 40;
-      uint stClr = cGreen, stBg = K(0x0B2A24);
-      if(s.statusKind == 1) { stClr = cAmber; stBg = K(0x2A2210); }
-      else if(s.statusKind == 2) { stClr = cRed; stBg = K(0x2A1220); }
-      int pw = 88, ph = 20, px = rx - pw, py = 9;
-      RoundCard(px, py, pw, ph, ph / 2, stBg, stClr);
+      // meta line: status dot + LIVE + strategy + symbol
+      uint stClr = cGreen, stBg = cGreenBg, stBd = cGreenBd;
+      StatusColors(s, stClr, stBg, stBd);
       bool pulse = ((TimeCurrent() % 2) == 0);
-      uint dotClr = stClr;
-      if(s.statusKind == 0 && !pulse) dotClr = K(0x1E8F6A);
-      m_cv.FillCircle(px + 13, py + ph / 2, pulse ? 3 : 2, dotClr);
-      Txt(px + 22, py + 3, s.status, stClr, -78, FW_SEMIBOLD);
-      uint pnlClr = (s.dayPnlPct >= 0) ? cGreen : cRed;
-      TxtR(rx, 38, StringFormat("%.2f", s.equity), cText, -95, FW_BOLD);
-      int ew = TxtW(StringFormat("%.2f", s.equity), -95, FW_BOLD);
-      TxtR(rx - ew - 6, 42, StringFormat("%+.2f%%", s.dayPnlPct), pnlClr, -78, FW_SEMIBOLD);
-    }
+      uint dotClr = (s.statusKind == 0 && !pulse) ? Mix(cGreen, cGreenBg, 0.35) : stClr;
+      Dot(54, 30, 3, dotClr);
+      int lx = 62;
+      Txt(lx, 28, s.status, stClr, -56, "Segoe UI Semibold", FW_SEMIBOLD);
+      lx += TxtW(s.status, -56, "Segoe UI Semibold", FW_SEMIBOLD);
+      Txt(lx, 28, "  ·  ", cFaint, -56);
+      lx += TxtW("  ·  ", -56);
+      Txt(lx, 28, s.strategy, cSky, -56, "Segoe UI Semibold", FW_SEMIBOLD);
+      lx += TxtW(s.strategy, -56, "Segoe UI Semibold", FW_SEMIBOLD);
+      Txt(lx, 28, "  ·  " + _Symbol, cMuted, -56);
+      lx += TxtW("  ·  " + _Symbol, -56);
 
+      // right block: equity + day %
+      int rx = W - 10 - 24 - 12;
+      int avail = rx - lx - 8;
+      if(avail < 40) avail = 40;
+      string eqStr = WithCommas(DoubleToString(s.equity, 2));
+      int eqSz = FitSize(eqStr, avail, -84, "Segoe UI", FW_SEMIBOLD);
+      TxtR(rx, 12, eqStr, cText, eqSz, "Segoe UI", FW_SEMIBOLD);
+      string pctStr = StringFormat("%+.2f%%", s.dayPnlPct);
+      int pctSz = FitSize(pctStr, avail, -58, "Segoe UI", FW_SEMIBOLD);
+      uint pnlClr = (s.dayPnlPct >= 0) ? cGreen : cRed;
+      TxtR(rx, 27, pctStr, pnlClr, pctSz, "Segoe UI", FW_SEMIBOLD);
+   }
+
+   //--- full layout --------------------------------------------------
    void Draw(const QNDashState &s)
    {
-      if(m_minimized) { DrawCompact(s); return; }
-      int W = m_w, H = m_h, pad = 14;
-      m_cv.Erase(cBG);
+      int W = m_wFull, H = m_hFull;
+      DrawChrome(W, H, 15);
 
-      //--- outer glow + rounded panel
-      FillRound(0, 0, W, H, 18, K(0x0F2A55));
-      FillRound(2, 2, W - 4, H - 4, 16, cBG2);
-      FillRound(4, 4, W - 8, H - 8, 15, cBG);
-      GradientLine(22, 3, W - 44, 2);
+      //===== header =================================================
+      if(!m_avOk)
+      {
+         int aw = 0, ah = 0;
+         m_avOk = LoadBmp("::assets\\qn_avatar.bmp", m_av, aw, ah);
+      }
+      if(m_avOk) m_cv.BitBlt(16 + m_ox, 12 + m_oy, m_av, 40, 40, 0, 0, 40, 40);
 
-      //--- header: logo (rounded glow tile + bitmap)
-      int lx = pad, ly = 12, lsz = 56;
-      FillRound(lx - 3, ly - 3, lsz + 6, lsz + 6, 16, K(0x123070));
-      FillRound(lx - 2, ly - 2, lsz + 4, lsz + 4, 15, K(0x0B1840));
-      if(!m_logoOk) LoadLogo();
-      if(m_logoOk) m_cv.BitBlt(lx, ly, m_logo, 56, 56, 0, 0, lsz, lsz);
-      else FillRound(lx, ly, lsz, lsz, 12, cCard);
+      int tx = 67;
+      Txt(tx, 18, "QUANTUM", cText, -96, "Segoe UI", FW_BOLD);
+      int wq = TxtW("QUANTUM", -96, "Segoe UI", FW_BOLD);
+      Txt(tx + wq + 6, 18, "NEON", cCyan, -96, "Segoe UI", FW_BOLD);
+      int wn = TxtW("NEON", -96, "Segoe UI", FW_BOLD);
+      int titleEnd = tx + wq + 6 + wn;
 
-      int tx = lx + lsz + 14;
-      // title with glow
-      GlowText(tx, 5, "QUANTUM", cText, K(0x1A2A6A), -160, FW_BOLD);
-      int wq = TxtW("QUANTUM", -160, FW_BOLD);
-      int nx = tx + wq + 7;
-      GlowText(nx, 5, "NEON", cCyan, K(0x073B52), -160, FW_BOLD);
-      int wn = TxtW("NEON", -160, FW_BOLD);
-      // version pill
-      int vx = nx + wn + 9, vy = 9;
-      Pill(vx, vy, 44, 20, QN_VER, cMagenta, K(0x1A0F3E));
+      // version chip
+      string ver = QN_VER;
+      int vw = TxtW(ver, -56, "Consolas", FW_BOLD) + 14;
+      int vx = titleEnd + 9, vy = 15;
+      RRect(vx, vy, vw, 17, 8, cCardBd);
+      RRect(vx + 1, vy + 1, vw - 2, 15, 7, 0x151D31);
+      Txt(vx + 7, vy + 5, ver, 0xA5B4FC, -56, "Consolas", FW_BOLD);
 
-      // strategy subtitle
-      Txt(tx, 36, s.strategy + "  ·  " + _Symbol, cCyan, -84, FW_SEMIBOLD);
+      // subtitle: strategy · symbol · timeframe
+      int sx = tx;
+      Txt(sx, 36, s.strategy, cSky, -64, "Segoe UI Semibold", FW_SEMIBOLD);
+      sx += TxtW(s.strategy, -64, "Segoe UI Semibold", FW_SEMIBOLD);
+      Txt(sx, 36, "  ·  ", cFaint, -64);
+      sx += TxtW("  ·  ", -64);
+      Txt(sx, 36, _Symbol + "  ·  " + QN_Tf(), cMuted, -64);
 
-      //--- status pill (top-right) with pulsing dot
-      uint stClr = cGreen, stBg = K(0x0B2A24);
-      if(s.statusKind == 1) { stClr = cAmber; stBg = K(0x2A2210); }
-      else if(s.statusKind == 2) { stClr = cRed; stBg = K(0x2A1220); }
-      int pw = 94, ph = 24, px = W - pad - pw - 28, py = 14;
-      RoundCard(px, py, pw, ph, ph / 2, stBg, stClr);
+      // status pill + toggle
+      uint stClr = cGreen, stBg = cGreenBg, stBd = cGreenBd;
+      StatusColors(s, stClr, stBg, stBd);
+      int sw = TxtW(s.status, -64, "Segoe UI Semibold", FW_SEMIBOLD);
+      int pw = sw + 33, ph = 24;
+      int toggleX = W - 16 - 24;
+      int px = toggleX - 8 - pw, py = 19;
+      RRect(px, py, pw, ph, ph / 2, stBd);
+      RRect(px + 1, py + 1, pw - 2, ph - 2, ph / 2 - 1, stBg);
       bool pulse = ((TimeCurrent() % 2) == 0);
-      uint dotClr = stClr;
-      if(s.statusKind == 0 && !pulse) dotClr = K(0x1E8F6A);
-      m_cv.FillCircle(px + 15, py + ph / 2, pulse ? 4 : 3, dotClr);
-      Txt(px + 25, py + 4, s.status, stClr, -84, FW_SEMIBOLD);
+      uint dotClr = (s.statusKind == 0 && !pulse) ? Mix(cGreen, cGreenBg, 0.35) : stClr;
+      Dot(px + 13, py + 12, 3, dotClr);
+      Txt(px + 22, py + 8, s.status, stClr, -64, "Segoe UI Semibold", FW_SEMIBOLD);
 
-      //--- separator
-      GradientLine(pad, 76, W - 2 * pad, 1);
+      HLine(16, W - 16, 60, cLine);
 
-      //--- metric cards row
-      int cy = 86, ch = 62, gap = 8;
-      int cw = (W - 2 * pad - 2 * gap) / 3;
-      int x1 = pad, x2 = pad + cw + gap, x3 = pad + 2 * (cw + gap);
+      //===== metric tiles ===========================================
+      int ty = 70, th = 58, gap = 8;
+      int tw[3] = {109, 109, 110};
+      int tx0[3] = {16, 133, 250};
 
-      // EQUITY
-      RoundCard(x1, cy, cw, ch, 10, cCard, cLine);
-      m_cv.FillRectangle(x1 + 10, cy + 1, x1 + cw - 11, cy + 1, cCyan);
-      Txt(x1 + 11, cy + 7, "EQUITY", cMuted, -74, FW_SEMIBOLD);
-      Txt(x1 + 11, cy + 22, DoubleToString(s.equity, 2), cText, -130, FW_BOLD);
-      Txt(x1 + 11, cy + 44, "BAL " + DoubleToString(s.balance, 2), cMuted, -68, FW_NORMAL);
+      // tile 1: equity
+      Card(tx0[0], ty, tw[0], th, 10, cCard, cCardBd);
+      Dot(tx0[0] + 14, ty + 12, 2, cCyan);
+      Txt(tx0[0] + 20, ty + 8, "EQUITY", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
+      string eqTxt = WithCommas(DoubleToString(s.equity, 2));
+      Txt(tx0[0] + 11, ty + 22, eqTxt, cText, FitSize(eqTxt, tw[0] - 22, -112, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
+      Txt(tx0[0] + 11, ty + 42, "BAL " + WithCommas(DoubleToString(s.balance, 2)), cFaint, -60);
 
-      // DAY P&L
-      RoundCard(x2, cy, cw, ch, 10, cCard, cLine);
-      m_cv.FillRectangle(x2 + 10, cy + 1, x2 + cw - 11, cy + 1, cBlue);
-      Txt(x2 + 11, cy + 7, "DAY P&L", cMuted, -74, FW_SEMIBOLD);
+      // tile 2: day p&l
+      Card(tx0[1], ty, tw[1], th, 10, cCard, cCardBd);
+      Dot(tx0[1] + 14, ty + 12, 2, cViolet);
+      Txt(tx0[1] + 20, ty + 8, "DAY P&L", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
       uint pnlClr = (s.dayPnlPct >= 0) ? cGreen : cRed;
-      Txt(x2 + 11, cy + 22, StringFormat("%+.2f%%", s.dayPnlPct), pnlClr, -130, FW_BOLD);
-      Txt(x2 + 11, cy + 44, StringFormat("%s%.2f", s.dayPnlUsd >= 0 ? "+" : "-", MathAbs(s.dayPnlUsd)), cMuted, -68, FW_NORMAL);
+      string pnlTxt = StringFormat("%+.2f%%", s.dayPnlPct);
+      Txt(tx0[1] + 11, ty + 22, pnlTxt, pnlClr, FitSize(pnlTxt, tw[1] - 22, -112, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
+      Txt(tx0[1] + 11, ty + 42, Money(s.dayPnlUsd, true), cFaint, -60);
 
-      // DD TODAY
-      RoundCard(x3, cy, cw, ch, 10, cCard, cLine);
-      m_cv.FillRectangle(x3 + 10, cy + 1, x3 + cw - 11, cy + 1, cMagenta);
-      Txt(x3 + 11, cy + 7, "DD TODAY", cMuted, -74, FW_SEMIBOLD);
+      // tile 3: dd today
+      Card(tx0[2], ty, tw[2], th, 10, cCard, cCardBd);
+      Dot(tx0[2] + 14, ty + 12, 2, cPink);
+      Txt(tx0[2] + 20, ty + 8, "DD TODAY", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
       uint ddClr = (s.ddTodayPct > 2.0) ? cRed : (s.ddTodayPct > 1.0 ? cAmber : cGreen);
-      Txt(x3 + 11, cy + 22, StringFormat("%.2f%%", s.ddTodayPct), ddClr, -130, FW_BOLD);
-      Txt(x3 + 11, cy + 44, "SPR " + IntegerToString((int)s.spreadPts), cMuted, -68, FW_NORMAL);
+      string ddTxt = StringFormat("%.2f%%", s.ddTodayPct);
+      Txt(tx0[2] + 11, ty + 22, ddTxt, ddClr, FitSize(ddTxt, tw[2] - 22, -112, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
+      Txt(tx0[2] + 11, ty + 42, "SPREAD " + IntegerToString((int)MathRound(s.spreadPts)) + " pts", cFaint, -60);
 
-      //--- positions card
-      int py2 = cy + ch + 10, ph2 = 70;
-      RoundCard(pad, py2, W - 2 * pad, ph2, 10, cCardHi, cLine);
-      m_cv.FillRectangle(pad + 1, py2 + 12, pad + 3, py2 + ph2 - 13, cCyan);
-      Txt(pad + 14, py2 + 7, "POSITIONS", cMuted, -74, FW_SEMIBOLD);
-      TxtR(W - pad - 12, py2 + 7, TimeToString(s.serverTime, TIME_MINUTES | TIME_SECONDS), cCyan, -80, FW_SEMIBOLD);
+      //===== positions card =========================================
+      int cy = 136, chh = 64;
+      Card(16, cy, W - 32, chh, 10, cCard, cCardBd);
+      Dot(29, cy + 13, 2, cViolet);
+      Txt(35, cy + 8, "POSITIONS", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
+      TxtR(W - 27, cy + 7, TimeToString(s.serverTime, TIME_DATE | TIME_MINUTES | TIME_SECONDS), 0x93C5FD, -60, "Consolas", FW_BOLD);
+
+      // counts row
+      int rowTop = cy + 25;
+      int bigSize = -104, smallSize = -68;
+      int baseY = rowTop + CapH(bigSize);
+      int smallTop = baseY - CapH(smallSize);
+      int x = 27;
+      string c1 = IntegerToString(s.posCount);
+      Txt(x, rowTop, c1, cText, bigSize, "Segoe UI", FW_SEMIBOLD);
+      x += TxtW(c1, bigSize, "Segoe UI", FW_SEMIBOLD);
+      Txt(x, smallTop, " open", cMuted, smallSize);
+      x += TxtW(" open", smallSize);
+      int sepW = TxtW("  ·  ", smallSize);
+      Txt(x, smallTop, "  ·  ", cFaint, smallSize);
+      x += sepW;
+      string c2 = IntegerToString(s.pendCount);
+      Txt(x, rowTop, c2, cText, bigSize, "Segoe UI", FW_SEMIBOLD);
+      x += TxtW(c2, bigSize, "Segoe UI", FW_SEMIBOLD);
+      Txt(x, smallTop, " pending", cMuted, smallSize);
+
+      // floating p&l (right)
       uint fClr = (s.floatPnl >= 0) ? cGreen : cRed;
-      Txt(pad + 14, py2 + 25, StringFormat("%d open  ·  %d pending", s.posCount, s.pendCount), cText, -108, FW_SEMIBOLD);
-      TxtR(W - pad - 12, py2 + 23, StringFormat("%s%.2f", s.floatPnl >= 0 ? "+" : "-", MathAbs(s.floatPnl)), fClr, -118, FW_BOLD);
-      Txt(pad + 14, py2 + 47, "Trades today: " + IntegerToString(s.tradesToday) + "   ·   " + s.lotInfo, cMuted, -72, FW_NORMAL);
+      string fTxt = Money(s.floatPnl, true);
+      TxtR(W - 27, rowTop, fTxt, fClr, FitSize(fTxt, (W - 27) - x - 12, -100, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
+      TxtR(W - 27, cy + 46, "FLOATING P&L", cFaint, -50, "Segoe UI Semibold", FW_SEMIBOLD);
 
-      //--- risk bars (2 columns)
-      int by = py2 + ph2 + 10;
-      int bw = (W - 2 * pad - 10) / 2;
-      int bx1 = pad, bx2 = pad + bw + 10;
-      // daily loss budget
+      // bottom meta (left)
+      Txt(27, cy + 46, "Trades today " + IntegerToString(s.tradesToday) + "  ·  " + s.lotInfo, cMuted, -60);
+
+      //===== risk bars ==============================================
+      int ry = 210;
+      int bw = 164;
+      int bx1 = 16, bx2 = 196;
+
       bool dOn = (s.dailyLimit > 0.0);
       double rD = dOn ? s.ddTodayPct / s.dailyLimit : 0.0;
       uint fillD = (rD >= 0.8) ? cRed : (rD >= 0.5 ? cAmber : cGreen);
-      Txt(bx1, by, "DAILY LOSS BUDGET", cMuted, -66, FW_SEMIBOLD);
-      TxtR(bx1 + bw, by, dOn ? StringFormat("%.2f%% / %.2f%%", s.ddTodayPct, s.dailyLimit)
-                             : StringFormat("worst %.2f%%  ·  OFF", s.worstDailyDD), dOn ? cText : cMuted, -70, FW_SEMIBOLD);
-      Bar(bx1, by + 14, bw, 6, rD, cLine, dOn ? fillD : K(0x2A3A70));
-      // max drawdown
+      Txt(bx1, ry, "DAILY LOSS", cMuted, -54, "Segoe UI Semibold", FW_SEMIBOLD);
+      TxtR(bx1 + bw, ry, dOn ? StringFormat("%.2f%% / %.2f%%", s.ddTodayPct, s.dailyLimit)
+                             : StringFormat("OFF · %.1f%%", s.worstDailyDD),
+           dOn ? 0xE2E8F0 : cFaint, -58, "Segoe UI", FW_SEMIBOLD);
+      RRect(bx1, ry + 15, bw, 5, 2, cTrack);
+      if(dOn && rD > 0.005) RRect(bx1, ry + 15, (int)MathMax(5.0, bw * MathMin(rD, 1.0)), 5, 2, fillD);
+
       bool oOn = (s.overallLimit > 0.0);
       double rO = oOn ? s.maxPeakDD / s.overallLimit : 0.0;
       uint fillO = (rO >= 0.8) ? cRed : (rO >= 0.5 ? cAmber : cCyan);
-      Txt(bx2, by, "MAX DRAWDOWN", cMuted, -66, FW_SEMIBOLD);
-      TxtR(bx2 + bw, by, oOn ? StringFormat("%.2f%% / %.2f%%", s.maxPeakDD, s.overallLimit)
-                             : StringFormat("peak %.2f%%  ·  OFF", s.maxPeakDD), oOn ? cText : cMuted, -70, FW_SEMIBOLD);
-      Bar(bx2, by + 14, bw, 6, rO, cLine, oOn ? fillO : K(0x2A3A70));
+      Txt(bx2, ry, "MAX DRAWDOWN", cMuted, -54, "Segoe UI Semibold", FW_SEMIBOLD);
+      TxtR(bx2 + bw, ry, oOn ? StringFormat("%.2f%% / %.2f%%", s.maxPeakDD, s.overallLimit)
+                             : StringFormat("OFF · %.1f%%", s.maxPeakDD),
+           oOn ? 0xE2E8F0 : cFaint, -58, "Segoe UI", FW_SEMIBOLD);
+      RRect(bx2, ry + 15, bw, 5, 2, cTrack);
+      if(oOn && rO > 0.005) RRect(bx2, ry + 15, (int)MathMax(5.0, bw * MathMin(rO, 1.0)), 5, 2, fillO);
 
-      //--- footer
-      GradientLine(pad, H - 34, W - 2 * pad, 1);
-      Txt(pad, H - 25, "QUANTUM NEON " + QN_VER + "   ·   Trade Smart  ·  Profit More", cMuted, -68, FW_NORMAL);
-      TxtR(W - pad, H - 25, TimeToString(s.serverTime, TIME_DATE | TIME_MINUTES), cMuted, -68, FW_NORMAL);
+      //===== equity sparkline =======================================
+      Txt(16, 241, "EQUITY CURVE", cFaint, -50, "Segoe UI Semibold", FW_SEMIBOLD);
+      if(m_curveN >= 2)
+      {
+         double d = m_curve[m_curveN - 1] - m_curve[0];
+         uint dClr = (d >= 0.0) ? cGreen : cRed;
+         TxtR(W - 16, 241, Money(d, true), dClr, -56, "Segoe UI", FW_SEMIBOLD);
+      }
+      DrawCurve(16, 254, W - 32, 22);
    }
 
    void Clear()
    {
-      if(m_btnCreated || ObjectFind(0, m_btnName) >= 0) ObjectDelete(0, m_btnName);
-      m_btnCreated = false;
+      if(ObjectFind(0, m_btnName) >= 0) ObjectDelete(0, m_btnName);
+      m_tglReady = false;
       if(!m_created) return;
       m_cv.Destroy();
       m_created = false;
+   }
+
+   //--- timeframe label helper (uses chart period) -------------------
+   string QN_Tf()
+   {
+      string p = EnumToString(Period());
+      StringReplace(p, "PERIOD_", "");
+      return p;
    }
 };
 

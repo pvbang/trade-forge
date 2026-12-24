@@ -252,10 +252,10 @@ AurumQuant is released as open-source software for **educational, quantitative r
 
 ## Quantum Neon EA (XAUUSD · MetaTrader 5)
 
-This repository also hosts the **Quantum Neon** EA (v1.02) — a lightweight multi-strategy MT5 Expert Advisor on XAUUSD built from the Gold Beaver 5.58 core signals + the Forge Trend-Pullback engine + the H1 Pivot Swing engine:
+This repository also hosts the **Quantum Neon** EA (v1.05) — a lightweight multi-strategy MT5 Expert Advisor on XAUUSD built from the Gold Beaver 5.58 core signals + the Forge Trend-Pullback engine + the H1 Pivot Swing engine + the DCA engines (Trend DCA + UT Bot DCA):
 
-- Source & build: `ea/QuantumNeon/` (`Quantum Neon v1.02.mq5`, modules incl. `SwingEngine.mqh`, `assets/qn_logo.bmp`, `build.py`)
-- Presets: `presets/QuantumNeon_*.set` (6 strategies × Risk 0.5% / Fixed 0.01)
+- Source & build: `ea/QuantumNeon/` (`Quantum Neon v1.05.mq5`, modules incl. `SwingEngine.mqh`, `DcaEngine.mqh`, `SignalFx.mqh`, `Dash.mqh`, `assets/qn_avatar*.bmp`, `assets/qn_toggle_*.bmp`, `build.py`)
+- Presets: `presets/QuantumNeon_*.set` (8 strategies × Risk 0.5% / Fixed 0.01)
 - Documentation & validation results: [`QUANTUM_NEON.md`](QUANTUM_NEON.md)
 - Reference source: `ea/Gold Beaver 5.58 HandMapped/` + `ea/Gold_Beaver_5.58 source.zip`
 
