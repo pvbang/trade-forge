@@ -1,16 +1,17 @@
 //+------------------------------------------------------------------+
-//| Quantum Neon v1.01.mq5 - Quantum Neon EA v1.01 (XAUUSD, MT5)     |
+//| Quantum Neon v1.02.mq5 - Quantum Neon EA v1.02 (XAUUSD, MT5)     |
 //| Lightweight multi-strategy EA built from Gold Beaver 5.58 core   |
 //| signals + Forge Trend-Pullback (F1plus) engine:                  |
 //|  - H1 Pivot Scalper (default, best on real ticks + delay)        |
 //|  - Triple Pivot Scalper / Breakout Matrix / Breakout Duo + cand. |
 //|  - Trend Pullback ATR (Forge F1plus)                             |
-//| Neon CCanvas dashboard (live/visual only), fast backtest.        |
+//|  - H1 Pivot Swing (filtered pivot breakouts, wide ATR SL/TP)     |
+//| Neon CCanvas dashboard (live/visual only, ~1 Hz), fast backtest. |
 //+------------------------------------------------------------------+
 #property copyright "TradeForge"
-#property version   "1.01"
+#property version   "1.02"
 #property strict
-#property description "Quantum Neon v1.01 - lightweight multi-strategy EA: H1 Pivot Scalper (default), Triple Pivot, Breakout Matrix/Duo, Trend Pullback ATR."
+#property description "Quantum Neon v1.02 - lightweight multi-strategy EA: H1 Pivot Scalper (default), Triple Pivot, Breakout Matrix/Duo, Trend Pullback ATR, H1 Pivot Swing."
 
 enum ENUM_QN_STRATEGY
 {
@@ -18,7 +19,8 @@ enum ENUM_QN_STRATEGY
    QN_STRAT_BREAKOUT_DUO    = 1, // Breakout Duo - 2 breakout + 2 F90 (low DD, ~1 trade/day)
    QN_STRAT_H1_PIVOT_SCALPER = 2, // H1 Pivot Scalper - 10 H1-pivot slots (DEFAULT, best on real ticks)
    QN_STRAT_TRIPLE_PIVOT    = 3, // Triple Pivot Scalper - 3 pivot-breakout groups H1/H1/M30
-   QN_STRAT_TREND_PULLBACK  = 4  // Trend Pullback ATR - H1 trend + M15 pullback + ATR trail
+   QN_STRAT_TREND_PULLBACK  = 4, // Trend Pullback ATR - H1 trend + M15 pullback + ATR trail
+   QN_STRAT_PIVOT_SWING     = 5  // H1 Pivot Swing - filtered H1 pivot breakouts, wide ATR SL/TP
 };
 
 enum ENUM_QN_LOT_MODE
@@ -46,11 +48,13 @@ input bool InpShowDashboard = true; // Show dashboard (live & visual tester)
 #include "CoreEngine.mqh"
 #include "ScalpEngine.mqh"
 #include "TrendEngine.mqh"
+#include "SwingEngine.mqh"
 #include "Dash.mqh"
 
 CQNDash  g_dash;
 bool     g_isCore = false;
 bool     g_isTrend = false;
+bool     g_isSwing = false;
 long     g_last15Bucket = -1;
 datetime g_dayKey = 0;
 double   g_dayStartEq = 0.0;
@@ -64,6 +68,10 @@ double   g_maxPeakDdPct = 0.0;
 bool     g_dashAllowed = false;
 ulong    g_lastDashUs = 0;   // real-time (microseconds) of last successful HUD repaint
 ulong    g_lastDashTryUs = 0;
+datetime g_coreHbNext = 0;
+#define QN_DASH_TIMER_SEC 1
+#define QN_CORE_HB_SEC    15
+#define QN_DASH_MIN_REPAINT_US 900000UL   // ~1 Hz HUD refresh in real time (live & visual tester)
 
 //--- neon chart theme (applied once at init; restored on deinit)
 bool  g_themeApplied = false;
@@ -130,10 +138,35 @@ string QN_StrategyName()
       case QN_STRAT_H1_PIVOT_SCALPER: return "H1 Pivot Scalper";
       case QN_STRAT_TRIPLE_PIVOT:     return "Triple Pivot Scalper";
       case QN_STRAT_TREND_PULLBACK:   return "Trend Pullback ATR";
+      case QN_STRAT_PIVOT_SWING:      return "H1 Pivot Swing";
    }
    return "?";
 }
 
+bool QN_HasExposure()
+{
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+   {
+      ulong tk = OrderGetTicket(i);
+      if(tk == 0) continue;
+      if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
+      long m = OrderGetInteger(ORDER_MAGIC);
+      if(m >= InpMagic && m <= InpMagic + 80) return true;
+   }
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      long m = PositionGetInteger(POSITION_MAGIC);
+      if(m >= InpMagic && m <= InpMagic + 80) return true;
+   }
+   return false;
+}
+
+//--- cancel every pending order and close every position owned by this EA.
+//    Safe to call repeatedly: Exec.mqh applies per-ticket backoff on failures,
+//    so a guard-triggered flatten keeps retrying until the book is flat.
 void QN_FlattenAll(string reason)
 {
    for(int i = OrdersTotal() - 1; i >= 0; i--)
@@ -179,16 +212,15 @@ void QN_GuardUpdate(datetime now, double equity)
       g_lockedDay = true;
       g_lastDashUs = 0;
       PrintFormat("QN GUARD daily loss %.2f%% >= %.2f%% -> flatten & lock day", dailyLoss, InpDailyLossPct);
-      QN_FlattenAll("guard");
    }
    if(InpMaxDrawdownPct > 0.0 && ddPeak >= InpMaxDrawdownPct && !g_stopped)
    {
       g_stopped = true;
       g_lastDashUs = 0;
       PrintFormat("QN GUARD max drawdown %.2f%% >= %.2f%% -> flatten & stop", ddPeak, InpMaxDrawdownPct);
-      QN_FlattenAll("guard");
    }
    g_blAllowEntries = !(g_lockedDay || g_stopped);
+   if(g_blAllowEntries == false && QN_HasExposure()) QN_FlattenAll("guard");
 }
 
 void QN_UpdateDash(datetime now, double equity)
@@ -254,6 +286,7 @@ int OnInit()
 
    g_isCore = false;
    g_isTrend = false;
+   g_isSwing = false;
    BL_UseHoggy = false;
    BL_UseUbs = false;
    switch(InpStrategy)
@@ -263,6 +296,7 @@ int OnInit()
       case QN_STRAT_H1_PIVOT_SCALPER:  BL_UseHoggy = true; BL_HoggyReset(); break;
       case QN_STRAT_TRIPLE_PIVOT:      BL_UseUbs = true; BL_UbsReset(); break;
       case QN_STRAT_TREND_PULLBACK:    g_isTrend = true; if(!QN_TrendInit()) { Print("QN_INIT_FAIL trend handles"); return INIT_FAILED; } break;
+      case QN_STRAT_PIVOT_SWING:       g_isSwing = true; QN_SwingReset(); break;
    }
    g_dayKey = 0;
    g_peakEq = AccountInfoDouble(ACCOUNT_EQUITY);
@@ -278,10 +312,13 @@ int OnInit()
    g_dashAllowed = InpShowDashboard && CQNDash::AllowedNow();
    g_lastDashUs = 0;
    if(InpShowDashboard) QN_ApplyChartTheme();
-   // Timer 15s (same cadence as reference Gold Beaver core heartbeat).
-   // Non-visual backtest of scalper/trend modes: no timer at all (no HUD, no heartbeat needed).
-   if(g_isCore || g_dashAllowed) EventSetTimer(15);
-   PrintFormat("QN_INIT version=1.01 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% maxSpread=%d magic=%I64d channels=%d",
+   g_coreHbNext = TimeCurrent() + QN_CORE_HB_SEC;
+   // Live / visual tester: 1 s timer drives the HUD (repaint gated to ~1 Hz real time
+   // in OnTimer; no HUD work in OnTick). Non-visual core backtest keeps the original
+   // 15 s timer for the core heartbeat; non-visual scalper/trend/swing modes have no timer.
+   if(g_dashAllowed) EventSetTimer(QN_DASH_TIMER_SEC);
+   else if(g_isCore) EventSetTimer(QN_CORE_HB_SEC);
+   PrintFormat("QN_INIT version=1.02 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% maxSpread=%d magic=%I64d channels=%d",
                EnumToString(InpStrategy), EnumToString(InpLotMode), InpFixedLot, InpRiskPercent,
                InpMaxSpreadPoints, InpMagic, g_chCount);
    return INIT_SUCCEEDED;
@@ -291,36 +328,45 @@ void OnDeinit(const int reason)
 {
    EventKillTimer();
    if(g_isTrend) QN_TrendDeinit();
+   if(g_isSwing) QN_SwingDeinit();
    g_dash.Clear();
    QN_RestoreChartTheme();
    ChartRedraw(0);
 }
 
-//--- Timer (15s, same cadence as the reference Gold Beaver core heartbeat):
-//    core heartbeat + HUD repaint throttled by REAL elapsed time (max once per 60s).
-//    Notes:
-//     - HUD is never touched in OnTick.
-//     - In the Strategy Tester simulated time can run 100x+ faster than real time,
-//       so server/simulated time is NOT used to throttle the HUD; GetMicrosecondCount()
-//       was verified to advance in real time inside the tester (GetTickCount64 is frozen).
-//     - In non-visual backtest the HUD is fully skipped and non-core modes have no timer.
+//--- Timer (1 s when HUD is visible: live & visual tester; 15 s for non-visual core).
+//    - Core heartbeat keeps its ~15 s cadence (sim/time clock).
+//    - HUD repaint is gated by REAL elapsed time (~1 Hz, min 900 ms): simulated time in a
+//      visual backtest runs 100x+ faster than real time, so gating on server time would
+//      repaint at hundreds of Hz and lag the tester. GetMicrosecondCount() advances in real
+//      time inside the Strategy Tester (GetTickCount64 is frozen there).
+//    - HUD is never touched in OnTick. In non-visual backtest the HUD is fully skipped.
 void OnTimer()
 {
-   if(g_isCore) BL_CoreHeartbeat();
+   datetime now = TimeCurrent();
+   if(g_isCore)
+   {
+      if(!g_dashAllowed) BL_CoreHeartbeat();
+      else if(now >= g_coreHbNext)
+      {
+         g_coreHbNext = now + QN_CORE_HB_SEC;
+         BL_CoreHeartbeat();
+      }
+   }
    if(!g_dashAllowed) return;
    ulong nowUs = GetMicrosecondCount();
    if(g_dash.CanvasReady())
    {
-      if((nowUs - g_lastDashUs) < 60000000UL) return;   // repaint at most once per 60 s (real time)
+      if(g_lastDashUs != 0 && (nowUs - g_lastDashUs) < QN_DASH_MIN_REPAINT_US) return;
    }
    else
    {
       // Canvas creation not yet successful (e.g. chart still initializing at test start):
-      // retry at most once per 1 s real time, do NOT consume the 60 s budget on failure.
+      // retry at most once per 1 s real time, do not consume the repaint budget on failure.
       if(g_lastDashTryUs != 0 && (nowUs - g_lastDashTryUs) < 1000000UL) return;
    }
    g_lastDashTryUs = nowUs;
-   QN_UpdateDash(TimeCurrent(), AccountInfoDouble(ACCOUNT_EQUITY));
+   QN_UpdateDash(now, AccountInfoDouble(ACCOUNT_EQUITY));
    g_dash.Render();
    if(g_dash.CanvasReady()) g_lastDashUs = nowUs;
 }
@@ -352,6 +398,10 @@ void OnTick()
    else if(g_isCore)
    {
       BL_CoreTickProtect();
+   }
+   else if(g_isSwing)
+   {
+      QN_SwingTick(now);
    }
    else
    {

@@ -41,6 +41,8 @@ struct SHoggyItem
    datetime cooldownUntil;
    bool     movedAway;
    bool     crossedRaw;
+   datetime lastTry;
+   int      tries;
 };
 
 SHoggySlotCfg g_hslots[SC_HOGGY_SLOTS] = {
@@ -160,6 +162,8 @@ void BL_HoggyEnqueue(int slotIdx, double rawLvl, long itemBarIdx)
    g_hq[dst].cooldownUntil = 0;
    g_hq[dst].movedAway = false;
    g_hq[dst].crossedRaw = false;
+   g_hq[dst].lastTry = 0;
+   g_hq[dst].tries = 0;
 }
 
 bool BL_ClosedMoveOver1Pt(ulong posId, double dir, datetime now)
@@ -237,6 +241,8 @@ void BL_HoggyReconcilePending()
       g_hq[dst].cooldownUntil = 0;
       g_hq[dst].movedAway = false;
       g_hq[dst].crossedRaw = false;
+      g_hq[dst].lastTry = 0;
+      g_hq[dst].tries = 0;
    }
 }
 
@@ -308,7 +314,7 @@ void BL_HoggyTick(datetime now)
 
    MqlDateTime dt;
    TimeToStruct(now, dt);
-   bool canPlace = (g_blAllowEntries && BL_TradeSessionOpen(now) && BL_SpreadOk());
+   bool canPlace = (g_blAllowEntries && BL_TradeSessionOpen(now) && BL_SpreadOk() && !BL_InMarketClosedCooldown(now));
 
    for(int k = 0; k < g_hqCount; k++)
    {
@@ -333,6 +339,7 @@ void BL_HoggyTick(datetime now)
                {
                   g_hq[k].state = 0;
                   g_hq[k].cooldownUntil = alignedCd;
+                  g_hq[k].tries = 0;
                }
             }
             continue;
@@ -368,12 +375,13 @@ void BL_HoggyTick(datetime now)
             {
                if(isBuy ? (bid > g_hq[k].rawLvl) : (bid < g_hq[k].rawLvl)) g_hq[k].crossedRaw = true;
                if(g_hq[k].crossedRaw || BL_ClosedMoveOver1Pt(tk, dir, now)) g_hq[k].state = 3;
-               else { g_hq[k].state = 0; g_hq[k].cooldownUntil = alignedCd; }
+               else { g_hq[k].state = 0; g_hq[k].cooldownUntil = alignedCd; g_hq[k].tries = 0; }
             }
             else
             {
                g_hq[k].state = 0;
                g_hq[k].cooldownUntil = alignedCd;
+               g_hq[k].tries = 0;
             }
          }
          continue;
@@ -394,6 +402,7 @@ void BL_HoggyTick(datetime now)
             {
                g_hq[k].state = 0;
                g_hq[k].cooldownUntil = (datetime)((((long)now / i4Sec) + 1) * i4Sec);
+               g_hq[k].tries = 0;
             }
          }
          continue;
@@ -414,7 +423,9 @@ void BL_HoggyTick(datetime now)
       double prevGap = (entry - prevMkt) * dir;
       bool crossedIn = (g_hq[k].movedAway && g_hoggyPrevAsk > 0.0 && prevGap > 6.75);
       bool newI4Bar = (g_hoggyPrevTickTime > 0 && ((long)now / i4Sec) != ((long)g_hoggyPrevTickTime / i4Sec));
-      if(!crossedIn && !newI4Bar) continue;
+      // Transient send failure (requote/timeout/connection): retry on following ticks (<=5 attempts)
+      bool retryDue = (g_hq[k].tries > 0 && g_hq[k].tries < 5 && (long)(now - g_hq[k].lastTry) >= 1);
+      if(!crossedIn && !newI4Bar && !retryDue) continue;
 
       double sl = NormalizeDouble(entry - dir * g_hslots[s].f1, g_blDigits);
       double tp = NormalizeDouble(entry + dir * g_hslots[s].f2, g_blDigits);
@@ -427,6 +438,13 @@ void BL_HoggyTick(datetime now)
          g_hq[k].ticket = ord;
          g_hq[k].setupTime = now;
          g_hq[k].state = 1;
+         g_hq[k].tries = 0;
+      }
+      else
+      {
+         g_hq[k].lastTry = now;
+         if(BL_IsTransientRetcode(g_blLastRetcode)) g_hq[k].tries++;
+         else g_hq[k].tries = 0;
       }
    }
 
@@ -581,15 +599,15 @@ void BL_UbsManagePositions(double bid, double ask)
       double curTP = PositionGetDouble(POSITION_TP);
       datetime openT = (datetime)PositionGetInteger(POSITION_TIME);
 
-      if(g_ubsManaged[grp] != tk)
+      bool firstSeen = (g_ubsManaged[grp] != tk);
+      if(firstSeen) g_ubsManaged[grp] = tk;
+      // Initial SL: one-shot floor on first sight (as reference) + retry while SL missing.
+      bool needInitSL = (curSL <= 0.0) ||
+                        (firstSeen && (isBuy ? (curSL < bid - 3.0) : (curSL > ask + 3.0)));
+      if(needInitSL)
       {
-         g_ubsManaged[grp] = tk;
-         bool needInitSL = (curSL <= 0.0) || (isBuy ? (curSL < bid - 3.0) : (curSL > ask + 3.0));
-         if(needInitSL)
-         {
-            double initSL = NormalizeDouble(isBuy ? (bid - 3.0) : (ask + 3.0), g_blDigits);
-            if(BL_ModifySLTP(tk, initSL, curTP)) curSL = initSL;
-         }
+         double initSL = NormalizeDouble(isBuy ? (bid - 3.0) : (ask + 3.0), g_blDigits);
+         if(BL_ModifySLTP(tk, initSL, curTP)) curSL = initSL;
       }
       if(isBuy ? (bid <= open - 3.0 + 1e-9) : (ask >= open + 3.0 - 1e-9))
       {
@@ -611,7 +629,7 @@ void BL_UbsFlattenAll()
 {
    for(int s = 0; s < 6; s++)
    {
-      if(g_ubsPend[s] != 0) { BL_DeleteOrder(g_ubsPend[s]); g_ubsPend[s] = 0; }
+      if(g_ubsPend[s] != 0) { if(BL_DeleteOrder(g_ubsPend[s])) g_ubsPend[s] = 0; }
    }
    for(int i = OrdersTotal() - 1; i >= 0; i--)
    {
@@ -648,11 +666,10 @@ void BL_UbsTick(datetime now)
    datetime dayStart = (datetime)((long)(now / 86400) * 86400);
    if(todSec >= 52800 && todSec <= 57600 && BL_IsNfpDay(now))
    {
-      if(g_ubsNfpDoneDay != dayStart)
-      {
-         g_ubsNfpDoneDay = dayStart;
-         BL_UbsFlattenAll();
-      }
+      // Flatten repeatedly until every UBS pending/position is really gone
+      // (Exec.mqh backoff prevents request spam if the broker refuses).
+      if(g_ubsNfpDoneDay != dayStart) g_ubsNfpDoneDay = dayStart;
+      BL_UbsFlattenAll();
       return;
    }
    if(g_ubsNfpDoneDay != 0)

@@ -1,8 +1,8 @@
 //+------------------------------------------------------------------+
-//| Dash.mqh — Quantum Neon dashboard v1.01                          |
+//| Dash.mqh — Quantum Neon dashboard v1.02                          |
 //| Modern neon CCanvas HUD: rounded cards, glow borders, logo,      |
 //| pulsing status, risk bars, minimize/expand button.               |
-//| Live & visual tester only; repaint throttled to 1 per 60 s real.  |
+//| Live & visual tester only; repainted from OnTimer at ~1 Hz real.  |
 //+------------------------------------------------------------------+
 #ifndef QN_DASH_MQH
 #define QN_DASH_MQH
@@ -10,7 +10,7 @@
 #include <Canvas\Canvas.mqh>
 #resource "assets\\qn_logo.bmp"
 
-#define QN_VER "v1.01"
+#define QN_VER "v1.02"
 
 struct QNDashState
 {

@@ -43,6 +43,11 @@ bool      g_blSpreadInCond = true;   // false -> mode 0 style cond without sprea
 datetime  g_blLastH4Bar   = 0;
 datetime  g_blLastEvenH1  = 0;
 
+//--- transient entry retry window per channel (only used after a failed send)
+datetime  g_chRetryUntil[BL_MAX_CHANNELS];
+int       g_chRetryLeft[BL_MAX_CHANNELS];
+int       g_chRetrySide[BL_MAX_CHANNELS];   // 0 = buy, 1 = sell
+
 //--- highest/lowest M15 cache (per bars+current M15 bar)
 datetime g_hiBarT[BL_HILO_CACHE];
 int      g_hiBars[BL_HILO_CACHE];
@@ -410,8 +415,35 @@ bool BL_CorePlaceStop(int ci, bool isBuy, double entryPrice, int cntPendingStop,
    return true;
 }
 
+//--- track the outcome of a channel entry attempt (retry only transient failures)
+void BL_CoreTrackAttempt(int ci, int side, bool sent, bool isRetry)
+{
+   if(sent)
+   {
+      if(isRetry) { g_chRetryLeft[ci] = 0; g_chRetrySide[ci] = -1; }
+      return;
+   }
+   bool transient = BL_IsTransientRetcode(g_blLastRetcode);
+   if(!isRetry)
+   {
+      if(transient && g_chRetryLeft[ci] <= 0)
+      {
+         g_chRetryLeft[ci] = 3;
+         g_chRetrySide[ci] = side;
+         g_chRetryUntil[ci] = TimeCurrent() + 45;
+      }
+   }
+   else
+   {
+      if(transient && g_chRetryLeft[ci] > 0) g_chRetryLeft[ci]--;
+      else g_chRetryLeft[ci] = 0;
+      if(g_chRetryLeft[ci] <= 0) g_chRetrySide[ci] = -1;
+   }
+}
+
 //--- manage one channel (positions trail + pending sweep + entries)
-void BL_ExecChannel(int ci, bool condEntry, const MqlTick &tk)
+//    retrySide: -1 = normal decision, 0/1 = retry only that side after a transient failure
+void BL_ExecChannel(int ci, bool condEntry, const MqlTick &tk, int retrySide = -1)
 {
    BlChanCfg cfg = g_ch[ci];
    long magic = g_blMagic + cfg.magicOff;
@@ -462,23 +494,28 @@ void BL_ExecChannel(int ci, bool condEntry, const MqlTick &tk)
    bool allowBuy  = (cfg.maxPend > 0) ? ((cntBuyStop  + positionWeight * cntBuyPos)  < cfg.maxPend) : (cntBuyStop  <= 0);
    bool allowSell = (cfg.maxPend > 0) ? ((cntSellStop + positionWeight * cntSellPos) < cfg.maxPend) : (cntSellStop <= 0);
 
-   if(allowBuy)
+   bool isRetry = (retrySide >= 0);
+   if(allowBuy && (retrySide < 0 || retrySide == 0))
    {
       double thresh = tk.ask + tk.ask * cfg.slEntryStepPct / 100.0;
       if(buyLevel >= thresh)
       {
          double entry = buyLevel + buyLevel * cfg.extraMinDistPct * (double)cntBuyStop / 100.0;
-         BL_CorePlaceStop(ci, true, entry, cntBuyStop, tk);
+         bool sent = BL_CorePlaceStop(ci, true, entry, cntBuyStop, tk);
+         BL_CoreTrackAttempt(ci, 0, sent, isRetry);
       }
+      else if(isRetry) { g_chRetryLeft[ci] = 0; g_chRetrySide[ci] = -1; }
    }
-   if(allowSell)
+   if(allowSell && (retrySide < 0 || retrySide == 1))
    {
       double thresh = tk.bid - tk.bid * cfg.slEntryStepPct / 100.0;
       if(sellLevel <= thresh)
       {
          double entry = sellLevel - sellLevel * cfg.extraMinDistPct * (double)cntSellStop / 100.0;
-         BL_CorePlaceStop(ci, false, entry, cntSellStop, tk);
+         bool sent = BL_CorePlaceStop(ci, false, entry, cntSellStop, tk);
+         BL_CoreTrackAttempt(ci, 1, sent, isRetry);
       }
+      else if(isRetry) { g_chRetryLeft[ci] = 0; g_chRetrySide[ci] = -1; }
    }
 }
 
@@ -507,35 +544,51 @@ void BL_CoreHeartbeat()
    int evenH1 = -1;
    for(int ci = 0; ci < g_chCount; ci++)
    {
-      bool condEntry = condM0;
+      bool fresh = condM0;
       if(g_ch[ci].condType == 1)
       {
          if(evenH1 < 0) evenH1 = (allow && sprOk && BL_IsNewEvenH1Bar()) ? 1 : 0;
-         condEntry = (evenH1 == 1);
+         fresh = (evenH1 == 1);
       }
       else if(g_ch[ci].f90Type == 1)
       {
          if(condC)
          {
             if(f90m15 < 0) f90m15 = BL_F90SignalM15() ? 1 : 0;
-            condEntry = (f90m15 == 1);
+            fresh = (f90m15 == 1);
          }
-         else condEntry = false;
+         else fresh = false;
       }
       else if(g_ch[ci].f90Type == 2)
       {
          if(condC)
          {
             if(f90h4 < 0) f90h4 = BL_F90SignalH4() ? 1 : 0;
-            condEntry = (f90h4 == 1);
+            fresh = (f90h4 == 1);
          }
-         else condEntry = false;
+         else fresh = false;
+      }
+      if(fresh)
+      {
+         // a new bar opportunity supersedes any stale retry state
+         g_chRetryLeft[ci] = 0; g_chRetrySide[ci] = -1;
+      }
+      else if(g_chRetryLeft[ci] > 0 && now > g_chRetryUntil[ci])
+      {
+         g_chRetryLeft[ci] = 0; g_chRetrySide[ci] = -1;
+      }
+      int retrySide = -1;
+      bool condEntry = fresh;
+      if(!fresh && g_chRetryLeft[ci] > 0 && now <= g_chRetryUntil[ci] && g_blAllowEntries)
+      {
+         condEntry = true;
+         retrySide = g_chRetrySide[ci];
       }
       double buyLvl = 0.0, sellLvl = 0.0;
       BL_UpdateLevels(ci, condEntry, tk.ask, tk.bid, buyLvl, sellLvl);
       g_chBuyLvl[ci] = buyLvl;
       g_chSellLvl[ci] = sellLvl;
-      BL_ExecChannel(ci, condEntry, tk);
+      BL_ExecChannel(ci, condEntry, tk, retrySide);
    }
 }
 
@@ -606,6 +659,9 @@ void BL_AddChannel(int magicOff, int baseLookback, int lookback, double slPct, d
    g_ch[i].slotIdx = i;
    g_chBuyLvl[i] = 0.0;
    g_chSellLvl[i] = 0.0;
+   g_chRetryUntil[i] = 0;
+   g_chRetryLeft[i] = 0;
+   g_chRetrySide[i] = -1;
 }
 
 //--- strategy channel presets -------------------------------------------------
@@ -616,6 +672,10 @@ void BL_AddChannel(int magicOff, int baseLookback, int lookback, double slPct, d
 void BL_SetupReset()
 {
    g_chCount = 0;
+   for(int i = 0; i < BL_MAX_CHANNELS; i++)
+   {
+      g_chRetryUntil[i] = 0; g_chRetryLeft[i] = 0; g_chRetrySide[i] = -1;
+   }
    g_blSmoothCoeff = 0.0225; g_blSmoothBit = false; g_blSmoothGe2 = false;
    g_blDeOverlap = false; g_blDeOverlap27 = false; g_blSpreadInCond = true;
 }

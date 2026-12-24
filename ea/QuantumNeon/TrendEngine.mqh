@@ -52,6 +52,11 @@ double     g_trEntry = 0.0;
 double     g_trRisk = 0.0;
 datetime   g_trOpenTime = 0;
 datetime   g_trLastCloseTry = 0;
+int        g_trPendDir = 0;          // pending market entry after a transient send failure
+double     g_trPendSl = 0.0;
+datetime   g_trPendBar = 0;
+int        g_trPendTries = 0;
+datetime   g_trPendLastTry = 0;
 
 //--- UTC conversion (EU DST, server = UTC+2 winter / UTC+3 summer)
 datetime QN_LastSundayOfMonth(int year, int month)
@@ -108,6 +113,7 @@ bool QN_TrendInit()
    g_trLastBar = 0; g_trLastSignalBar = 0;
    g_trHas = false; g_trTicket = 0; g_trDir = 0; g_trEntry = 0; g_trRisk = 0;
    g_trOpenTime = 0; g_trLastCloseTry = 0;
+   g_trPendDir = 0; g_trPendSl = 0.0; g_trPendBar = 0; g_trPendTries = 0; g_trPendLastTry = 0;
    g_trCtx.ready = false;
    return true;
 }
@@ -303,7 +309,7 @@ void QN_TrendManage(datetime now, bool newBar)
       int barsHeld = (int)((now - g_trOpenTime) / PeriodSeconds(PERIOD_M15));
       if(barsHeld >= QN_TR_MAX_BARS)
       {
-         if(g_trLastCloseTry != 0 && now - g_trLastCloseTry < 60) return;
+         if(g_trLastCloseTry != 0 && now - g_trLastCloseTry < 5) return;
          g_trLastCloseTry = now;
          if(BL_ClosePosition(g_trTicket, "QN|trend-time")) QN_TrendClearState();
          return;
@@ -321,47 +327,89 @@ void QN_TrendManage(datetime now, bool newBar)
    }
 }
 
-void QN_TrendTryEntry(datetime now)
+void QN_TrendClearPending()
 {
-   if(g_trHas) return;
-   if(!g_trCtx.ready) return;
+   g_trPendDir = 0; g_trPendSl = 0.0; g_trPendBar = 0; g_trPendTries = 0; g_trPendLastTry = 0;
+}
+
+//--- send the market entry for a signal; transient failures are retried within the same bar
+bool QN_TrendTrySend(datetime now, int dir, double sl, datetime barTime)
+{
+   if(g_trHas) { QN_TrendClearPending(); return false; }
    long spread = SymbolInfoInteger(_Symbol, SYMBOL_SPREAD);
    int spreadLimit = (int)MathMin((double)g_blMaxSpreadPts, (double)QN_TR_SPREAD_MAX);
-   if(spread > spreadLimit) return;
-   // weekend block (UTC)
+   if(spread > spreadLimit) { QN_TrendClearPending(); return false; }
    MqlDateTime ud;
    TimeToStruct(QN_ServerToUtc(now), ud);
-   if(ud.day_of_week == 0 || ud.day_of_week == 6) return;
+   if(ud.day_of_week == 0 || ud.day_of_week == 6) { QN_TrendClearPending(); return false; }
 
-   double sl = 0.0;
-   int dir = QN_TrendSignal(sl);
-   if(dir == 0) return;
    double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
    double entry = (dir > 0) ? ask : bid;
-   if(dir > 0 && sl >= entry) return;
-   if(dir < 0 && sl <= entry) return;
+   if(entry <= 0.0) return false;
+   if(dir > 0 && sl >= entry - BL_MinStopDistance()) { QN_TrendClearPending(); return false; }
+   if(dir < 0 && sl <= entry + BL_MinStopDistance()) { QN_TrendClearPending(); return false; }
    double lot = QN_TrendLot(dir, entry, sl);
-   if(lot <= 0.0) return;
+   if(lot <= 0.0) { QN_TrendClearPending(); return false; }
+
+   g_trPendLastTry = now;
    ulong posOut = 0;
-   if(!BL_SendMarket(dir > 0, lot, sl, 0.0, g_blMagic, "QN|TREND", posOut)) return;
-   g_trLastSignalBar = g_trCtx.barTime;
-   // adopt the newly opened position
-   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   if(!BL_SendMarket(dir > 0, lot, sl, 0.0, g_blMagic, "QN|TREND", posOut))
    {
-      ulong tk = PositionGetTicket(i);
-      if(tk == 0) continue;
-      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
-      if(PositionGetInteger(POSITION_MAGIC) != g_blMagic) continue;
-      if(g_trHas && g_trTicket == tk) continue;
-      g_trHas = true; g_trTicket = tk; g_trDir = dir;
+      bool transient = BL_IsTransientRetcode(g_blLastRetcode);
+      if(transient && g_trPendTries + 1 < 6)
+      {
+         g_trPendDir = dir; g_trPendSl = sl; g_trPendBar = barTime;
+         g_trPendTries++;
+         return false;   // retry on following ticks inside the same signal bar
+      }
+      QN_TrendClearPending();
+      return false;
+   }
+   QN_TrendClearPending();
+   g_trLastSignalBar = barTime;
+   // adopt the newly opened position
+   bool adopted = false;
+   if(posOut != 0 && PositionSelectByTicket(posOut))
+   {
+      g_trHas = true; g_trTicket = posOut; g_trDir = dir;
       g_trEntry = PositionGetDouble(POSITION_PRICE_OPEN);
       g_trRisk = MathAbs(g_trEntry - sl);
       if(g_trRisk <= 0.0) g_trRisk = MathAbs(entry - sl);
-      g_trOpenTime = g_trCtx.barTime + PeriodSeconds(PERIOD_M15);
+      g_trOpenTime = barTime + PeriodSeconds(PERIOD_M15);
       g_trLastCloseTry = 0;
-      break;
+      adopted = true;
    }
+   if(!adopted)
+   {
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong tk = PositionGetTicket(i);
+         if(tk == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+         if(PositionGetInteger(POSITION_MAGIC) != g_blMagic) continue;
+         if(g_trHas && g_trTicket == tk) continue;
+         g_trHas = true; g_trTicket = tk; g_trDir = dir;
+         g_trEntry = PositionGetDouble(POSITION_PRICE_OPEN);
+         g_trRisk = MathAbs(g_trEntry - sl);
+         if(g_trRisk <= 0.0) g_trRisk = MathAbs(entry - sl);
+         g_trOpenTime = barTime + PeriodSeconds(PERIOD_M15);
+         g_trLastCloseTry = 0;
+         break;
+      }
+   }
+   return true;
+}
+
+void QN_TrendTryEntry(datetime now)
+{
+   if(g_trHas) { QN_TrendClearPending(); return; }
+   if(!g_trCtx.ready) return;
+   double sl = 0.0;
+   int dir = QN_TrendSignal(sl);
+   if(dir == 0) return;
+   g_trPendDir = dir; g_trPendSl = sl; g_trPendBar = g_trCtx.barTime; g_trPendTries = 0;
+   QN_TrendTrySend(now, dir, sl, g_trCtx.barTime);
 }
 
 void QN_TrendOnTick(datetime now)
@@ -374,7 +422,17 @@ void QN_TrendOnTick(datetime now)
       QN_TrendRefreshCtx();
    }
    QN_TrendManage(now, newBar);
-   if(newBar && g_trCtx.ready) QN_TrendTryEntry(now);
+   if(g_trHas) { QN_TrendClearPending(); return; }
+   if(newBar)
+   {
+      if(g_trPendBar != 0 && g_trPendBar != g_trCtx.barTime) QN_TrendClearPending();
+      if(g_trCtx.ready) QN_TrendTryEntry(now);
+      return;
+   }
+   // Same-bar retry after a transient broker failure (max ~5 extra attempts, 1 s apart)
+   if(g_trPendDir != 0 && g_trCtx.barTime == g_trPendBar &&
+      (long)(now - g_trPendLastTry) >= 1)
+      QN_TrendTrySend(now, g_trPendDir, g_trPendSl, g_trPendBar);
 }
 
 #endif
