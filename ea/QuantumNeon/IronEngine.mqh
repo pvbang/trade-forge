@@ -1,0 +1,352 @@
+//+------------------------------------------------------------------+
+//| IronEngine.mqh — Iron Stops (v1.06)                              |
+//| Exact port of the trading logic the real "Iron Stops v1.18"      |
+//| (.ex5) runs live after its embedded historical signal calendar   |
+//| ended (2026-07-27) — reproduced 1:1 from Aug 2026 onward with    |
+//| black-box + visual-tester research (see QUANTUM_NEON.md §8):     |
+//|  - one scheduled market entry per calendar day at a date-derived |
+//|    minute: clock = server time - (180 min US-DST summer /        |
+//|    120 min winter); D = clock date;                               |
+//|    target = ((yy%100)*365 + mon*31 + 5377 + day)*73 % 1440,      |
+//|    floored to a multiple of 30; trigger when clock minute-of-day |
+//|    == target on a new M30 bar open (rollover into next server    |
+//|    morning is handled naturally by the clock date)               |
+//|  - bracket multipliers seeded by the server date:                |
+//|    rng = (Y+M+D+5377)*214013 + 2531011 (uint32)                  |
+//|    tp = {1,1,1,1,2,2,2,4,5}[(rng>>16 & 32767)%9];                |
+//|    rng = rng*214013 + 2531011; v1 = (rng>>16 & 32767)            |
+//|    sl = tp==1 ? (v1%2 ? 3:1) : tp==2 ? (v1%2 ? 4:3) :            |
+//|         tp==4 ? 4 : 1                                            |
+//|  - direction: M15 MACD(12,26,9) main vs signal (built-in iMACD,  |
+//|    SMA signal) + M15 SAR(0.02,0.2), at shift 1:                  |
+//|    buy = signal<main && main<0; sell = main<signal && main>0;    |
+//|    pass 0 with SAR filter (buy: sar<close, sell: close<sar),     |
+//|    pass 1 MACD only, pass 2 SAR only (sar<close buy / else sell) |
+//|  - SL/TP exactly as original: span = mean(High-Low) of the 8     |
+//|    M30 bars at shifts 2..9; SL = open -/+ slm*span,              |
+//|    TP = open +/- tpm*span                                        |
+//|  - exits: bracket TP/SL + original aged exit (age > 12h, in      |
+//|    profit, adverse-excursion share > 75%)                        |
+//|  - gap guard, spread/session checks, QN lot model + guards reuse |
+//|  - magic = base + 75. Independent of other strategies.           |
+//+------------------------------------------------------------------+
+#ifndef QN_IRON_MQH
+#define QN_IRON_MQH
+
+#include "Exec.mqh"
+
+#define IRON_MAGIC_OFF        75
+#define IRON_MAX_POS          3      // max simultaneous Iron positions (original allows unlimited; observed max 2)
+#define IRON_SPREAD_MAX       80     // spread cap (points) for entries
+#define IRON_GAP_SEC          9000   // gap guard: skip after M30 gap > 2.5 h
+#define IRON_AGED_AGE         43200  // aged exit: min position age (12 h)
+#define IRON_AGED_ADV         0.75   // aged exit: adverse share threshold
+
+bool     g_irCtxReady = false;
+datetime g_irLastBar0 = 0;
+datetime g_irLastM15 = 0;
+datetime g_irStartTime = 0;
+int      hIrMacd = INVALID_HANDLE;
+int      hIrSar = INVALID_HANDLE;
+
+//--- last evaluation / signal state (read-only for the chart overlay)
+bool     g_irEvalConsensus = false;
+int      g_irEvalSide = 0;
+int      g_irEvalVotes = 0;
+double   g_irEvalShare = 0.0;
+int      g_irEvalSlm = 0, g_irEvalTpm = 0;
+datetime g_irSigBar = 0;
+int      g_irSigDir = 0, g_irSigSlm = 0, g_irSigTpm = 0, g_irSigVotes = 0;
+double   g_irSigSl = 0.0, g_irSigTp = 0.0;
+bool     g_irSigFallback = false;
+string   g_irNextStr = "";          // next scheduled server time (for the chip when flat)
+
+void QN_IronResetState()
+{
+   g_irCtxReady = false;
+   g_irLastBar0 = 0;
+   g_irLastM15 = 0;
+   g_irStartTime = 0;
+   g_irEvalConsensus = false;
+   g_irEvalSide = 0; g_irEvalVotes = 0; g_irEvalShare = 0.0;
+   g_irEvalSlm = 0; g_irEvalTpm = 0;
+   g_irSigBar = 0; g_irSigDir = 0; g_irSigSlm = 0; g_irSigTpm = 0; g_irSigVotes = 0;
+   g_irSigSl = 0.0; g_irSigTp = 0.0; g_irSigFallback = false;
+   g_irNextStr = "";
+}
+
+bool QN_IronInit()
+{
+   QN_IronResetState();
+   if(hIrMacd != INVALID_HANDLE) { IndicatorRelease(hIrMacd); hIrMacd = INVALID_HANDLE; }
+   if(hIrSar != INVALID_HANDLE) { IndicatorRelease(hIrSar); hIrSar = INVALID_HANDLE; }
+   hIrMacd = iMACD(_Symbol, PERIOD_M15, 12, 26, 9, PRICE_CLOSE);
+   hIrSar = iSAR(_Symbol, PERIOD_M15, 0.02, 0.2);
+   return true;
+}
+
+void QN_IronDeinit()
+{
+   if(hIrMacd != INVALID_HANDLE) { IndicatorRelease(hIrMacd); hIrMacd = INVALID_HANDLE; }
+   if(hIrSar != INVALID_HANDLE) { IndicatorRelease(hIrSar); hIrSar = INVALID_HANDLE; }
+}
+
+//--- US DST (2nd Sunday of March 02:00 -> 1st Sunday of November 02:00), server GMT offset rule
+bool QN_IronIsUSDST(const MqlDateTime &dt)
+{
+   if(dt.mon > 3 && dt.mon < 11) return true;
+   if(dt.mon < 3 || dt.mon > 11) return false;
+   int y = dt.year, m = dt.mon;
+   MqlDateTime first;
+   first.year = y; first.mon = m; first.day = 1; first.hour = 0; first.min = 0; first.sec = 0;
+   first.day_of_week = 0;
+   datetime f = StructToTime(first);
+   TimeToStruct(f, first);
+   int sun1 = 1 + ((7 - first.day_of_week) % 7);
+   int sun = (m == 3) ? (sun1 + 7) : sun1;
+   if(dt.day == sun) return (m == 3) ? (dt.hour >= 2) : (dt.hour < 2);
+   return (m == 3) ? (dt.day > sun) : (dt.day < sun);
+}
+
+int QN_IronOffsetMin(const MqlDateTime &sv)
+{
+   return QN_IronIsUSDST(sv) ? 180 : 120;
+}
+
+int QN_IronTargetMin(const MqlDateTime &dc)
+{
+   int idx = (dc.year % 100) * 365 + dc.mon * 31 + 5377 + dc.day;
+   return ((idx * 73) % 1440) / 30 * 30;
+}
+
+//--- scheduled daily trigger + date-seeded bracket multipliers
+bool QN_IronSchedule(datetime now, int &tpm, int &slm)
+{
+   tpm = 0; slm = 0;
+   MqlDateTime sv;
+   TimeToStruct(now, sv);
+   int offMin = QN_IronOffsetMin(sv);
+   datetime clk = (datetime)((long)now - (long)offMin * 60);
+   MqlDateTime gc;
+   TimeToStruct(clk, gc);
+   if(gc.hour * 60 + gc.min != QN_IronTargetMin(gc)) return false;
+   uint rng = (uint)(sv.year + sv.mon + sv.day + 5377) * 214013 + 2531011;
+   int tpc[9] = {1, 1, 1, 1, 2, 2, 2, 4, 5};
+   tpm = tpc[(int)(((rng >> 16) & 32767) % 9)];
+   rng = rng * 214013 + 2531011;
+   int odd = (int)(((rng >> 16) & 32767) % 2);
+   if(tpm == 1) slm = odd ? 3 : 1;
+   else if(tpm == 2) slm = odd ? 4 : 3;
+   else if(tpm == 4) slm = 4;
+   else slm = 1;
+   return true;
+}
+
+//--- direction: M15 MACD(12,26,9) + SAR(0.02,0.2) 3-pass rule of the original
+int QN_IronDirection()
+{
+   if(hIrMacd == INVALID_HANDLE || hIrSar == INVALID_HANDLE) return 0;
+   double mb[1], sb[1], sr[1];
+   if(CopyBuffer(hIrMacd, 0, 1, 1, mb) != 1) return 0;
+   if(CopyBuffer(hIrMacd, 1, 1, 1, sb) != 1) return 0;
+   if(CopyBuffer(hIrSar, 0, 1, 1, sr) != 1) return 0;
+   double cl = iClose(_Symbol, PERIOD_M15, 1);
+   if(cl <= 0.0) return 0;
+   bool buy = (sb[0] < mb[0] && mb[0] < 0.0);
+   bool sell = (mb[0] < sb[0] && mb[0] > 0.0);
+   if(buy && sr[0] < cl) return 1;
+   if(sell && cl < sr[0]) return -1;
+   if(buy) return 1;
+   if(sell) return -1;
+   if(sr[0] < cl) return 1;
+   if(cl < sr[0]) return -1;
+   return 0;
+}
+
+//--- original span: mean(High-Low) of the 8 M30 bars at shifts 2..9
+double QN_IronSpan()
+{
+   double sum = 0.0;
+   for(int k = 2; k <= 9; k++)
+   {
+      double hi = iHigh(_Symbol, PERIOD_M30, k);
+      double lo = iLow(_Symbol, PERIOD_M30, k);
+      if(hi <= 0.0 || lo <= 0.0) return 0.0;
+      sum += (hi - lo);
+   }
+   return sum / 8.0;
+}
+
+int QN_IronPosCount()
+{
+   int cnt = 0;
+   long magic = g_blMagic + IRON_MAGIC_OFF;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != magic) continue;
+      cnt++;
+   }
+   return cnt;
+}
+
+//--- original gap guard: skip when one of the last 10 M30 bars has a gap > 2.5 h
+//    (weekend and Monday morning / Friday late gaps are ignored)
+bool QN_IronGapAllowed()
+{
+   for(int i = 1; i <= 10; i++)
+   {
+      datetime newer = iTime(_Symbol, PERIOD_M30, i);
+      datetime older = iTime(_Symbol, PERIOD_M30, i + 1);
+      if(newer <= 0 || older <= 0) continue;
+      MqlDateTime a, b;
+      TimeToStruct(newer, a);
+      TimeToStruct(older, b);
+      if((a.day_of_week == 1 && a.hour <= 6) || (a.day_of_week == 5 && b.hour >= 18)) continue;
+      if((long)(newer - older) > (long)IRON_GAP_SEC) return false;
+   }
+   return true;
+}
+
+bool QN_IronEntryAllowed(datetime now)
+{
+   if(!g_blAllowEntries) return false;
+   if(!BL_TradeSessionOpen(now) || BL_InMarketClosedCooldown(now)) return false;
+   if(!BL_SpreadOk()) return false;
+   if(SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) > IRON_SPREAD_MAX) return false;
+   if(QN_IronPosCount() >= IRON_MAX_POS) return false;
+   if(!QN_IronGapAllowed()) return false;
+   return true;
+}
+
+bool QN_IronOpen(int side, int slm, int tpm, double span, datetime now, datetime bar0)
+{
+   if(span <= 0.0 || side == 0) return false;
+   MqlTick tk;
+   if(!SymbolInfoTick(_Symbol, tk)) return false;
+   double base = iOpen(_Symbol, PERIOD_M30, 0);
+   if(base <= 0.0) return false;   // bar-open anchor must exist; avoid mixing bid anchor with ask fill
+   double sl = base - (double)side * (double)slm * span;
+   double tp = base + (double)side * (double)tpm * span;
+   double entryPx = (side > 0) ? tk.ask : tk.bid;
+   if(entryPx <= 0.0) return false;
+   double lots = BL_LotForOrder(side, entryPx, sl, g_blFixedMode, g_blFixedLot, g_blRiskPct);
+   if(lots <= 0.0) return false;
+   if(!BL_MoneyOk(side > 0, lots, entryPx)) return false;
+   ulong pos = 0;
+   if(!BL_SendMarket(side > 0, lots, sl, tp, g_blMagic + IRON_MAGIC_OFF, "QN|IRON", pos)) return false;
+   g_irSigBar = bar0;
+   g_irSigDir = side; g_irSigSlm = slm; g_irSigTpm = tpm; g_irSigVotes = 0;
+   g_irSigSl = NormalizeDouble(sl, g_blDigits);
+   g_irSigTp = NormalizeDouble(tp, g_blDigits);
+   g_irSigFallback = false;
+   return true;
+}
+
+//--- trade management: bracket TP/SL handled by the broker + original aged exit
+void QN_IronManageAged(datetime now)
+{
+   datetime m15 = iTime(_Symbol, PERIOD_M15, 0);
+   if(m15 > 0 && m15 == g_irLastM15) return;
+   g_irLastM15 = m15;
+   long magic = g_blMagic + IRON_MAGIC_OFF;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != magic) continue;
+      datetime openTime = (datetime)PositionGetInteger(POSITION_TIME);
+      long age = (long)(now - openTime);
+      if(age <= (long)IRON_AGED_AGE) continue;
+      if(PositionGetDouble(POSITION_PROFIT) <= 0.0) continue;
+      double openPrice = PositionGetDouble(POSITION_PRICE_OPEN);
+      double sl = PositionGetDouble(POSITION_SL);
+      double tp = PositionGetDouble(POSITION_TP);
+      if(openPrice <= 0.0 || sl <= 0.0 || tp <= 0.0) continue;
+      if(MathAbs(sl - openPrice) >= MathAbs(tp - openPrice) * 5.0) continue;
+      bool isBuy = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+      MqlRates r[];
+      int got = CopyRates(_Symbol, PERIOD_M15, openTime, (datetime)(now - 900), r);
+      if(got <= 0) continue;
+      double adverse = 0.0;
+      for(int k = 0; k < got; k++)
+      {
+         double rng = r[k].high - r[k].low;
+         if(rng <= 0.0) continue;
+         double frac = isBuy ? (openPrice - r[k].low) / rng : (r[k].high - openPrice) / rng;
+         if(frac < 0.0) frac = 0.0;
+         if(frac > 1.0) frac = 1.0;
+         adverse += frac * 900.0;
+      }
+      double lim = (double)age * IRON_AGED_ADV;
+      if(MathMin((double)age, adverse) > lim)
+         BL_ClosePosition(tk, "QN|iron-aged");
+   }
+}
+
+//--- next scheduled server time (chip text while flat)
+string QN_IronNextStr(datetime now)
+{
+   MqlDateTime sv;
+   TimeToStruct(now, sv);
+   int offMin = QN_IronOffsetMin(sv);
+   datetime dayNow = (datetime)((long)now / 86400 * 86400);
+   datetime best = 0;
+   for(int add = 0; add <= 3 && best == 0; add++)
+   {
+      datetime d0 = (datetime)((long)dayNow + (long)add * 86400 - (long)offMin * 60);
+      MqlDateTime gc;
+      TimeToStruct(d0, gc);
+      datetime T = (datetime)((long)d0 + (long)QN_IronTargetMin(gc) * 60);
+      if(T > now) best = T;
+   }
+   if(best <= 0) return "";
+   MqlDateTime b;
+   TimeToStruct(best, b);
+   string s = StringFormat("%02d:%02d", b.hour, b.min);
+   if(best >= dayNow + 86400) s = "+1d " + s;
+   return s;
+}
+
+void QN_IronTick(datetime now)
+{
+   datetime bar0 = iTime(_Symbol, PERIOD_M30, 0);
+   if(bar0 <= 0) return;
+   if(bar0 == g_irLastBar0)
+   {
+      QN_IronManageAged(now);
+      return;
+   }
+   g_irLastBar0 = bar0;
+   if(g_irStartTime == 0) g_irStartTime = now;
+   g_irCtxReady = true;
+   // freshness guard: only act on a tick close to the bar open (tester / normal live)
+   bool fresh = ((long)(now - bar0) <= 60);
+   g_irEvalConsensus = false;
+   g_irEvalSide = 0;
+   g_irEvalVotes = 0;
+   g_irEvalShare = 0.0;
+   g_irEvalSlm = 0;
+   g_irEvalTpm = 0;
+   int tpm = 0, slm = 0;
+   if(QN_IronSchedule(now, tpm, slm))
+   {
+      int side = QN_IronDirection();
+      g_irEvalConsensus = (side != 0);
+      g_irEvalSide = side;
+      g_irEvalSlm = slm;
+      g_irEvalTpm = tpm;
+      if(fresh && side != 0 && QN_IronEntryAllowed(now))
+      {
+         double span = QN_IronSpan();
+         if(span > 0.0) QN_IronOpen(side, slm, tpm, span, now, bar0);
+      }
+   }
+   g_irNextStr = QN_IronNextStr(now);
+   QN_IronManageAged(now);
+}
+
+#endif

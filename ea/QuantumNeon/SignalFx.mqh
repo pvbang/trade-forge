@@ -289,6 +289,7 @@ string FxStratName()
       case QN_STRAT_PIVOT_SWING:      return "H1 Pivot Swing";
       case QN_STRAT_TREND_DCA:        return "Trend DCA";
       case QN_STRAT_UTBOT_DCA:        return "UT Bot DCA";
+      case QN_STRAT_IRON_STOPS:       return "Iron Stops";
    }
    return "Quantum Neon";
 }
@@ -586,6 +587,86 @@ void FxBuildDca(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], in
    }
 }
 
+//--- Iron Stops overlay: open position bracket levels + last signal bracket + state chip
+void FxBuildIron(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], int &nl,
+                 string &state, uint &clr)
+{
+   long magic = g_blMagic + IRON_MAGIC_OFF;
+   int shown = 0, dir = 0;
+   double lots0 = 0.0, entry0 = 0.0, sl0 = 0.0, tp0 = 0.0;
+   for(int i = PositionsTotal() - 1; i >= 0 && shown < 4; i--)
+   {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != magic) continue;
+      bool isBuy = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+      double op = PositionGetDouble(POSITION_PRICE_OPEN);
+      double psl = PositionGetDouble(POSITION_SL);
+      double ptp = PositionGetDouble(POSITION_TP);
+      double vl = PositionGetDouble(POSITION_VOLUME);
+      int n0;
+      if(op > 0.0)
+      {
+         n0 = nl;
+         FxPushLvl(lp, lt, lc, ls, lw, nl, op, (isBuy ? "BUY " : "SELL ") + DoubleToString(vl, 2),
+                   isBuy ? FX_C_UP : FX_C_DN, STYLE_SOLID, 1);
+         if(nl > n0) lc[nl - 1] = isBuy ? FX_C_UP : FX_C_DN;
+      }
+      if(psl > 0.0)
+      {
+         n0 = nl;
+         FxPushLvl(lp, lt, lc, ls, lw, nl, psl, "SL " + DoubleToString(psl, _Digits), FX_C_SL, STYLE_DASH, 1);
+         if(nl > n0) lc[nl - 1] = FX_C_SL;
+      }
+      if(ptp > 0.0)
+      {
+         n0 = nl;
+         FxPushLvl(lp, lt, lc, ls, lw, nl, ptp, "TP " + DoubleToString(ptp, _Digits), FX_C_TP, STYLE_DASH, 1);
+         if(nl > n0) lc[nl - 1] = FX_C_TP;
+      }
+      if(shown == 0) { dir = isBuy ? 1 : -1; lots0 = vl; entry0 = op; sl0 = psl; tp0 = ptp; }
+      shown++;
+   }
+   // last signal bracket (dotted) while flat and recent
+   if(shown == 0 && g_irSigBar > 0 && g_irSigSl > 0.0 && g_irSigTp > 0.0)
+   {
+      datetime tnow = TimeCurrent();
+      if((long)(tnow - g_irSigBar) <= 12 * 3600)
+      {
+         int n0 = nl;
+         FxPushLvl(lp, lt, lc, ls, lw, nl, g_irSigTp, "SIG TP " + DoubleToString(g_irSigTp, _Digits), FX_C_TP, STYLE_DOT, 1);
+         if(nl > n0) lc[nl - 1] = FX_C_TP;
+         n0 = nl;
+         FxPushLvl(lp, lt, lc, ls, lw, nl, g_irSigSl, "SIG SL " + DoubleToString(g_irSigSl, _Digits), FX_C_SL, STYLE_DOT, 1);
+         if(nl > n0) lc[nl - 1] = FX_C_SL;
+      }
+   }
+   if(shown > 0)
+   {
+      double risk = MathAbs(entry0 - sl0);
+      double rr = (risk > 0.0 && tp0 > 0.0) ? MathAbs(tp0 - entry0) / risk : 0.0;
+      state = (dir > 0 ? "LONG " : "SHORT ") + DoubleToString(lots0, 2) + StringFormat(" · RR %.2f", rr);
+      clr = (dir > 0) ? FX_C_TP : FX_C_SL;
+   }
+   else if(g_irEvalConsensus && g_irEvalSide != 0 && g_irEvalSlm > 0)
+   {
+      double rr = (double)g_irEvalTpm / (double)g_irEvalSlm;
+      state = "SIGNAL " + FxArrowTxt(g_irEvalSide) + StringFormat(" · RR %.2f", rr);
+      clr = (g_irEvalSide > 0) ? FX_C_TP : FX_C_SL;
+   }
+   else if(g_irNextStr != "")
+   {
+      state = "NEXT " + g_irNextStr + " · M15 MACD";
+      clr = FX_C_MUTED;
+   }
+   else
+   {
+      state = g_irCtxReady ? "WAITING SCHEDULE" : "LOADING";
+      clr = FX_C_FAINT;
+   }
+}
+
 //--- generic open-order / open-position levels (replaces built-in trade levels)
 void FxAddTradeLevels(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], int &nl, bool skipPositions)
 {
@@ -701,6 +782,7 @@ void QN_FxRefresh()
       case QN_STRAT_PIVOT_SWING:      FxBuildSwing(lp, lt, lc, ls, lw, nl, st1, sp1, st2, sp2, sc, sw, ns, state, clr); break;
       case QN_STRAT_TREND_DCA:
       case QN_STRAT_UTBOT_DCA:        FxBuildDca(lp, lt, lc, ls, lw, nl, st1, sp1, st2, sp2, sc, sw, ns, state, clr); break;
+      case QN_STRAT_IRON_STOPS:       FxBuildIron(lp, lt, lc, ls, lw, nl, state, clr); break;
    }
    bool dcaMode = (InpStrategy == QN_STRAT_TREND_DCA || InpStrategy == QN_STRAT_UTBOT_DCA);
    FxAddTradeLevels(lp, lt, lc, ls, lw, nl, dcaMode);
