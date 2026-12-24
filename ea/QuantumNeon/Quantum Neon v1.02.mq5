@@ -15,12 +15,12 @@
 
 enum ENUM_QN_STRATEGY
 {
-   QN_STRAT_BREAKOUT_MATRIX = 0, // Breakout Matrix - 6 breakout channels + F90 (high frequency)
-   QN_STRAT_BREAKOUT_DUO    = 1, // Breakout Duo - 2 breakout + 2 F90 (low DD, ~1 trade/day)
-   QN_STRAT_H1_PIVOT_SCALPER = 2, // H1 Pivot Scalper - 10 H1-pivot slots (DEFAULT, best on real ticks)
-   QN_STRAT_TRIPLE_PIVOT    = 3, // Triple Pivot Scalper - 3 pivot-breakout groups H1/H1/M30
-   QN_STRAT_TREND_PULLBACK  = 4, // Trend Pullback ATR - H1 trend + M15 pullback + ATR trail
-   QN_STRAT_PIVOT_SWING     = 5  // H1 Pivot Swing - filtered H1 pivot breakouts, wide ATR SL/TP
+   QN_STRAT_H1_PIVOT_SCALPER = 0, // H1 Pivot Scalper - 10 H1-pivot slots (DEFAULT, best on real ticks)
+   QN_STRAT_TRIPLE_PIVOT     = 1, // Triple Pivot Scalper - 3 pivot-breakout groups H1/H1/M30
+   QN_STRAT_BREAKOUT_MATRIX  = 2, // Breakout Matrix - 6 breakout channels + F90 (high frequency)
+   QN_STRAT_BREAKOUT_DUO     = 3, // Breakout Duo - 2 breakout + 2 F90 (low DD, ~1 trade/day)
+   QN_STRAT_TREND_PULLBACK   = 4, // Trend Pullback ATR - H1 trend + M15 pullback + ATR trail
+   QN_STRAT_PIVOT_SWING      = 5  // H1 Pivot Swing - filtered H1 pivot breakouts, wide ATR SL/TP
 };
 
 enum ENUM_QN_LOT_MODE
