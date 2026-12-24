@@ -28,6 +28,8 @@
 //|  - exits: bracket TP/SL + original aged exit (age > 12h, in      |
 //|    profit, adverse-excursion share > 75%)                        |
 //|  - gap guard, spread/session checks, QN lot model + guards reuse |
+//|  - v1.06b filters (default on, see §8.4): H4 EMA50/200 trend agreement, |
+//|    skip server hours 00:00-01:59, minimum span 0.14% of price        |
 //|  - magic = base + 75. Independent of other strategies.           |
 //+------------------------------------------------------------------+
 #ifndef QN_IRON_MQH
@@ -41,6 +43,10 @@
 #define IRON_GAP_SEC          9000   // gap guard: skip after M30 gap > 2.5 h
 #define IRON_AGED_AGE         43200  // aged exit: min position age (12 h)
 #define IRON_AGED_ADV         0.75   // aged exit: adverse share threshold
+//--- v1.06b robustness filters (validated 2024-2026; see QUANTUM_NEON.md §8.4)
+#define IRON_H4_TREND         1      // 1 = only trade in the direction of H4 EMA50/200
+#define IRON_SKIP_HOURS       0x03   // bitmask of server entry hours to skip (0x03 = 00:00-01:59 rollover/illiquid)
+#define IRON_MIN_SPAN_PCT     0.14   // skip entries whose span < 0.14% of bar open price (low-volatility regime)
 
 bool     g_irCtxReady = false;
 datetime g_irLastBar0 = 0;
@@ -48,6 +54,8 @@ datetime g_irLastM15 = 0;
 datetime g_irStartTime = 0;
 int      hIrMacd = INVALID_HANDLE;
 int      hIrSar = INVALID_HANDLE;
+int      hIrEma50H4 = INVALID_HANDLE;
+int      hIrEma200H4 = INVALID_HANDLE;
 
 //--- last evaluation / signal state (read-only for the chart overlay)
 bool     g_irEvalConsensus = false;
@@ -82,6 +90,10 @@ bool QN_IronInit()
    if(hIrSar != INVALID_HANDLE) { IndicatorRelease(hIrSar); hIrSar = INVALID_HANDLE; }
    hIrMacd = iMACD(_Symbol, PERIOD_M15, 12, 26, 9, PRICE_CLOSE);
    hIrSar = iSAR(_Symbol, PERIOD_M15, 0.02, 0.2);
+   if(hIrEma50H4 != INVALID_HANDLE) { IndicatorRelease(hIrEma50H4); hIrEma50H4 = INVALID_HANDLE; }
+   if(hIrEma200H4 != INVALID_HANDLE) { IndicatorRelease(hIrEma200H4); hIrEma200H4 = INVALID_HANDLE; }
+   hIrEma50H4 = iMA(_Symbol, PERIOD_H4, 50, 0, MODE_EMA, PRICE_CLOSE);
+   hIrEma200H4 = iMA(_Symbol, PERIOD_H4, 200, 0, MODE_EMA, PRICE_CLOSE);
    return true;
 }
 
@@ -89,6 +101,20 @@ void QN_IronDeinit()
 {
    if(hIrMacd != INVALID_HANDLE) { IndicatorRelease(hIrMacd); hIrMacd = INVALID_HANDLE; }
    if(hIrSar != INVALID_HANDLE) { IndicatorRelease(hIrSar); hIrSar = INVALID_HANDLE; }
+   if(hIrEma50H4 != INVALID_HANDLE) { IndicatorRelease(hIrEma50H4); hIrEma50H4 = INVALID_HANDLE; }
+   if(hIrEma200H4 != INVALID_HANDLE) { IndicatorRelease(hIrEma200H4); hIrEma200H4 = INVALID_HANDLE; }
+}
+
+//--- H4 trend filter: EMA50 above EMA200 only allows buys, below only sells
+bool QN_IronH4TrendOk(int side)
+{
+   if(hIrEma50H4 == INVALID_HANDLE || hIrEma200H4 == INVALID_HANDLE) return true;
+   double f[1], sl[1];
+   if(CopyBuffer(hIrEma50H4, 0, 1, 1, f) != 1) return true;
+   if(CopyBuffer(hIrEma200H4, 0, 1, 1, sl) != 1) return true;
+   if(f[0] > sl[0]) return (side > 0);
+   if(f[0] < sl[0]) return (side < 0);
+   return true;
 }
 
 //--- US DST (2nd Sunday of March 02:00 -> 1st Sunday of November 02:00), server GMT offset rule
@@ -335,13 +361,20 @@ void QN_IronTick(datetime now)
    if(QN_IronSchedule(now, tpm, slm))
    {
       int side = QN_IronDirection();
-      g_irEvalConsensus = (side != 0);
-      g_irEvalSide = side;
+      MqlDateTime sv;
+      TimeToStruct(now, sv);
+      bool hourOk = ((IRON_SKIP_HOURS & ((uint)1 << sv.hour)) == 0);
+      bool trendOk = (side == 0) ? false : (IRON_H4_TREND ? QN_IronH4TrendOk(side) : true);
+      double span = QN_IronSpan();
+      double pxOpen = iOpen(_Symbol, PERIOD_M30, 0);
+      bool volOk = (span > 0.0 && pxOpen > 0.0 && span >= (IRON_MIN_SPAN_PCT / 100.0) * pxOpen);
+      bool pass = (side != 0 && hourOk && trendOk && volOk);
+      g_irEvalConsensus = pass;
+      g_irEvalSide = pass ? side : 0;
       g_irEvalSlm = slm;
       g_irEvalTpm = tpm;
-      if(fresh && side != 0 && QN_IronEntryAllowed(now))
+      if(fresh && pass && QN_IronEntryAllowed(now))
       {
-         double span = QN_IronSpan();
          if(span > 0.0) QN_IronOpen(side, slm, tpm, span, now, bar0);
       }
    }
