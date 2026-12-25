@@ -11,7 +11,10 @@
 //|    trade is entered WITH the H4 trend (counter-trend exhaustion  |
 //|    -> trend continuation);                                       |
 //|  - SL = signal close -/+ 2.0*ATR14(signal TF, shift 1);          |
-//|    TP = 4R from fill; one position at a time; magic = base+76.   |
+//|    v1.10: TP cap 12R + ratchet chandelier trail from +2R         |
+//|    (3.75xATR -> 2.5x at +4R -> 1.8x at +6R), profit floor +0.5R, |
+//|    broker TP removed when trail active; up to 3 concurrent;      |
+//|    magic = base+76.                                              |
 //+------------------------------------------------------------------+
 #ifndef QN_DEMARK_MQH
 #define QN_DEMARK_MQH
@@ -25,7 +28,13 @@
 #define DM_CD_LEN           13
 #define DM_CD_MAX_AGE       120
 #define DM_SL_ATR_MULT      2.0
-#define DM_TP_R             4.0
+#define DM_TP_R             12.0   // far TP cap; removed once trail is active
+#define DM_MAX_POS          5      // v1.11: concurrent positions (research: mc5 adds trades)
+#define DM_TRAIL_DIST_R     2.0    // v1.11: trail distance in risk units (= 2R, tighter than 3.75xATR)
+#define DM_TRAIL_START_R    1.5    // v1.11: activate after +1.5R favourable
+#define DM_LOCK_R           0.2    // profit floor once trail active
+#define DM_PROB_LO          0.3173 // v1.11 win-probability sizing thresholds (logistic P(hit +2R))
+#define DM_PROB_HI          0.3879
 #define DM_SPREAD_MAX       150
 #define DM_FRESH_SEC        120
 
@@ -33,6 +42,12 @@ int      hDmAtrM30 = INVALID_HANDLE;
 int      hDmAtrH1  = INVALID_HANDLE;
 int      hDmEma50H4  = INVALID_HANDLE;
 int      hDmEma200H4 = INVALID_HANDLE;
+int      hDmEma20M30  = INVALID_HANDLE;
+int      hDmEma50M30  = INVALID_HANDLE;
+int      hDmEma200M30 = INVALID_HANDLE;
+int      hDmEma20H1   = INVALID_HANDLE;
+int      hDmEma50H1   = INVALID_HANDLE;
+int      hDmEma200H1  = INVALID_HANDLE;
 datetime g_dmLastM30 = 0;
 datetime g_dmLastH1 = 0;
 datetime g_dmSigBar = 0;
@@ -52,16 +67,31 @@ void QN_DemarReset()
 bool QN_DemarInit()
 {
    QN_DemarReset();
+   QN_SuTrailReset();
    if(hDmAtrM30 != INVALID_HANDLE) { IndicatorRelease(hDmAtrM30); hDmAtrM30 = INVALID_HANDLE; }
    if(hDmAtrH1  != INVALID_HANDLE) { IndicatorRelease(hDmAtrH1);  hDmAtrH1  = INVALID_HANDLE; }
    if(hDmEma50H4  != INVALID_HANDLE) { IndicatorRelease(hDmEma50H4);  hDmEma50H4  = INVALID_HANDLE; }
    if(hDmEma200H4 != INVALID_HANDLE) { IndicatorRelease(hDmEma200H4); hDmEma200H4 = INVALID_HANDLE; }
+   if(hDmEma20M30 != INVALID_HANDLE) { IndicatorRelease(hDmEma20M30); hDmEma20M30 = INVALID_HANDLE; }
+   if(hDmEma50M30 != INVALID_HANDLE) { IndicatorRelease(hDmEma50M30); hDmEma50M30 = INVALID_HANDLE; }
+   if(hDmEma200M30 != INVALID_HANDLE) { IndicatorRelease(hDmEma200M30); hDmEma200M30 = INVALID_HANDLE; }
+   if(hDmEma20H1 != INVALID_HANDLE) { IndicatorRelease(hDmEma20H1); hDmEma20H1 = INVALID_HANDLE; }
+   if(hDmEma50H1 != INVALID_HANDLE) { IndicatorRelease(hDmEma50H1); hDmEma50H1 = INVALID_HANDLE; }
+   if(hDmEma200H1 != INVALID_HANDLE) { IndicatorRelease(hDmEma200H1); hDmEma200H1 = INVALID_HANDLE; }
    hDmAtrM30 = iATR(_Symbol, PERIOD_M30, DM_ATR_PERIOD);
    hDmAtrH1  = iATR(_Symbol, PERIOD_H1, DM_ATR_PERIOD);
    hDmEma50H4  = iMA(_Symbol, PERIOD_H4, 50, 0, MODE_EMA, PRICE_CLOSE);
    hDmEma200H4 = iMA(_Symbol, PERIOD_H4, 200, 0, MODE_EMA, PRICE_CLOSE);
+   hDmEma20M30  = iMA(_Symbol, PERIOD_M30, 20, 0, MODE_EMA, PRICE_CLOSE);
+   hDmEma50M30  = iMA(_Symbol, PERIOD_M30, 50, 0, MODE_EMA, PRICE_CLOSE);
+   hDmEma200M30 = iMA(_Symbol, PERIOD_M30, 200, 0, MODE_EMA, PRICE_CLOSE);
+   hDmEma20H1   = iMA(_Symbol, PERIOD_H1, 20, 0, MODE_EMA, PRICE_CLOSE);
+   hDmEma50H1   = iMA(_Symbol, PERIOD_H1, 50, 0, MODE_EMA, PRICE_CLOSE);
+   hDmEma200H1  = iMA(_Symbol, PERIOD_H1, 200, 0, MODE_EMA, PRICE_CLOSE);
    return (hDmAtrM30 != INVALID_HANDLE && hDmAtrH1 != INVALID_HANDLE &&
-           hDmEma50H4 != INVALID_HANDLE && hDmEma200H4 != INVALID_HANDLE);
+           hDmEma50H4 != INVALID_HANDLE && hDmEma200H4 != INVALID_HANDLE &&
+           hDmEma20M30 != INVALID_HANDLE && hDmEma50M30 != INVALID_HANDLE && hDmEma200M30 != INVALID_HANDLE &&
+           hDmEma20H1 != INVALID_HANDLE && hDmEma50H1 != INVALID_HANDLE && hDmEma200H1 != INVALID_HANDLE);
 }
 
 void QN_DemarDeinit()
@@ -70,6 +100,35 @@ void QN_DemarDeinit()
    if(hDmAtrH1  != INVALID_HANDLE) { IndicatorRelease(hDmAtrH1);  hDmAtrH1  = INVALID_HANDLE; }
    if(hDmEma50H4  != INVALID_HANDLE) { IndicatorRelease(hDmEma50H4);  hDmEma50H4  = INVALID_HANDLE; }
    if(hDmEma200H4 != INVALID_HANDLE) { IndicatorRelease(hDmEma200H4); hDmEma200H4 = INVALID_HANDLE; }
+   if(hDmEma20M30 != INVALID_HANDLE) { IndicatorRelease(hDmEma20M30); hDmEma20M30 = INVALID_HANDLE; }
+   if(hDmEma50M30 != INVALID_HANDLE) { IndicatorRelease(hDmEma50M30); hDmEma50M30 = INVALID_HANDLE; }
+   if(hDmEma200M30 != INVALID_HANDLE) { IndicatorRelease(hDmEma200M30); hDmEma200M30 = INVALID_HANDLE; }
+   if(hDmEma20H1 != INVALID_HANDLE) { IndicatorRelease(hDmEma20H1); hDmEma20H1 = INVALID_HANDLE; }
+   if(hDmEma50H1 != INVALID_HANDLE) { IndicatorRelease(hDmEma50H1); hDmEma50H1 = INVALID_HANDLE; }
+   if(hDmEma200H1 != INVALID_HANDLE) { IndicatorRelease(hDmEma200H1); hDmEma200H1 = INVALID_HANDLE; }
+}
+
+//--- v1.11 logistic win-probability multiplier P(reach +2R before SL, 48h) from signal-bar features
+double QN_DemarProbMult(int side, ENUM_TIMEFRAMES tf, double atrVal,
+                        double o1, double h1, double l1, double c1)
+{
+   double atrS = QN_SuAtrSma(tf, 1, DM_ATR_PERIOD);
+   if(atrS <= 0.0) atrS = atrVal;
+   if(atrS <= 0.0) return 1.0;
+   int h20, h50, h200;
+   if(tf == PERIOD_M30) { h20 = hDmEma20M30; h50 = hDmEma50M30; h200 = hDmEma200M30; }
+   else                 { h20 = hDmEma20H1;  h50 = hDmEma50H1;  h200 = hDmEma200H1; }
+   double e20 = QN_SuBuf1(h20), e50 = QN_SuBuf1(h50), e200 = QN_SuBuf1(h200);
+   double pdh = iHigh(_Symbol, PERIOD_D1, 1);
+   double pdl = iLow(_Symbol, PERIOD_D1, 1);
+   if(e20 <= 0.0 || e50 <= 0.0 || e200 <= 0.0 || pdh <= 0.0 || pdl <= 0.0 || pdh <= pdl) return 1.0;
+   double f_sep200 = QN_SuClamp(side * (e50 - e200) / atrS, -6.7040, 9.5805);
+   double f_sep    = QN_SuClamp(side * (e20 - e50) / atrS, -2.8068, 3.3364);
+   double f_d50    = QN_SuClamp(side * (c1 - e50) / atrS, -3.1100, 6.6985);
+   double room     = QN_SuClamp(((side > 0) ? (pdh - c1) : (c1 - pdl)) / atrS, -6.5809, 13.5756);
+   double f_wick   = QN_SuClamp(side * ((h1 - MathMax(o1, c1)) - (MathMin(o1, c1) - l1)) / atrS, -0.9590, 1.1988);
+   double z = -0.80923 + 0.021501 * f_sep200 + 0.088306 * f_sep + 0.040898 * f_d50 + 0.021983 * room - 0.210531 * f_wick;
+   return QN_SuProbMult(QN_SuSig(z), DM_PROB_LO, DM_PROB_HI);
 }
 
 //--- Replay TD setup + countdown over closed bars of tf; return event side on the
@@ -160,7 +219,10 @@ void QN_DemarEval(ENUM_TIMEFRAMES tf, int hAtr, datetime bar0, datetime now)
       if(CopyBuffer(hAtr, 0, 1, 1, atrArr) != 1 || atrArr[0] <= 0.0) return;
       double atrVal = atrArr[0];
       double sigClose = iClose(_Symbol, PERIOD_M30, 1);
-      if(sigClose <= 0.0) return;
+      double o1 = iOpen(_Symbol, PERIOD_M30, 1);
+      double h1 = iHigh(_Symbol, PERIOD_M30, 1);
+      double l1 = iLow(_Symbol, PERIOD_M30, 1);
+      if(sigClose <= 0.0 || o1 <= 0.0) return;
       datetime sigTime = iTime(_Symbol, PERIOD_M30, 1);
       double sigSl = sigClose - (double)side * DM_SL_ATR_MULT * atrVal;
       double sigTp = sigClose + (double)side * DM_TP_R * DM_SL_ATR_MULT * atrVal;
@@ -169,9 +231,10 @@ void QN_DemarEval(ENUM_TIMEFRAMES tf, int hAtr, datetime bar0, datetime now)
       g_dmSigTp = NormalizeDouble(sigTp, g_blDigits);
       if(!fresh) return;
       long magic = g_blMagic + DM_MAGIC_OFF;
-      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now)) return;
+      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now, DM_MAX_POS)) return;
+      double rm = QN_DemarProbMult(side, PERIOD_M30, atrVal, o1, h1, l1, sigClose);
       double slOut = 0.0, tpOut = 0.0;
-      if(QN_SuSendBracketSL(side, sigSl, DM_TP_R, magic, "QN|DM13", slOut, tpOut))
+      if(QN_SuSendBracketSL(side, sigSl, DM_TP_R, magic, "QN|DM13M", slOut, tpOut, rm))
       {
          g_dmSigSl = slOut; g_dmSigTp = tpOut;
          g_dmSigBar = sigTime; g_dmSigDir = side;
@@ -188,7 +251,10 @@ void QN_DemarEval(ENUM_TIMEFRAMES tf, int hAtr, datetime bar0, datetime now)
       if(CopyBuffer(hAtr, 0, 1, 1, atrArr) != 1 || atrArr[0] <= 0.0) return;
       double atrVal = atrArr[0];
       double sigClose = iClose(_Symbol, PERIOD_H1, 1);
-      if(sigClose <= 0.0) return;
+      double o1 = iOpen(_Symbol, PERIOD_H1, 1);
+      double h1 = iHigh(_Symbol, PERIOD_H1, 1);
+      double l1 = iLow(_Symbol, PERIOD_H1, 1);
+      if(sigClose <= 0.0 || o1 <= 0.0) return;
       datetime sigTime = iTime(_Symbol, PERIOD_H1, 1);
       double sigSl = sigClose - (double)side * DM_SL_ATR_MULT * atrVal;
       double sigTp = sigClose + (double)side * DM_TP_R * DM_SL_ATR_MULT * atrVal;
@@ -197,9 +263,10 @@ void QN_DemarEval(ENUM_TIMEFRAMES tf, int hAtr, datetime bar0, datetime now)
       g_dmSigTp = NormalizeDouble(sigTp, g_blDigits);
       if(!fresh) return;
       long magic = g_blMagic + DM_MAGIC_OFF;
-      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now)) return;
+      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now, DM_MAX_POS)) return;
+      double rm = QN_DemarProbMult(side, PERIOD_H1, atrVal, o1, h1, l1, sigClose);
       double slOut = 0.0, tpOut = 0.0;
-      if(QN_SuSendBracketSL(side, sigSl, DM_TP_R, magic, "QN|DM13", slOut, tpOut))
+      if(QN_SuSendBracketSL(side, sigSl, DM_TP_R, magic, "QN|DM13H", slOut, tpOut, rm))
       {
          g_dmSigSl = slOut; g_dmSigTp = tpOut;
          g_dmSigBar = sigTime; g_dmSigDir = side;
@@ -209,6 +276,9 @@ void QN_DemarEval(ENUM_TIMEFRAMES tf, int hAtr, datetime bar0, datetime now)
 
 void QN_DemarTick(datetime now)
 {
+   QN_SuTrailTick(g_blMagic + DM_MAGIC_OFF, true, 0.0, DM_TRAIL_START_R, false, 0.0,
+                  hDmAtrM30, hDmAtrH1, "DM13H", DM_LOCK_R, true,
+                  0.0, 0.0, 0.0, 0.0, DM_TRAIL_DIST_R, 0.0);
    datetime b30 = iTime(_Symbol, PERIOD_M30, 0);
    datetime b1  = iTime(_Symbol, PERIOD_H1, 0);
    if(b30 <= 0 || b1 <= 0) return;

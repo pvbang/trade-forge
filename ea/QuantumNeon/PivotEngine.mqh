@@ -15,9 +15,10 @@
 //|    then all rejection rules (wick touches level within 0.10*ATR |
 //|    and close returns on the original side with matching body);   |
 //|    first qualifying level in list order wins;                    |
-//|  - v1.09: SL = signal close -/+ 1.25*ATR14(H1); TP = 3.5R for    |
-//|    breakout, 5.5R for rejection (tested 2019-2026: netR +22%,    |
-//|    8/8 positive years); one position; magic = base+71.           |
+//|  - v1.10: SL = close -/+ 1.25*ATR14(H1); TP cap 12R (removed   |
+//|    once ratchet trail active from +2R: 3.5xATR -> 2.5x at +3R  |
+//|    -> 1.5x at +5R, profit floor +0.3R); up to 3 concurrent;     |
+//|    magic = base+71.                                              |
 //+------------------------------------------------------------------+
 #ifndef QN_PIVOT_MQH
 #define QN_PIVOT_MQH
@@ -31,13 +32,20 @@
 #define PV_BRK_PREV_ATR     0.05      // previous close proximity to level
 #define PV_MIN_BODY         0.40      // body / range floor
 #define PV_SL_ATR_MULT      1.25   // v1.09 (was 1.5)
-#define PV_TP_BRK_R         3.5    // v1.09 (was 3.0)
-#define PV_TP_REJ_R         5.5    // v1.09 (was 5.0)
+#define PV_TP_BRK_R         12.0   // far cap (removed once trail active)
+#define PV_TP_REJ_R         12.0
+#define PV_MAX_POS          8      // v1.11: concurrent positions (research: mc8 captures 98% of signals)
+#define PV_TRAIL_DIST_R     2.0    // v1.11: trail distance in risk units (tighter than 3.5xATR)
+#define PV_TRAIL_START_R    1.5    // v1.11: activate after +1.5R favourable
+#define PV_LOCK_R           0.2    // profit floor once trail active
+#define PV_PROB_LO          0.3151 // v1.11 win-probability sizing thresholds
+#define PV_PROB_HI          0.3930
 #define PV_SPREAD_MAX       150
 #define PV_FRESH_SEC        120
 #define PV_LEVELS           17
 
 int      hPvAtr = INVALID_HANDLE;
+int      hPvRsi = INVALID_HANDLE;
 int      hPvEma20D1 = INVALID_HANDLE;
 int      hPvEma50D1 = INVALID_HANDLE;
 int      hPvEma50H4 = INVALID_HANDLE;
@@ -68,14 +76,16 @@ void QN_PivotReset()
 bool QN_PivotInit()
 {
    QN_PivotReset();
+   QN_SuTrailReset();
    hPvAtr = iATR(_Symbol, PERIOD_H1, PV_ATR_PERIOD);
+   hPvRsi = iRSI(_Symbol, PERIOD_H1, 14, PRICE_CLOSE);
    hPvEma20D1 = iMA(_Symbol, PERIOD_D1, 20, 0, MODE_EMA, PRICE_CLOSE);
    hPvEma50D1 = iMA(_Symbol, PERIOD_D1, 50, 0, MODE_EMA, PRICE_CLOSE);
    hPvEma50H4 = iMA(_Symbol, PERIOD_H4, 50, 0, MODE_EMA, PRICE_CLOSE);
    hPvEma200H4 = iMA(_Symbol, PERIOD_H4, 200, 0, MODE_EMA, PRICE_CLOSE);
    hPvEma50H1 = iMA(_Symbol, PERIOD_H1, 50, 0, MODE_EMA, PRICE_CLOSE);
    hPvEma200H1 = iMA(_Symbol, PERIOD_H1, 200, 0, MODE_EMA, PRICE_CLOSE);
-   return (hPvAtr != INVALID_HANDLE && hPvEma20D1 != INVALID_HANDLE && hPvEma50D1 != INVALID_HANDLE &&
+   return (hPvAtr != INVALID_HANDLE && hPvRsi != INVALID_HANDLE && hPvEma20D1 != INVALID_HANDLE && hPvEma50D1 != INVALID_HANDLE &&
            hPvEma50H4 != INVALID_HANDLE && hPvEma200H4 != INVALID_HANDLE &&
            hPvEma50H1 != INVALID_HANDLE && hPvEma200H1 != INVALID_HANDLE);
 }
@@ -83,6 +93,7 @@ bool QN_PivotInit()
 void QN_PivotDeinit()
 {
    if(hPvAtr != INVALID_HANDLE) { IndicatorRelease(hPvAtr); hPvAtr = INVALID_HANDLE; }
+   if(hPvRsi != INVALID_HANDLE) { IndicatorRelease(hPvRsi); hPvRsi = INVALID_HANDLE; }
    if(hPvEma20D1 != INVALID_HANDLE) { IndicatorRelease(hPvEma20D1); hPvEma20D1 = INVALID_HANDLE; }
    if(hPvEma50D1 != INVALID_HANDLE) { IndicatorRelease(hPvEma50D1); hPvEma50D1 = INVALID_HANDLE; }
    if(hPvEma50H4 != INVALID_HANDLE) { IndicatorRelease(hPvEma50H4); hPvEma50H4 = INVALID_HANDLE; }
@@ -102,8 +113,31 @@ int QN_PivotTrendAll3()
    return d1;
 }
 
+//--- v1.11 logistic win-probability multiplier P(reach +2R before SL, 48h)
+double QN_PivotProbMult(int side, double atrS, double c1, double pdh, double pdl,
+                        double rsi, bool isBrk, string nm, int utcHour)
+{
+   if(atrS <= 0.0 || pdh <= pdl || rsi <= 0.0 || c1 <= 0.0) return 1.0;
+   double f_posday = QN_SuClamp(side * ((c1 - pdl) / (pdh - pdl) - 0.5) * 2.0, -2.1855, 3.6736);
+   double room = QN_SuClamp(((side > 0) ? (pdh - c1) : (c1 - pdl)) / atrS, -4.7559, 8.1148);
+   double f_rsi = QN_SuClamp(side * (rsi - 50.0) / 50.0, -0.3839, 0.6668);
+   double atrp = QN_SuClamp(atrS / c1 * 100.0, 0.1088, 0.8244);
+   double is_brk = isBrk ? 1.0 : 0.0;
+   double g_day = (nm == "PDH" || nm == "PDL") ? 1.0 : 0.0;
+   double g_week = (nm == "PWH" || nm == "PWL") ? 1.0 : 0.0;
+   double g_round = (nm == "R25" || nm == "R50" || nm == "R100") ? 1.0 : 0.0;
+   int sess = (utcHour < 7) ? 0 : ((utcHour < 12) ? 1 : ((utcHour < 21) ? 2 : 3));
+   double z = -0.36703 + 0.157651 * f_posday - 0.022653 * room - 0.445963 * f_rsi
+              - 0.810437 * atrp - 0.011772 * is_brk + 0.011312 * g_day + 0.259801 * g_week
+              - 0.109863 * g_round + 0.018213 * (double)sess;
+   return QN_SuProbMult(QN_SuSig(z), PV_PROB_LO, PV_PROB_HI);
+}
+
 void QN_PivotTick(datetime now)
 {
+   QN_SuTrailTick(g_blMagic + PV_MAGIC_OFF, true, 0.0, PV_TRAIL_START_R, false, 0.0,
+                  hPvAtr, INVALID_HANDLE, "", PV_LOCK_R, true,
+                  0.0, 0.0, 0.0, 0.0, PV_TRAIL_DIST_R, 0.0);
    datetime bar0 = iTime(_Symbol, PERIOD_H1, 0);
    if(bar0 <= 0) return;
    if(bar0 == g_pvLastH1) return;
@@ -222,9 +256,12 @@ void QN_PivotTick(datetime now)
    g_pvSigTp = NormalizeDouble(c1 + (double)side * tpR * hypRisk, g_blDigits);
    if(!fresh) return;
    long magic = g_blMagic + PV_MAGIC_OFF;
-   if(!QN_SuEntryAllowed(magic, PV_SPREAD_MAX, now)) return;
+   if(!QN_SuEntryAllowed(magic, PV_SPREAD_MAX, now, PV_MAX_POS)) return;
+   double atrS = QN_SuAtrSma(PERIOD_H1, 1, PV_ATR_PERIOD);
+   double rsi = QN_SuBuf1(hPvRsi, 1);
+   double rm = QN_PivotProbMult(side, atrS, c1, pdh, pdl, rsi, isBrk, nm, QN_SuUtcHour(bar0));
    double slOut = 0.0, tpOut = 0.0;
-   if(QN_SuSendBracketSL(side, sl, tpR, magic, "QN|PIV", slOut, tpOut))
+   if(QN_SuSendBracketSL(side, sl, tpR, magic, "QN|PIV", slOut, tpOut, rm))
    {
       g_pvSigSl = slOut; g_pvSigTp = tpOut;
       g_pvSigBar = sigTime; g_pvSigDir = side;

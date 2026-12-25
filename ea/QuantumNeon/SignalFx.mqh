@@ -760,7 +760,8 @@ void FxBuildPack(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], i
    {
       double risk = MathAbs(entry0 - sl0);
       double rr = (risk > 0.0 && tp0 > 0.0) ? MathAbs(tp0 - entry0) / risk : 0.0;
-      state = (dir > 0 ? "LONG " : "SHORT ") + DoubleToString(lots0, 2) + StringFormat(" · RR %.2f", rr);
+      string tail = (tp0 <= 0.0) ? " · TRAIL" : StringFormat(" · RR %.2f", rr);
+      state = (dir > 0 ? "LONG " : "SHORT ") + DoubleToString(lots0, 2) + tail;
       clr = (dir > 0) ? FX_C_TP : FX_C_SL;
    }
    else if(evalSide && sideShown != 0)

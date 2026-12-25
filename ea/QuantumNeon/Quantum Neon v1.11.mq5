@@ -1,5 +1,5 @@
 //+------------------------------------------------------------------+
-//| Quantum Neon v1.09.mq5 - Quantum Neon EA v1.09 (XAUUSD, MT5)     |
+//| Quantum Neon v1.11.mq5 - Quantum Neon EA v1.11 (XAUUSD, MT5)     |
 //| Lightweight multi-strategy EA built from Gold Beaver 5.58 core   |
 //| signals + Forge Trend-Pullback (F1plus) engine:                  |
 //|  - H1 Pivot Scalper (default, best on real ticks + delay)        |
@@ -9,15 +9,15 @@
 //|  - Trend DCA (trend pullback entries + bounded basket DCA)       |
 //|  - UT Bot DCA (v1.04: per-bar UT Bot on chart TF, auto HTF bias) |
 //|  - Iron Stops (v1.06: M30 analog-pattern bracket engine)         |
-//|  - DeMark TD Continuation (v1.08: M30+H1 TD13/9P vs H4 trend, 2ATR SL, 4R TP) |
-//|  - Market Maker Sweep (v1.09: 3-pool sweeps + 3.75xATR chandelier trail from +2R, 12R cap)       |
-//|  - Pivot & Key Levels (v1.09: H1 all-level break 3.5R/reject 5.5R, SL 1.25ATR, triple-EMA)|
+//|  - DeMark TD Continuation (v1.11: M30+H1 TD13/9P vs H4 trend, 2R trail from +1.5R, prob sizing, max 5 pos) |
+//|  - Market Maker Sweep (v1.11: 3-pool sweeps + 1.75R trail from +2R, prob sizing, max 5 pos)       |
+//|  - Pivot & Key Levels (v1.11: H1 all-level signals + 2R trail from +1.5R, prob sizing, max 8 pos)|
 //| Neon CCanvas dashboard (live/visual only, ~1 Hz), fast backtest. |
 //+------------------------------------------------------------------+
 #property copyright "TradeForge"
-#property version   "1.09"
+#property version   "1.11"
 #property strict
-#property description "Quantum Neon v1.09 - lightweight multi-strategy EA: H1 Pivot Scalper (default), Triple Pivot, Breakout Matrix/Duo, Trend Pullback ATR, H1 Pivot Swing, Trend DCA, UT Bot DCA, Iron Stops, DeMark TD Continuation, Market Maker Sweep, Pivot & Key Levels."
+#property description "Quantum Neon v1.11 - lightweight multi-strategy EA: H1 Pivot Scalper (default), Triple Pivot, Breakout Matrix/Duo, Trend Pullback ATR, H1 Pivot Swing, Trend DCA, UT Bot DCA, Iron Stops, DeMark TD Continuation, Market Maker Sweep, Pivot & Key Levels."
 
 enum ENUM_QN_STRATEGY
 {
@@ -29,10 +29,10 @@ enum ENUM_QN_STRATEGY
    QN_STRAT_PIVOT_SWING      = 5, // H1 Pivot Swing - filtered H1 pivot breakouts, wide ATR SL/TP
    QN_STRAT_TREND_DCA        = 6, // Trend DCA - trend pullback entries + bounded basket DCA
    QN_STRAT_UTBOT_DCA        = 7, // UT Bot DCA - per-bar UT Bot entries on current chart TF, auto higher-TF bias
-   QN_STRAT_IRON_STOPS       = 8, // Iron Stops - daily schedule M30, fixed SL 1.5span / TP 4R + BE 2R, H4 trend
-   QN_STRAT_DEMARK_TD        = 9, // DeMark TD Continuation - M30+H1 TD13/9P vs H4 trend, 2ATR SL / 4R TP
-   QN_STRAT_MM_SWEEP         = 10, // Market Maker Sweep - H1 prev-day + M30/H1 London sweeps, multi-TF trend
-   QN_STRAT_PIVOT_LEVELS     = 11  // Pivot & Key Levels - H1 all-level break/reject + triple-EMA trend, 3R/5R TP
+   QN_STRAT_IRON_STOPS       = 8, // Iron Stops - daily schedule M30, SL 1.5span / TP 4R + BE 2R + late trail, H4 trend
+   QN_STRAT_DEMARK_TD        = 9, // DeMark TD Continuation - M30+H1 TD13/9P vs H4 trend, SL 2ATR, ratchet trail
+   QN_STRAT_MM_SWEEP         = 10, // Market Maker Sweep - 3-pool sweeps, ratchet trail with profit floor, 3 pos
+   QN_STRAT_PIVOT_LEVELS     = 11  // Pivot & Key Levels - H1 all-level signals + ratchet trail, 3 pos
 };
 
 enum ENUM_QN_LOT_MODE
@@ -489,7 +489,7 @@ int OnInit()
    // 15 s timer for the core heartbeat; non-visual scalper/trend/swing modes have no timer.
    if(g_dashAllowed || (InpShowSignals && CQNDash::AllowedNow())) EventSetTimer(QN_DASH_TIMER_SEC);
    else if(g_isCore) EventSetTimer(QN_CORE_HB_SEC);
-   PrintFormat("QN_INIT version=1.09 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% maxSpread=%d magic=%I64d channels=%d",
+   PrintFormat("QN_INIT version=1.11 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% maxSpread=%d magic=%I64d channels=%d",
                EnumToString(InpStrategy), EnumToString(InpLotMode), InpFixedLot, InpRiskPercent,
                InpMaxSpreadPoints, InpMagic, g_chCount);
    return INIT_SUCCEEDED;

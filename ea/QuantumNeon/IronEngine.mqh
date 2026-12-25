@@ -55,6 +55,12 @@
 #define IRON_SL_SPAN          1.5    // SL = open -/+ 1.5 * span
 #define IRON_TP_R             4.0    // TP = 4R (i.e. 6.0 * span from open)
 #define IRON_BE_R             2.0    // move SL to entry after +2R favourable
+//--- v1.10 late ratchet trail near TP: once +3.5R reached, lock >= +1.5R and trail 0.8xATR14(M15); broker TP removed
+#define IRON_TRAIL_MULT       0.8
+#define IRON_TRAIL_START_R    3.5
+#define IRON_LOCK_R           1.5
+#define IRON_PROB_LO          0.3077 // v1.11 win-probability sizing thresholds
+#define IRON_PROB_HI          0.4128
 
 bool     g_irCtxReady = false;
 datetime g_irLastBar0 = 0;
@@ -64,6 +70,7 @@ int      hIrMacd = INVALID_HANDLE;
 int      hIrSar = INVALID_HANDLE;
 int      hIrEma50H4 = INVALID_HANDLE;
 int      hIrEma200H4 = INVALID_HANDLE;
+int      hIrAtr15 = INVALID_HANDLE;
 
 //--- last evaluation / signal state (read-only for the chart overlay)
 bool     g_irEvalConsensus = false;
@@ -99,11 +106,14 @@ bool QN_IronInit()
    if(hIrSar != INVALID_HANDLE) { IndicatorRelease(hIrSar); hIrSar = INVALID_HANDLE; }
    hIrMacd = iMACD(_Symbol, PERIOD_M15, 12, 26, 9, PRICE_CLOSE);
    hIrSar = iSAR(_Symbol, PERIOD_M15, 0.02, 0.2);
+   if(hIrAtr15 != INVALID_HANDLE) { IndicatorRelease(hIrAtr15); hIrAtr15 = INVALID_HANDLE; }
+   hIrAtr15 = iATR(_Symbol, PERIOD_M15, 14);
    if(hIrEma50H4 != INVALID_HANDLE) { IndicatorRelease(hIrEma50H4); hIrEma50H4 = INVALID_HANDLE; }
    if(hIrEma200H4 != INVALID_HANDLE) { IndicatorRelease(hIrEma200H4); hIrEma200H4 = INVALID_HANDLE; }
    hIrEma50H4 = iMA(_Symbol, PERIOD_H4, 50, 0, MODE_EMA, PRICE_CLOSE);
    hIrEma200H4 = iMA(_Symbol, PERIOD_H4, 200, 0, MODE_EMA, PRICE_CLOSE);
-   return true;
+   return (hIrMacd != INVALID_HANDLE && hIrSar != INVALID_HANDLE && hIrAtr15 != INVALID_HANDLE &&
+           hIrEma50H4 != INVALID_HANDLE && hIrEma200H4 != INVALID_HANDLE);
 }
 
 void QN_IronDeinit()
@@ -112,6 +122,7 @@ void QN_IronDeinit()
    if(hIrSar != INVALID_HANDLE) { IndicatorRelease(hIrSar); hIrSar = INVALID_HANDLE; }
    if(hIrEma50H4 != INVALID_HANDLE) { IndicatorRelease(hIrEma50H4); hIrEma50H4 = INVALID_HANDLE; }
    if(hIrEma200H4 != INVALID_HANDLE) { IndicatorRelease(hIrEma200H4); hIrEma200H4 = INVALID_HANDLE; }
+   if(hIrAtr15 != INVALID_HANDLE) { IndicatorRelease(hIrAtr15); hIrAtr15 = INVALID_HANDLE; }
 }
 
 //--- H4 trend filter: EMA50 above EMA200 only allows buys, below only sells
@@ -256,6 +267,31 @@ bool QN_IronEntryAllowed(datetime now)
    return true;
 }
 
+//--- v1.11 logistic win-probability multiplier P(reach +2R before SL, 48h)
+double QN_IronProbMult(int side, double span)
+{
+   double atr15 = QN_SuAtrSma(PERIOD_M15, 1, 14);
+   double aH = QN_SuAtrSma(PERIOD_H1, 1, 14);
+   double oH = iOpen(_Symbol, PERIOD_H1, 1);
+   double hH = iHigh(_Symbol, PERIOD_H1, 1);
+   double lH = iLow(_Symbol, PERIOD_H1, 1);
+   double cH = iClose(_Symbol, PERIOD_H1, 1);
+   double c15 = iClose(_Symbol, PERIOD_M15, 1);
+   double cOld = iClose(_Symbol, PERIOD_M15, 17);
+   if(atr15 <= 0.0 || aH <= 0.0 || c15 <= 0.0 || cOld <= 0.0 || span <= 0.0) return 1.0;
+   double f_wick = side * ((hH - MathMax(oH, cH)) - (MathMin(oH, cH) - lH)) / aH;
+   double ratio = QN_SuAtrRatio(PERIOD_H1, 1, 14, 50);
+   double f_aratio = (ratio > 0.0) ? ratio : 1.0;
+   double f_ret16 = (double)side * (c15 - cOld) / atr15;
+   double span_atr = span / atr15;
+   f_wick = QN_SuClamp(f_wick, -0.9322, 1.0214);
+   f_aratio = QN_SuClamp(f_aratio, 0.5181, 1.8530);
+   f_ret16 = QN_SuClamp(f_ret16, -3.8819, 6.1359);
+   span_atr = QN_SuClamp(span_atr, 1.0146, 2.0863);
+   double z = -0.74270 - 0.769537 * f_wick - 0.566330 * f_aratio + 0.026018 * f_ret16 + 0.483683 * span_atr;
+   return QN_SuProbMult(QN_SuSig(z), IRON_PROB_LO, IRON_PROB_HI);
+}
+
 bool QN_IronOpen(int side, int slm, int tpm, double span, datetime now, datetime bar0)
 {
    if(span <= 0.0 || side == 0) return false;
@@ -268,7 +304,8 @@ bool QN_IronOpen(int side, int slm, int tpm, double span, datetime now, datetime
    double tp = base + (double)side * (IRON_SL_SPAN * IRON_TP_R) * span;
    double entryPx = (side > 0) ? tk.ask : tk.bid;
    if(entryPx <= 0.0) return false;
-   double lots = BL_LotForOrder(side, entryPx, sl, g_blFixedMode, g_blFixedLot, g_blRiskPct);
+   double rm = QN_IronProbMult(side, span);
+   double lots = QN_SuScaledLots(side, entryPx, sl, rm);
    if(lots <= 0.0) return false;
    if(!BL_MoneyOk(side > 0, lots, entryPx)) return false;
    ulong pos = 0;
@@ -349,8 +386,9 @@ string QN_IronNextStr(datetime now)
 
 void QN_IronTick(datetime now)
 {
-   // v1.09 breakeven at +2R on closed M5 bars (shared helper; no trailing for Iron)
-   QN_SuTrailTick(g_blMagic + IRON_MAGIC_OFF, false, 0.0, 0.0, true, IRON_BE_R, INVALID_HANDLE);
+   // v1.10 BE +2R and late ratchet trail from +3.5R (locks >= +1.5R, removes broker TP)
+   QN_SuTrailTick(g_blMagic + IRON_MAGIC_OFF, true, IRON_TRAIL_MULT, IRON_TRAIL_START_R,
+                  true, IRON_BE_R, hIrAtr15, INVALID_HANDLE, "", IRON_LOCK_R, true);
    datetime bar0 = iTime(_Symbol, PERIOD_M30, 0);
    if(bar0 <= 0) return;
    if(bar0 == g_irLastBar0)

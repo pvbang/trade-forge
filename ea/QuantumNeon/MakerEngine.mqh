@@ -14,10 +14,11 @@
 //|    SL = swept level -/+ 0.25*ATR, TP cap = 12R.                  |
 //|  - pool 3 (H1, UTC 12-20): same London sweep on H1;              |
 //|    SL = sweep bar extreme -/+ 0.25*ATR, TP cap = 12R.            |
-//|  - v1.09 management: after +2R favourable, chandelier trail at   |
-//|    3.75 x ATR14(signal TF) from MFE (updated on closed M5 bar);  |
-//|    TP 12R is a far cap only. Tested 2019-2026 (avgR 0.41 vs 0.22 |
-//|    static, 8/8 positive years).                                  |
+//|  - v1.10 management: after +2R, ratchet chandelier trail 3.75x  |
+//|    ATR14(signal TF) -> 2.5x at +5R -> 1.5x at +8R, profit floor  |
+//|    +0.5R, broker TP removed once trail is active; up to 3        |
+//|    concurrent positions (2019-2026: avgR 0.294, WR 36.9%,        |
+//|    8/8 positive years).                                          |
 //+------------------------------------------------------------------+
 #ifndef QN_MAKER_MQH
 #define QN_MAKER_MQH
@@ -33,12 +34,16 @@
 #define MM_UTC_LON_START    12
 #define MM_UTC_LON_END      20
 #define MM_SL_BUF_ATR       0.25
-#define MM_TP_DAY_R         12.0   // v1.09: far cap only (trailing lets winners run)
+#define MM_TP_DAY_R         12.0   // far cap only (trailing lets winners run)
 #define MM_TP_LON30_R       12.0
 #define MM_TP_LON1_R        12.0
-#define MM_TRAIL_MULT       3.75   // chandelier distance in ATR14(signal TF)
+#define MM_TRAIL_DIST_R     1.75   // v1.11: trail distance in risk units (was 3.75xATR ~ 3.3R)
 #define MM_TRAIL_START_R    2.0    // activate after +2R favourable
 #define MM_BE_R             0.0    // 0 = no breakeven (tested: trailing-only better)
+#define MM_MAX_POS          5      // v1.11: concurrent positions
+#define MM_LOCK_R           0.4    // profit floor once trail active
+#define MM_PROB_LO          0.3196 // v1.11 win-probability sizing thresholds
+#define MM_PROB_HI          0.4023
 #define MM_SPREAD_MAX       150
 #define MM_FRESH_SEC        120
 
@@ -50,6 +55,12 @@ int      hMmEma20D1 = INVALID_HANDLE;
 int      hMmEma50D1 = INVALID_HANDLE;
 int      hMmEma50H1 = INVALID_HANDLE;
 int      hMmEma200H1 = INVALID_HANDLE;
+int      hMmEma20H1 = INVALID_HANDLE;
+int      hMmEma20M30 = INVALID_HANDLE;
+int      hMmEma50M30 = INVALID_HANDLE;
+int      hMmEma200M30 = INVALID_HANDLE;
+int      hMmRsiH1 = INVALID_HANDLE;
+int      hMmRsiM30 = INVALID_HANDLE;
 datetime g_mmLastM30 = 0;
 datetime g_mmLastH1 = 0;
 datetime g_mmSigBar = 0;
@@ -87,10 +98,19 @@ bool QN_MakerInit()
    hMmEma50D1 = iMA(_Symbol, PERIOD_D1, 50, 0, MODE_EMA, PRICE_CLOSE);
    hMmEma50H1 = iMA(_Symbol, PERIOD_H1, 50, 0, MODE_EMA, PRICE_CLOSE);
    hMmEma200H1 = iMA(_Symbol, PERIOD_H1, 200, 0, MODE_EMA, PRICE_CLOSE);
+   hMmEma20H1 = iMA(_Symbol, PERIOD_H1, 20, 0, MODE_EMA, PRICE_CLOSE);
+   hMmEma20M30 = iMA(_Symbol, PERIOD_M30, 20, 0, MODE_EMA, PRICE_CLOSE);
+   hMmEma50M30 = iMA(_Symbol, PERIOD_M30, 50, 0, MODE_EMA, PRICE_CLOSE);
+   hMmEma200M30 = iMA(_Symbol, PERIOD_M30, 200, 0, MODE_EMA, PRICE_CLOSE);
+   hMmRsiH1 = iRSI(_Symbol, PERIOD_H1, 14, PRICE_CLOSE);
+   hMmRsiM30 = iRSI(_Symbol, PERIOD_M30, 14, PRICE_CLOSE);
    return (hMmAtrH1 != INVALID_HANDLE && hMmAtrM30 != INVALID_HANDLE &&
            hMmEma50H4 != INVALID_HANDLE && hMmEma200H4 != INVALID_HANDLE &&
            hMmEma20D1 != INVALID_HANDLE && hMmEma50D1 != INVALID_HANDLE &&
-           hMmEma50H1 != INVALID_HANDLE && hMmEma200H1 != INVALID_HANDLE);
+           hMmEma50H1 != INVALID_HANDLE && hMmEma200H1 != INVALID_HANDLE &&
+           hMmEma20H1 != INVALID_HANDLE && hMmEma20M30 != INVALID_HANDLE &&
+           hMmEma50M30 != INVALID_HANDLE && hMmEma200M30 != INVALID_HANDLE &&
+           hMmRsiH1 != INVALID_HANDLE && hMmRsiM30 != INVALID_HANDLE);
 }
 
 void QN_MakerDeinit()
@@ -103,6 +123,43 @@ void QN_MakerDeinit()
    if(hMmEma50D1 != INVALID_HANDLE) { IndicatorRelease(hMmEma50D1); hMmEma50D1 = INVALID_HANDLE; }
    if(hMmEma50H1 != INVALID_HANDLE) { IndicatorRelease(hMmEma50H1); hMmEma50H1 = INVALID_HANDLE; }
    if(hMmEma200H1 != INVALID_HANDLE) { IndicatorRelease(hMmEma200H1); hMmEma200H1 = INVALID_HANDLE; }
+   if(hMmEma20H1 != INVALID_HANDLE) { IndicatorRelease(hMmEma20H1); hMmEma20H1 = INVALID_HANDLE; }
+   if(hMmEma20M30 != INVALID_HANDLE) { IndicatorRelease(hMmEma20M30); hMmEma20M30 = INVALID_HANDLE; }
+   if(hMmEma50M30 != INVALID_HANDLE) { IndicatorRelease(hMmEma50M30); hMmEma50M30 = INVALID_HANDLE; }
+   if(hMmEma200M30 != INVALID_HANDLE) { IndicatorRelease(hMmEma200M30); hMmEma200M30 = INVALID_HANDLE; }
+   if(hMmRsiH1 != INVALID_HANDLE) { IndicatorRelease(hMmRsiH1); hMmRsiH1 = INVALID_HANDLE; }
+   if(hMmRsiM30 != INVALID_HANDLE) { IndicatorRelease(hMmRsiM30); hMmRsiM30 = INVALID_HANDLE; }
+}
+
+//--- v1.11 logistic win-probability multiplier P(reach +2R before SL, 48h)
+double QN_MakerProbMult(ENUM_TIMEFRAMES tf, int side, double atrVal, double slPrice,
+                        double o1, double h1, double l1, double c1)
+{
+   double atrS = QN_SuAtrSma(tf, 1, MM_ATR_PERIOD);
+   if(atrS <= 0.0) atrS = atrVal;
+   if(atrS <= 0.0 || c1 <= 0.0) return 1.0;
+   int h20, h50, h200, hRsi;
+   if(tf == PERIOD_M30) { h20 = hMmEma20M30; h50 = hMmEma50M30; h200 = hMmEma200M30; hRsi = hMmRsiM30; }
+   else                 { h20 = hMmEma20H1;  h50 = hMmEma50H1;  h200 = hMmEma200H1;  hRsi = hMmRsiH1; }
+   double e20 = QN_SuBuf1(h20), e50 = QN_SuBuf1(h50), e200 = QN_SuBuf1(h200), rsi = QN_SuBuf1(hRsi);
+   double pdh = iHigh(_Symbol, PERIOD_D1, 1);
+   double pdl = iLow(_Symbol, PERIOD_D1, 1);
+   if(e20 <= 0.0 || e50 <= 0.0 || e200 <= 0.0 || rsi <= 0.0 || pdh <= 0.0 || pdl <= 0.0 || pdh <= pdl) return 1.0;
+   double rng = h1 - l1;
+   if(rng <= 1e-9) rng = atrS * 0.001;
+   double f_bodyf = QN_SuClamp(MathAbs(c1 - o1) / rng, 0.0141, 0.9506);
+   double f_wick = QN_SuClamp(side * ((h1 - MathMax(o1, c1)) - (MathMin(o1, c1) - l1)) / atrS, -1.7660, 1.0520);
+   double risk_atr = QN_SuClamp(MathAbs(c1 - slPrice) / atrS, 0.2709, 3.4526);
+   double f_sep200 = QN_SuClamp(side * (e50 - e200) / atrS, -4.2729, 8.1844);
+   double f_d20 = QN_SuClamp(side * (c1 - e20) / atrS, -2.0111, 1.5870);
+   double f_rsi = QN_SuClamp(side * (rsi - 50.0) / 50.0, -0.3880, 0.3061);
+   double ratio = QN_SuAtrRatio(tf, 1, MM_ATR_PERIOD, 50);
+   double f_aratio = QN_SuClamp((ratio > 0.0) ? ratio : 1.0, 0.6190, 2.0291);
+   double room = QN_SuClamp(((side > 0) ? (pdh - c1) : (c1 - pdl)) / atrS, -3.2514, 11.5085);
+   double z = -0.92216 + 0.405059 * f_bodyf + 0.138488 * f_wick - 0.168338 * risk_atr
+              + 0.043636 * f_sep200 - 0.339546 * f_d20 + 2.074348 * f_rsi
+              + 0.110570 * f_aratio + 0.057203 * room;
+   return QN_SuProbMult(QN_SuSig(z), MM_PROB_LO, MM_PROB_HI);
 }
 
 long QN_MakerUtcDayKey(datetime serverTime)
@@ -176,7 +233,8 @@ int QN_MakerTrendAll3()
    return d1;
 }
 
-void QN_MakerTry(int side, double slPrice, double tpR, double sigClose, datetime sigTime,
+void QN_MakerTry(ENUM_TIMEFRAMES tf, int side, double slPrice, double tpR, double atrVal,
+                 double o1, double h1, double l1, double sigClose, datetime sigTime,
                  datetime now, bool fresh, long magic, string comment)
 {
    if(side == 0 || slPrice <= 0.0) return;
@@ -186,9 +244,10 @@ void QN_MakerTry(int side, double slPrice, double tpR, double sigClose, datetime
    double hypRisk = MathAbs(sigClose - slPrice);
    g_mmSigTp = NormalizeDouble(sigClose + (double)side * tpR * hypRisk, g_blDigits);
    if(!fresh) return;
-   if(!QN_SuEntryAllowed(magic, MM_SPREAD_MAX, now)) return;
+   if(!QN_SuEntryAllowed(magic, MM_SPREAD_MAX, now, MM_MAX_POS)) return;
+   double rm = QN_MakerProbMult(tf, side, atrVal, slPrice, o1, h1, l1, sigClose);
    double slOut = 0.0, tpOut = 0.0;
-   if(QN_SuSendBracketSL(side, slPrice, tpR, magic, comment, slOut, tpOut))
+   if(QN_SuSendBracketSL(side, slPrice, tpR, magic, comment, slOut, tpOut, rm))
    {
       g_mmSigSl = slOut; g_mmSigTp = tpOut;
       g_mmSigBar = sigTime; g_mmSigDir = side;
@@ -220,7 +279,7 @@ void QN_MakerEvalH1Day(datetime bar0, datetime now)
    if(side == 0 || side != trend) return;
    g_mmTrend = trend;
    double sl = (side > 0) ? (l1 - MM_SL_BUF_ATR * atrVal) : (h1 + MM_SL_BUF_ATR * atrVal);
-   QN_MakerTry(side, sl, MM_TP_DAY_R, c1, sigTime, now, fresh, g_blMagic + MM_MAGIC_OFF, "QN|MMD");
+   QN_MakerTry(PERIOD_H1, side, sl, MM_TP_DAY_R, atrVal, o1, h1, l1, c1, sigTime, now, fresh, g_blMagic + MM_MAGIC_OFF, "QN|MMD");
 }
 
 //--- pool 2: M30 sweep of London range, UTC 12-20, triple trend alignment
@@ -248,7 +307,7 @@ void QN_MakerEvalM30Lon(datetime bar0, datetime now)
    if(side == 0 || side != trend) return;
    g_mmTrend = trend;
    double sl = (side > 0) ? (g_mmLl - MM_SL_BUF_ATR * atrVal) : (g_mmLh + MM_SL_BUF_ATR * atrVal);
-   QN_MakerTry(side, sl, MM_TP_LON30_R, c1, sigTime, now, fresh, g_blMagic + MM_MAGIC_OFF, "QN|MML30");
+   QN_MakerTry(PERIOD_M30, side, sl, MM_TP_LON30_R, atrVal, o1, h1, l1, c1, sigTime, now, fresh, g_blMagic + MM_MAGIC_OFF, "QN|MML30");
 }
 
 //--- pool 3: H1 sweep of London range, UTC 12-20, triple trend alignment
@@ -276,13 +335,14 @@ void QN_MakerEvalH1Lon(datetime bar0, datetime now)
    if(side == 0 || side != trend) return;
    g_mmTrend = trend;
    double sl = (side > 0) ? (l1 - MM_SL_BUF_ATR * atrVal) : (h1 + MM_SL_BUF_ATR * atrVal);
-   QN_MakerTry(side, sl, MM_TP_LON1_R, c1, sigTime, now, fresh, g_blMagic + MM_MAGIC_OFF, "QN|MML1");
+   QN_MakerTry(PERIOD_H1, side, sl, MM_TP_LON1_R, atrVal, o1, h1, l1, c1, sigTime, now, fresh, g_blMagic + MM_MAGIC_OFF, "QN|MML1");
 }
 
 void QN_MakerTick(datetime now)
 {
-   QN_SuTrailTick(g_blMagic + MM_MAGIC_OFF, true, MM_TRAIL_MULT, MM_TRAIL_START_R, false, 0.0,
-                  hMmAtrH1, hMmAtrM30, "MML30");
+   QN_SuTrailTick(g_blMagic + MM_MAGIC_OFF, true, 0.0, MM_TRAIL_START_R, false, 0.0,
+                  hMmAtrH1, hMmAtrM30, "MML30", MM_LOCK_R, true,
+                  0.0, 0.0, 0.0, 0.0, MM_TRAIL_DIST_R, 0.0);
    datetime b30 = iTime(_Symbol, PERIOD_M30, 0);
    datetime b1  = iTime(_Symbol, PERIOD_H1, 0);
    if(b30 <= 0 || b1 <= 0) return;
