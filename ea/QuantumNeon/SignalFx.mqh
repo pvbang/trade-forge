@@ -4,7 +4,7 @@
 //|  - entry arrows from real deals (magic range)                    |
 //|  - strategy signal levels (pivots, breakouts, DCA basket/grid)   |
 //|  - indicator segments (EMA20/50/200, UT trailing stop)           |
-//|  - compact signal strip (top-right) showing live strategy state  |
+//|  - compact signal strip docked beside the HUD (left side)        |
 //| Live & visual tester only; skipped in non-visual backtests.      |
 //| All drawing is throttled (>=200 ms real time), runs AFTER the    |
 //| strategy logic in OnTick and never touches trading state.        |
@@ -17,7 +17,7 @@
 #define FX_PFX         "QNFX_"
 #define FX_MAX_EVENTS  96
 #define FX_MAX_ARROWS  48
-#define FX_MAX_LEVELS  28
+#define FX_MAX_LEVELS  64
 #define FX_MAX_SEGS    96
 #define FX_MIN_GAP_US  400000UL   // <= 2.5 Hz overlay refresh (throttled, after logic)
 
@@ -60,11 +60,11 @@ uint FxHash(uint h, uint v)
    return h;
 }
 
-// signal strip (top-right mini canvas, redrawn only when its text changes)
+// signal strip (mini canvas docked beside the HUD, redrawn only when its text changes)
 CCanvas g_fxChip;
 bool    g_fxChipReady = false;
 string  g_fxChipName = "QNFX_CHIP";
-int     g_fxChipW = 360, g_fxChipH = 26;
+int     g_fxChipW = 420, g_fxChipH = 26, g_fxChipDrawW = 0;
 string  g_fxChipKey = "";
 
 color FxCol(uint rgb)
@@ -109,12 +109,54 @@ void FxPushLvl(double &p[], string &t[], uint &c[], int &s[], int &w[], int &n,
                double price, string text, uint col, int style = STYLE_DOT, int width = 1)
 {
    if(price <= 0.0 || n >= FX_MAX_LEVELS) return;
-   for(int i = 0; i < n; i++)
-      if(MathAbs(p[i] - price) < 5.0 * _Point) return;
    ArrayResize(p, n + 1); ArrayResize(t, n + 1); ArrayResize(c, n + 1);
    ArrayResize(s, n + 1); ArrayResize(w, n + 1);
    p[n] = price; t[n] = text; c[n] = col; s[n] = style; w[n] = width;
    n++;
+}
+
+//--- duplicate/overlapping level collapse ------------------------------
+// Lower rank wins: SL > TP > entry/BUY-SELL > AVG > ADD > generic signal.
+// Style breaks ties: solid > dash > dot.
+int FxLevelPriority(const string text, int style)
+{
+   int cat = 5;
+   if(StringFind(text, "SIG SL") == 0 || StringFind(text, "SL ") == 0) cat = 0;
+   else if(StringFind(text, "SIG TP") == 0 || StringFind(text, "TP ") == 0) cat = 1;
+   else if(StringFind(text, "BUY ") == 0 || StringFind(text, "SELL ") == 0) cat = 2;
+   else if(StringFind(text, "AVG ") == 0) cat = 3;
+   else if(StringFind(text, "ADD") == 0) cat = 4;
+   int stRank = (style == STYLE_SOLID) ? 0 : ((style == STYLE_DASH) ? 1 : 2);
+   return cat * 10 + stRank;
+}
+
+void FxMergeLevels(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], int &nl, double tol)
+{
+   if(nl <= 1 || tol <= 0.0) return;
+   double np[]; string nt[]; uint nc[]; int ns[], nw[];
+   int nn = 0;
+   ArrayResize(np, nl); ArrayResize(nt, nl); ArrayResize(nc, nl); ArrayResize(ns, nl); ArrayResize(nw, nl);
+   for(int i = 0; i < nl; i++)
+   {
+      int m = -1;
+      for(int j = 0; j < nn; j++)
+         if(MathAbs(np[j] - lp[i]) <= tol) { m = j; break; }
+      if(m < 0)
+      {
+         np[nn] = lp[i]; nt[nn] = lt[i]; nc[nn] = lc[i]; ns[nn] = ls[i]; nw[nn] = lw[i];
+         nn++;
+      }
+      else if(FxLevelPriority(lt[i], ls[i]) < FxLevelPriority(nt[m], ns[m]))
+      {
+         np[m] = lp[i]; nt[m] = lt[i]; nc[m] = lc[i]; ns[m] = ls[i]; nw[m] = lw[i];
+      }
+   }
+   ArrayResize(lp, nn); ArrayResize(lt, nn); ArrayResize(lc, nn); ArrayResize(ls, nn); ArrayResize(lw, nn);
+   for(int i = 0; i < nn; i++)
+   {
+      lp[i] = np[i]; lt[i] = nt[i]; lc[i] = nc[i]; ls[i] = ns[i]; lw[i] = nw[i];
+   }
+   nl = nn;
 }
 
 void FxPushSeg(datetime &t1[], double &p1[], datetime &t2[], double &p2[],
@@ -154,17 +196,50 @@ void FxEnsureLabel(string name, string text, uint rgb, int xdist, int ydist)
       ObjectCreate(0, name, OBJ_LABEL, 0, 0, 0);
       ObjectSetInteger(0, name, OBJPROP_CORNER, CORNER_RIGHT_UPPER);
       ObjectSetString(0, name, OBJPROP_FONT, "Segoe UI Semibold");
-      ObjectSetInteger(0, name, OBJPROP_FONTSIZE, 8);
-      ObjectSetInteger(0, name, OBJPROP_BACK, true);
+      ObjectSetInteger(0, name, OBJPROP_FONTSIZE, 7);
+      ObjectSetInteger(0, name, OBJPROP_BACK, false); // stays above chart lines / level chips
       ObjectSetInteger(0, name, OBJPROP_SELECTABLE, false);
       ObjectSetInteger(0, name, OBJPROP_HIDDEN, true);
       ObjectSetInteger(0, name, OBJPROP_ZORDER, 45);
       ObjectSetString(0, name, OBJPROP_TOOLTIP, "\n");
    }
+   ObjectSetInteger(0, name, OBJPROP_FONTSIZE, 7);
    ObjectSetString(0, name, OBJPROP_TEXT, text);
    ObjectSetInteger(0, name, OBJPROP_COLOR, FxCol(rgb));
    ObjectSetInteger(0, name, OBJPROP_XDISTANCE, xdist);
    ObjectSetInteger(0, name, OBJPROP_YDISTANCE, ydist);
+}
+
+void FxEnsureLabelBg(string name, int left, int top, int w, int h, bool visible)
+{
+   if(!visible)
+   {
+      if(ObjectFind(0, name) >= 0)
+      {
+         ObjectSetInteger(0, name, OBJPROP_XDISTANCE, -1000);
+         ObjectSetInteger(0, name, OBJPROP_YDISTANCE, -1000);
+         ObjectSetInteger(0, name, OBJPROP_XSIZE, 1);
+         ObjectSetInteger(0, name, OBJPROP_YSIZE, 1);
+      }
+      return;
+   }
+   if(ObjectFind(0, name) < 0)
+   {
+      ObjectCreate(0, name, OBJ_RECTANGLE_LABEL, 0, 0, 0);
+      ObjectSetInteger(0, name, OBJPROP_CORNER, CORNER_LEFT_UPPER);
+      ObjectSetInteger(0, name, OBJPROP_BACK, true);
+      ObjectSetInteger(0, name, OBJPROP_SELECTABLE, false);
+      ObjectSetInteger(0, name, OBJPROP_HIDDEN, true);
+      ObjectSetInteger(0, name, OBJPROP_ZORDER, 44);
+      ObjectSetInteger(0, name, OBJPROP_BORDER_TYPE, BORDER_FLAT);
+      ObjectSetInteger(0, name, OBJPROP_BGCOLOR, FxCol(0x0A0E18));
+      ObjectSetInteger(0, name, OBJPROP_COLOR, FxCol(0x0A0E18));
+      ObjectSetString(0, name, OBJPROP_TOOLTIP, "\n");
+   }
+   ObjectSetInteger(0, name, OBJPROP_XDISTANCE, left);
+   ObjectSetInteger(0, name, OBJPROP_YDISTANCE, top);
+   ObjectSetInteger(0, name, OBJPROP_XSIZE, w);
+   ObjectSetInteger(0, name, OBJPROP_YSIZE, h);
 }
 
 void FxEnsureSeg(string name, datetime a1, double v1, datetime a2, double v2, uint rgb, int width)
@@ -247,7 +322,8 @@ void FxDrawChip(string strat, string state, uint clr)
    int wSte = (int)g_fxChip.TextWidth(state);
    int w = 12 + 6 + 7 + wSt + wSep + wSte + 12;
    if(w > g_fxChipW) w = g_fxChipW;
-   int x0 = g_fxChipW - w;
+   int x0 = 0; // left-aligned: canvas itself is docked next to the HUD
+   g_fxChipDrawW = w;
    FxChipRound(x0, 0, w, g_fxChipH, 13, FX_C_CHIP_BD);
    FxChipRound(x0 + 1, 1, w - 2, g_fxChipH - 2, 12, FX_C_CHIP_BG);
    int cy = g_fxChipH / 2;
@@ -270,10 +346,14 @@ void FxPlaceChip()
    int cw = (int)ChartGetInteger(0, CHART_WIDTH_IN_PIXELS);
    int ch = (int)ChartGetInteger(0, CHART_HEIGHT_IN_PIXELS);
    if(cw < 200 || ch < 120) return;
-   int x = cw - 86 - g_fxChipW;
+   int wDraw = (g_fxChipDrawW > 0) ? g_fxChipDrawW : g_fxChipW;
+   int x = g_qnHudRight + 10;
+   int y = g_qnHudTop + 10;
+   if(x + wDraw > cw - 8) x = cw - 8 - wDraw;
    if(x < 8) x = 8;
+   if(y < 4) y = 4;
    ObjectSetInteger(0, g_fxChipName, OBJPROP_XDISTANCE, x);
-   ObjectSetInteger(0, g_fxChipName, OBJPROP_YDISTANCE, 36);
+   ObjectSetInteger(0, g_fxChipName, OBJPROP_YDISTANCE, y);
 }
 
 //--- strategy builders ---------------------------------------------
@@ -871,7 +951,7 @@ void QN_FxInit(bool enabled)
    g_fxEvHead = 0; g_fxEvCount = 0; g_fxEvDirty = true;
    g_fxLastUs = 0; g_fxArrowUsed = 0; g_fxLvlUsed = 0; g_fxSegUsed = 0;
    g_fxSigPrev = 0; g_fxEvVer = 1;
-   g_fxChipKey = "";
+   g_fxChipKey = ""; g_fxChipDrawW = 0;
    for(int i = 0; i < FX_MAX_ARROWS; i++) g_fxArrDir[i] = 0;
 }
 
@@ -929,23 +1009,38 @@ void QN_FxRefresh()
    datetime t0 = iTime(_Symbol, PERIOD_CURRENT, 0);
    if(t0 <= 0) t0 = TimeCurrent();
 
+   // Collapse duplicate / visually coincident levels (one line + one label,
+   // highest-priority type wins). Tolerance is ~2.5 chart pixels so lines that
+   // would overlap on screen never stack on top of each other.
+   double pMinCh = ChartGetDouble(0, CHART_PRICE_MIN);
+   double pMaxCh = ChartGetDouble(0, CHART_PRICE_MAX);
+   double mergeTol = 5.0 * _Point;
+   if(ch > 60 && pMaxCh > pMinCh)
+   {
+      double pxTol = 2.5 * (pMaxCh - pMinCh) / (double)ch;
+      if(pxTol > mergeTol) mergeTol = pxTol;
+   }
+   FxMergeLevels(lp, lt, lc, ls, lw, nl, mergeTol);
+
    //--- skip all terminal calls when nothing visible changed (performance first)
    uint sig = 2166136261;
    sig = FxHash(sig, (uint)InpStrategy);
    sig = FxHash(sig, (uint)cw); sig = FxHash(sig, (uint)ch);
+   sig = FxHash(sig, (uint)g_qnHudRight); sig = FxHash(sig, (uint)g_qnHudTop);
    sig = FxHash(sig, (uint)t0);
    sig = FxHash(sig, (uint)ChartGetInteger(0, CHART_FIRST_VISIBLE_BAR));
    sig = FxHash(sig, (uint)ChartGetInteger(0, CHART_SCALE));
-   sig = FxHash(sig, (uint)(long)(ChartGetDouble(0, CHART_PRICE_MIN) * 100.0));
-   sig = FxHash(sig, (uint)(long)(ChartGetDouble(0, CHART_PRICE_MAX) * 100.0));
+   sig = FxHash(sig, (uint)(long)(pMinCh * 100.0));
+   sig = FxHash(sig, (uint)(long)(pMaxCh * 100.0));
    sig = FxHash(sig, g_fxEvVer);
    sig = FxHash(sig, (uint)nl);
    for(int i = 0; i < nl; i++)
    {
       sig = FxHash(sig, (uint)(long)(lp[i] * 100.0));
-      sig = FxHash(sig, lc[i]); sig = FxHash(sig, (uint)ls[i]);
-      sig = FxHash(sig, (uint)StringLen(lt[i]));
-      sig = FxHash(sig, (uint)StringGetCharacter(lt[i], 0));
+      sig = FxHash(sig, lc[i]); sig = FxHash(sig, (uint)ls[i]); sig = FxHash(sig, (uint)lw[i]);
+      int llen = StringLen(lt[i]);
+      sig = FxHash(sig, (uint)llen);
+      for(int ci = 0; ci < llen; ci++) sig = FxHash(sig, (uint)StringGetCharacter(lt[i], ci));
    }
    sig = FxHash(sig, (uint)ns);
    for(int i = 0; i < ns; i++)
@@ -970,33 +1065,45 @@ void QN_FxRefresh()
    {
       FxDeleteIf(FX_PFX + "L_" + IntegerToString(i));
       FxDeleteIf(FX_PFX + "T_" + IntegerToString(i));
+      FxDeleteIf(FX_PFX + "B_" + IntegerToString(i));
    }
    int lastY[FX_MAX_LEVELS];
    int placed = 0;
    for(int i = 0; i < nl; i++)
    {
       string ln = FX_PFX + "T_" + IntegerToString(i);
+      string bn = FX_PFX + "B_" + IntegerToString(i);
       int tx0 = 0, ty0 = 0;
       bool ok = (cw > 200 && ch > 150 && ChartTimePriceToXY(0, 0, t0, lp[i], tx0, ty0));
-      int ydist = ty0 - 7;
-      bool show = ok && ydist > 24 && ydist < ch - 34 && !(ydist >= 30 && ydist <= 68);
+      TextSetFont("Segoe UI Semibold", 7, FW_SEMIBOLD);
+      uint tw = 0, th = 0;
+      TextGetSize(lt[i], tw, th);
+      int lh = (int)th;
+      if(lh < 9) lh = 9;
+      // labels sit ABOVE their line with a clear gap (smaller 7pt text);
+      // fall back below only when the line is too close to the top edge.
+      int yGap = 5;
+      int ydist = ty0 - lh - yGap;
+      if(ydist < 6) ydist = ty0 + yGap;
+      bool show = ok && ydist > 4 && (ydist + lh) < (ch - 28);
       if(show)
       {
          for(int j = 0; j < placed; j++)
-            if(MathAbs(lastY[j] - ydist) < 12) { show = false; break; }
+            if(MathAbs(lastY[j] - ydist) < (lh + 3)) { show = false; break; }
       }
       if(show)
       {
-         TextSetFont("Segoe UI Semibold", 8, FW_SEMIBOLD);
-         uint tw = 0, th = 0;
-         TextGetSize(lt[i], tw, th);
          int xdist = 78 + (int)tw;
          FxEnsureLabel(ln, lt[i], lc[i], xdist, ydist);
+         // subtle chip behind the text masks any neighboring line so the
+         // label is never struck through when several levels are close
+         FxEnsureLabelBg(bn, cw - 80 - (int)tw, ydist - 2, (int)tw + 4, (int)th + 3, true);
          lastY[placed++] = ydist;
       }
       else
       {
          FxEnsureLabel(ln, "", lc[i], 80, -100);
+         FxEnsureLabelBg(bn, 0, 0, 1, 1, false);
       }
    }
    g_fxLvlUsed = nl;

@@ -1,8 +1,9 @@
 //+------------------------------------------------------------------+
-//| Dash.mqh — Quantum Neon dashboard v1.05                          |
+//| Dash.mqh — Quantum Neon dashboard                                |
 //| Modern flat/glass CCanvas HUD: crisp typography, AA rounded      |
-//| cards, gradient avatar ring, pill status, risk bars, equity      |
-//| sparkline, minimize/expand chip. Live & visual tester only;      |
+//| cards, gradient avatar ring, pill status, risk bars, tall        |
+//| smooth equity curve, total account P&L, win-rate/lots/free       |
+//| margin, minimize/expand chip. Live & visual tester only;         |
 //| repainted from OnTimer at ~1 Hz real time.                       |
 //+------------------------------------------------------------------+
 #ifndef QN_DASH_MQH
@@ -16,7 +17,11 @@
 #resource "assets\\qn_toggle_min.bmp"
 
 #define QN_VER "v1.13"
-#define QN_CURVE_MAX 64
+#define QN_CURVE_MAX 128
+
+// Shared HUD anchor (read by SignalFx to dock the signal strip beside the HUD)
+int g_qnHudRight = 8;
+int g_qnHudTop   = 12;
 
 struct QNDashState
 {
@@ -36,6 +41,10 @@ struct QNDashState
    // risk bars
    double   dailyLimit, overallLimit;
    double   worstDailyDD, maxPeakDD;
+   // account-wide extras
+   double   totalPnlUsd, totalPnlPct;
+   double   freeMargin, openLots;
+   int      winsToday, lossesToday;
 };
 
 class CQNDash
@@ -54,6 +63,7 @@ private:
    int       m_curveN;
 
    uint cBG, cBorder, cCard, cCardBd, cLine, cTrack, cCurveFill;
+   uint cPlot, cPlotGrid, cCurveTop;
    uint cText, cMuted, cFaint, cCyan, cSky, cViolet, cPink;
    uint cGreen, cRed, cAmber;
    uint cGreenBg, cGreenBd, cAmberBg, cAmberBd, cRedBg, cRedBd;
@@ -243,11 +253,14 @@ private:
       else if(s.statusKind == 2) { clr = cRed; bg = cRedBg; bd = cRedBd; }
    }
 
-   //--- equity sparkline -------------------------------------------
-   void DrawCurve(int x, int y, int w, int h)
+   //--- smooth equity curve card (monotone cubic + thin AA line) ---
+   void DrawCurveCard(int x, int y, int w, int h)
    {
-      HLine(x, x + w - 1, y + h - 1, cLine);
-      if(m_curveN < 2) return;
+      Card(x, y, w, h, 10, cPlot, cCardBd);
+      int px0 = x + 8, py0 = y + 8;
+      int pw = w - 16, ph = h - 16;
+      if(pw < 8 || ph < 8 || m_curveN < 1) return;
+
       double mn = m_curve[0], mx = mn;
       for(int i = 1; i < m_curveN; i++)
       {
@@ -255,35 +268,100 @@ private:
          if(m_curve[i] > mx) mx = m_curve[i];
       }
       double rng = mx - mn;
-      if(rng < 0.01) rng = 0.01;
-      int xs[], ys[];
-      ArrayResize(xs, w);
-      ArrayResize(ys, w);
-      int topPad = 3, botPad = 2;
-      int usable = (h - 1) - topPad - botPad;
-      if(usable < 2) usable = 2;
-      for(int i = 0; i < w; i++)
+      bool flat = (rng < 0.01);
+
+      double yn[];
+      ArrayResize(yn, m_curveN);
+      if(flat)
       {
-         double t = (double)i / (double)(w - 1) * (double)(m_curveN - 1);
-         int i0 = (int)MathFloor(t);
-         if(i0 > m_curveN - 1) i0 = m_curveN - 1;
-         int i1 = i0 + 1;
-         if(i1 > m_curveN - 1) i1 = m_curveN - 1;
-         double f = t - i0;
-         double v = m_curve[i0] + (m_curve[i1] - m_curve[i0]) * f;
-         double yn = (v - mn) / rng;
-         int py = y + h - 1 - botPad - (int)MathRound(yn * usable);
-         if(py < y + topPad) py = y + topPad;
-         if(py > y + h - 1 - botPad) py = y + h - 1 - botPad;
-         xs[i] = x + i + m_ox;
-         ys[i] = py + m_oy;
-         int col = x + i + m_ox;
-         for(int yy = py + 1; yy <= y + h - 2; yy++)
-            m_cv.PixelSet(col, yy + m_oy, K(cCurveFill));
+         for(int i = 0; i < m_curveN; i++) yn[i] = 0.5;
       }
-      m_cv.PolylineThick(xs, ys, K(cCyan), 3, STYLE_SOLID, LINE_END_ROUND);
-      Dot(xs[w - 1] - m_ox, ys[w - 1] - m_oy, 3, 0x0E3A4A);
-      Dot(xs[w - 1] - m_ox, ys[w - 1] - m_oy, 2, cCyan);
+      else
+      {
+         double pad = rng * 0.12;
+         double lo = mn - pad;
+         double span = (mx + pad) - lo;
+         if(span <= 0.0) span = 1.0;
+         for(int i = 0; i < m_curveN; i++) yn[i] = (m_curve[i] - lo) / span;
+      }
+
+      // monotone cubic tangents: smooth, no overshoot
+      double tan[];
+      ArrayResize(tan, m_curveN);
+      if(m_curveN == 1) tan[0] = 0.0;
+      else
+      {
+         double d[];
+         ArrayResize(d, m_curveN - 1);
+         for(int i = 0; i < m_curveN - 1; i++) d[i] = yn[i + 1] - yn[i];
+         tan[0] = d[0];
+         tan[m_curveN - 1] = d[m_curveN - 2];
+         for(int i = 1; i < m_curveN - 1; i++)
+            tan[i] = (d[i - 1] * d[i] <= 0.0) ? 0.0 : (2.0 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
+      }
+
+      int xs[], ys[];
+      ArrayResize(xs, pw);
+      ArrayResize(ys, pw);
+      int pyBot = py0 + ph - 1;
+      for(int i = 0; i < pw; i++)
+      {
+         double v = 0.5;
+         if(m_curveN > 1)
+         {
+            double t = (double)i / (double)(pw - 1) * (double)(m_curveN - 1);
+            int i0 = (int)MathFloor(t);
+            if(i0 >= m_curveN) i0 = m_curveN - 1;
+            int i1 = (i0 < m_curveN - 1) ? i0 + 1 : i0;
+            double f = t - (double)i0;
+            if(i0 == i1) v = yn[i0];
+            else
+            {
+               double f2 = f * f, f3 = f2 * f;
+               double h00 = 2.0 * f3 - 3.0 * f2 + 1.0;
+               double h10 = f3 - 2.0 * f2 + f;
+               double h01 = -2.0 * f3 + 3.0 * f2;
+               double h11 = f3 - f2;
+               v = h00 * yn[i0] + h10 * tan[i0] + h01 * yn[i1] + h11 * tan[i1];
+            }
+            if(v < 0.0) v = 0.0;
+            if(v > 1.0) v = 1.0;
+         }
+         int yy = pyBot - (int)MathRound(v * (double)(ph - 1));
+         if(yy < py0) yy = py0;
+         if(yy > pyBot) yy = pyBot;
+         xs[i] = px0 + i + m_ox;
+         ys[i] = yy + m_oy;
+      }
+
+      // soft vertical gradient under the curve
+      uint gradCol[];
+      ArrayResize(gradCol, ph);
+      for(int ry = 0; ry < ph; ry++)
+      {
+         double tt = (ph > 1) ? (double)ry / (double)(ph - 1) : 0.0;
+         gradCol[ry] = Mix(cCurveTop, cPlot, tt);
+      }
+      for(int i = 0; i < pw; i++)
+      {
+         int yTopLocal = ys[i] - m_oy;
+         for(int yy = yTopLocal + 1; yy <= pyBot; yy++)
+            if(yy >= py0) m_cv.PixelSet(xs[i], yy + m_oy, K(gradCol[yy - py0]));
+      }
+
+      // subtle horizontal guides above the fill
+      for(int g = 1; g <= 3; g++)
+      {
+         int gy = py0 + (int)MathRound((double)(ph - 1) * (double)g / 4.0);
+         m_cv.LineHorizontal(px0 + m_ox, px0 + pw - 1 + m_ox, gy + m_oy, K(cPlotGrid));
+      }
+
+      // thin anti-aliased curve + endpoint marker
+      if(pw >= 2) m_cv.PolylineWu(xs, ys, K(cCyan), STYLE_SOLID);
+      int lx = xs[pw - 1] - m_ox;
+      int ly = ys[pw - 1] - m_oy;
+      Dot(lx, ly, 4, Mix(cCyan, cPlot, 0.72));
+      Dot(lx, ly, 2, cCyan);
    }
 
 public:
@@ -292,7 +370,7 @@ public:
       m_enabled = false; m_created = false; m_avOk = false; m_avSmOk = false;
       m_tglReady = false; m_minimized = false;
       m_name = "QuantumNeonHUD"; m_btnName = "QuantumNeonHUD_btn";
-      m_wFull = 376; m_hFull = 286; m_wCompact = 344; m_hCompact = 48;
+      m_wFull = 376; m_hFull = 428; m_wCompact = 384; m_hCompact = 48;
       m_ox = 3; m_oy = 3;
       m_w = m_wFull + 2 * m_ox; m_h = m_hFull + 2 * m_oy;
       m_x = 13; m_y = 23;
@@ -304,6 +382,9 @@ public:
       cLine     = 0x1B2438;
       cTrack    = 0x1A2338;
       cCurveFill= 0x0E2231;
+      cPlot     = 0x0D1424;
+      cPlotGrid = 0x16223A;
+      cCurveTop = 0x103248;
       cText     = 0xF1F5F9;
       cMuted    = 0x97A5C0;
       cFaint    = 0x6F7D9A;
@@ -324,6 +405,16 @@ public:
       m_enabled = enabled; m_x = x; m_y = y; m_created = false;
       m_minimized = false; m_tglReady = false; m_curveN = 0;
       m_w = m_wFull + 2 * m_ox; m_h = m_hFull + 2 * m_oy;
+      if(m_enabled)
+      {
+         g_qnHudRight = m_x + m_ox + m_wFull;
+         g_qnHudTop   = m_y + m_oy;
+      }
+      else
+      {
+         g_qnHudRight = 8;
+         g_qnHudTop   = 12;
+      }
    }
 
    void PushEquity(double eq)
@@ -415,6 +506,11 @@ public:
       if(!AllowedNow()) return;
       int W = m_minimized ? m_wCompact : m_wFull;
       int H = m_minimized ? m_hCompact : m_hFull;
+      if(m_enabled)
+      {
+         g_qnHudRight = m_x + m_ox + W;
+         g_qnHudTop   = m_y + m_oy;
+      }
       bool fresh = false;
       if(!m_created || m_w != W + 2 * m_ox || m_h != H + 2 * m_oy)
       {
@@ -468,17 +564,24 @@ public:
       Txt(lx, 28, "  ·  " + _Symbol, cMuted, -56);
       lx += TxtW("  ·  " + _Symbol, -56);
 
-      // right block: equity + day %
+      // right block: equity + day / total P&L %
       int rx = W - 10 - 24 - 12;
       int avail = rx - lx - 8;
       if(avail < 40) avail = 40;
       string eqStr = WithCommas(DoubleToString(s.equity, 2));
       int eqSz = FitSize(eqStr, avail, -84, "Segoe UI", FW_SEMIBOLD);
       TxtR(rx, 12, eqStr, cText, eqSz, "Segoe UI", FW_SEMIBOLD);
-      string pctStr = StringFormat("%+.2f%%", s.dayPnlPct);
-      int pctSz = FitSize(pctStr, avail, -58, "Segoe UI", FW_SEMIBOLD);
-      uint pnlClr = (s.dayPnlPct >= 0) ? cGreen : cRed;
-      TxtR(rx, 27, pctStr, pnlClr, pctSz, "Segoe UI", FW_SEMIBOLD);
+
+      string dStr = StringFormat("DAY %+.2f%%", s.dayPnlPct);
+      string tStr = StringFormat("TOT %+.2f%%", s.totalPnlPct);
+      string both = dStr + "  " + tStr;
+      int pctSz = FitSize(both, avail, -58, "Segoe UI", FW_SEMIBOLD);
+      int wT = TxtW(tStr, pctSz, "Segoe UI", FW_SEMIBOLD);
+      int wGap = TxtW("  ", pctSz, "Segoe UI", FW_SEMIBOLD);
+      uint dayClr = (s.dayPnlPct >= 0) ? cGreen : cRed;
+      uint totClr = (s.totalPnlPct >= 0) ? cGreen : cRed;
+      TxtR(rx, 27, tStr, totClr, pctSz, "Segoe UI", FW_SEMIBOLD);
+      TxtR(rx - wT - wGap, 27, dStr, dayClr, pctSz, "Segoe UI", FW_SEMIBOLD);
    }
 
    //--- full layout --------------------------------------------------
@@ -534,43 +637,62 @@ public:
 
       HLine(16, W - 16, 60, cLine);
 
-      //===== metric tiles ===========================================
-      int ty = 70, th = 58, gap = 8;
-      int tw[3] = {109, 109, 110};
-      int tx0[3] = {16, 133, 250};
+      //===== metric tiles (2 x 2) ===================================
+      int tw = 168, thT = 58, tx0 = 16, tx1 = 192, ty1 = 70, ty2 = 136;
 
-      // tile 1: equity
-      Card(tx0[0], ty, tw[0], th, 10, cCard, cCardBd);
-      Dot(tx0[0] + 14, ty + 12, 2, cCyan);
-      Txt(tx0[0] + 20, ty + 8, "EQUITY", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
+      // EQUITY
+      Card(tx0, ty1, tw, thT, 10, cCard, cCardBd);
+      Dot(tx0 + 14, ty1 + 12, 2, cCyan);
+      Txt(tx0 + 20, ty1 + 8, "EQUITY", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
       string eqTxt = WithCommas(DoubleToString(s.equity, 2));
-      Txt(tx0[0] + 11, ty + 22, eqTxt, cText, FitSize(eqTxt, tw[0] - 22, -112, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
-      Txt(tx0[0] + 11, ty + 42, "BAL " + WithCommas(DoubleToString(s.balance, 2)), cFaint, -60);
+      Txt(tx0 + 11, ty1 + 22, eqTxt, cText, FitSize(eqTxt, tw - 22, -112, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
+      string balTxt = "BAL " + WithCommas(DoubleToString(s.balance, 2));
+      Txt(tx0 + 11, ty1 + 42, balTxt, cFaint, FitSize(balTxt, tw - 22, -60));
 
-      // tile 2: day p&l
-      Card(tx0[1], ty, tw[1], th, 10, cCard, cCardBd);
-      Dot(tx0[1] + 14, ty + 12, 2, cViolet);
-      Txt(tx0[1] + 20, ty + 8, "DAY P&L", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
-      uint pnlClr = (s.dayPnlPct >= 0) ? cGreen : cRed;
+      // TOTAL P&L (whole account, all trades)
+      Card(tx1, ty1, tw, thT, 10, cCard, cCardBd);
+      Dot(tx1 + 14, ty1 + 12, 2, cGreen);
+      Txt(tx1 + 20, ty1 + 8, "TOTAL P&L", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
+      uint tClr = (s.totalPnlUsd >= 0.0) ? cGreen : cRed;
+      string totTxt = Money(s.totalPnlUsd, true);
+      Txt(tx1 + 11, ty1 + 22, totTxt, tClr, FitSize(totTxt, tw - 22, -112, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
+      string retTxt = StringFormat("RETURN %+.2f%%", s.totalPnlPct);
+      Txt(tx1 + 11, ty1 + 42, retTxt, cFaint, FitSize(retTxt, tw - 22, -60));
+
+      // DAY P&L
+      Card(tx0, ty2, tw, thT, 10, cCard, cCardBd);
+      Dot(tx0 + 14, ty2 + 12, 2, cViolet);
+      Txt(tx0 + 20, ty2 + 8, "DAY P&L", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
+      uint pnlClr = (s.dayPnlPct >= 0.0) ? cGreen : cRed;
       string pnlTxt = StringFormat("%+.2f%%", s.dayPnlPct);
-      Txt(tx0[1] + 11, ty + 22, pnlTxt, pnlClr, FitSize(pnlTxt, tw[1] - 22, -112, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
-      Txt(tx0[1] + 11, ty + 42, Money(s.dayPnlUsd, true), cFaint, -60);
+      Txt(tx0 + 11, ty2 + 22, pnlTxt, pnlClr, FitSize(pnlTxt, tw - 22, -112, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
+      string dayUsd = Money(s.dayPnlUsd, true);
+      Txt(tx0 + 11, ty2 + 42, dayUsd, cFaint, FitSize(dayUsd, tw - 22, -60));
 
-      // tile 3: dd today
-      Card(tx0[2], ty, tw[2], th, 10, cCard, cCardBd);
-      Dot(tx0[2] + 14, ty + 12, 2, cPink);
-      Txt(tx0[2] + 20, ty + 8, "DD TODAY", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
+      // DD TODAY
+      Card(tx1, ty2, tw, thT, 10, cCard, cCardBd);
+      Dot(tx1 + 14, ty2 + 12, 2, cPink);
+      Txt(tx1 + 20, ty2 + 8, "DD TODAY", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
       uint ddClr = (s.ddTodayPct > 2.0) ? cRed : (s.ddTodayPct > 1.0 ? cAmber : cGreen);
       string ddTxt = StringFormat("%.2f%%", s.ddTodayPct);
-      Txt(tx0[2] + 11, ty + 22, ddTxt, ddClr, FitSize(ddTxt, tw[2] - 22, -112, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
-      Txt(tx0[2] + 11, ty + 42, "SPREAD " + IntegerToString((int)MathRound(s.spreadPts)) + " pts", cFaint, -60);
+      Txt(tx1 + 11, ty2 + 22, ddTxt, ddClr, FitSize(ddTxt, tw - 22, -112, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
+      string spreadTxt = "SPREAD " + IntegerToString((int)MathRound(s.spreadPts)) + " pts";
+      Txt(tx1 + 11, ty2 + 42, spreadTxt, cFaint, FitSize(spreadTxt, tw - 22, -60));
 
       //===== positions card =========================================
-      int cy = 136, chh = 64;
+      int cy = 202, chh = 76;
       Card(16, cy, W - 32, chh, 10, cCard, cCardBd);
       Dot(29, cy + 13, 2, cViolet);
       Txt(35, cy + 8, "POSITIONS", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
-      TxtR(W - 27, cy + 7, TimeToString(s.serverTime, TIME_DATE | TIME_MINUTES | TIME_SECONDS), 0x93C5FD, -60, "Consolas", FW_BOLD);
+      int posW = TxtW("POSITIONS", -56, "Segoe UI Semibold", FW_SEMIBOLD);
+      string clockTxt = TimeToString(s.serverTime, TIME_DATE | TIME_MINUTES | TIME_SECONDS);
+      int clkW = TxtW(clockTxt, -60, "Consolas", FW_BOLD);
+      string tradeWord = (s.tradesToday == 1) ? "trade" : "trades";
+      string metaHdr = StringFormat("  ·  %d %s today  ·  %s", s.tradesToday, tradeWord, s.lotInfo);
+      int mAvail = (W - 27 - clkW - 8) - (35 + posW);
+      if(mAvail > 24)
+         Txt(35 + posW, cy + 8, metaHdr, cFaint, FitSize(metaHdr, mAvail, -52, "Segoe UI", FW_SEMIBOLD));
+      TxtR(W - 27, cy + 7, clockTxt, 0x93C5FD, -60, "Consolas", FW_BOLD);
 
       // counts row
       int rowTop = cy + 25;
@@ -595,13 +717,27 @@ public:
       uint fClr = (s.floatPnl >= 0) ? cGreen : cRed;
       string fTxt = Money(s.floatPnl, true);
       TxtR(W - 27, rowTop, fTxt, fClr, FitSize(fTxt, (W - 27) - x - 12, -100, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
-      TxtR(W - 27, cy + 46, "FLOATING P&L", cFaint, -50, "Segoe UI Semibold", FW_SEMIBOLD);
+      TxtR(W - 27, cy + 45, "FLOATING P&L", cFaint, -50, "Segoe UI Semibold", FW_SEMIBOLD);
 
-      // bottom meta (left)
-      Txt(27, cy + 46, "Trades today " + IntegerToString(s.tradesToday) + "  ·  " + s.lotInfo, cMuted, -60);
+      // bottom row: today's win rate + exposure / free margin
+      int closedToday = s.winsToday + s.lossesToday;
+      string leftStr = "Trades " + IntegerToString(s.tradesToday);
+      if(closedToday > 0)
+      {
+         double wrPct = 100.0 * (double)s.winsToday / (double)closedToday;
+         leftStr += StringFormat("  ·  Win %.0f%% (%dW/%dL)", wrPct, s.winsToday, s.lossesToday);
+      }
+      else leftStr += "  ·  no closed trades yet";
+      string rightStr = StringFormat("%.2f lots  ·  free %s", s.openLots, Money(s.freeMargin));
+      int fsz = -56;
+      int maxBW = (W - 27) - 27 - 10;
+      while(fsz > -42 && TxtW(leftStr, fsz, "Segoe UI", FW_SEMIBOLD) + TxtW(rightStr, fsz, "Segoe UI", FW_SEMIBOLD) > maxBW)
+         fsz -= 2;
+      Txt(27, cy + 58, leftStr, cMuted, fsz, "Segoe UI", FW_SEMIBOLD);
+      TxtR(W - 27, cy + 58, rightStr, cFaint, fsz, "Segoe UI", FW_SEMIBOLD);
 
       //===== risk bars ==============================================
-      int ry = 210;
+      int ry = 286;
       int bw = 164;
       int bx1 = 16, bx2 = 196;
 
@@ -625,19 +761,24 @@ public:
       RRect(bx2, ry + 15, bw, 5, 2, cTrack);
       if(oOn && rO > 0.005) RRect(bx2, ry + 15, (int)MathMax(5.0, bw * MathMin(rO, 1.0)), 5, 2, fillO);
 
-      //===== equity sparkline =======================================
-      Txt(16, 241, "EQUITY CURVE", cFaint, -50, "Segoe UI Semibold", FW_SEMIBOLD);
+      //===== tall smooth equity curve ================================
+      int qy = 316;
+      Txt(16, qy, "EQUITY CURVE", cMuted, -54, "Segoe UI Semibold", FW_SEMIBOLD);
       if(m_curveN >= 2)
       {
          double d = m_curve[m_curveN - 1] - m_curve[0];
+         double dp = (m_curve[0] != 0.0) ? 100.0 * d / MathAbs(m_curve[0]) : 0.0;
+         string chg = Money(d, true) + StringFormat("  (%+.2f%%)", dp);
          uint dClr = (d >= 0.0) ? cGreen : cRed;
-         TxtR(W - 16, 241, Money(d, true), dClr, -56, "Segoe UI", FW_SEMIBOLD);
+         TxtR(W - 16, qy, chg, dClr, FitSize(chg, W - 32 - 100, -56, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
       }
-      DrawCurve(16, 254, W - 32, 22);
+      DrawCurveCard(16, 332, W - 32, 84);
    }
 
    void Clear()
    {
+      g_qnHudRight = 8;
+      g_qnHudTop   = 12;
       if(ObjectFind(0, m_btnName) >= 0) ObjectDelete(0, m_btnName);
       m_tglReady = false;
       if(!m_created) return;

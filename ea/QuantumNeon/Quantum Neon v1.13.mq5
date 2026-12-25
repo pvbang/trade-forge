@@ -21,21 +21,21 @@
 
 enum ENUM_QN_STRATEGY
 {
-   QN_STRAT_H1_PIVOT_SCALPER = 0, // H1 Pivot Scalper - 10 H1-pivot slots (DEFAULT, best on real ticks)
-   QN_STRAT_TRIPLE_PIVOT     = 1, // Triple Pivot Scalper - 3 pivot-breakout groups H1/H1/M30
-   QN_STRAT_BREAKOUT_MATRIX  = 2, // Breakout Matrix - 6 breakout channels + F90 (high frequency)
-   QN_STRAT_BREAKOUT_DUO     = 3, // Breakout Duo - 2 breakout + 2 F90 (low DD, ~1 trade/day)
-   QN_STRAT_TREND_PULLBACK   = 4, // Trend Pullback ATR - H1 trend + M15 pullback + ATR trail
-   QN_STRAT_PIVOT_SWING      = 5, // H1 Pivot Swing - filtered H1 pivot breakouts, wide ATR SL/TP
-   QN_STRAT_TREND_DCA        = 6, // Trend DCA - trend pullback entries + bounded basket DCA
-   QN_STRAT_UTBOT_DCA        = 7, // UT Bot DCA - per-bar UT Bot entries on current chart TF, auto higher-TF bias
-   QN_STRAT_IRON_STOPS       = 8, // Iron Stops - daily schedule M30, SL 1.5span / TP 4R + BE 2R + late trail, H4 trend
-   QN_STRAT_DEMARK_TD        = 9, // DeMark TD Continuation - M30+H1 TD13/9P vs H4 trend, SL 2ATR, ratchet trail
-   QN_STRAT_MM_SWEEP         = 10, // Market Maker Sweep - 3-pool sweeps, ratchet trail with profit floor, 3 pos
-   QN_STRAT_PIVOT_LEVELS     = 11, // Pivot & Key Levels - H1 all-level signals + ratchet trail, 3 pos
-   QN_STRAT_MR_PULLBACK      = 12, // Pullback Mean-Reversion - H4 trend + M15 RSI dip/rally, 3R TP, prob sizing, max 6 pos
-   QN_STRAT_COMBO            = 13, // Combo (DeMark + MM + Pivot + Iron + MR Pullback) in one instance
-   QN_STRAT_ORB              = 14  // Opening Range Breakout (NY 13:00 UTC H1 range, H4 trend, 3R TP)
+   QN_STRAT_H1_PIVOT_SCALPER = 0, // H1 Pivot Scalper (default)
+   QN_STRAT_TRIPLE_PIVOT     = 1, // Triple Pivot Scalper (H1/M30)
+   QN_STRAT_BREAKOUT_MATRIX  = 2, // Breakout Matrix (6 ch + F90)
+   QN_STRAT_BREAKOUT_DUO     = 3, // Breakout Duo (2 + 2 F90)
+   QN_STRAT_TREND_PULLBACK   = 4, // Trend Pullback ATR (H1/M15)
+   QN_STRAT_PIVOT_SWING      = 5, // H1 Pivot Swing (filtered)
+   QN_STRAT_TREND_DCA        = 6, // Trend DCA (M15 basket)
+   QN_STRAT_UTBOT_DCA        = 7, // UT Bot DCA (chart TF)
+   QN_STRAT_IRON_STOPS       = 8, // Iron Stops (M30 schedule)
+   QN_STRAT_DEMARK_TD        = 9, // DeMark TD Continuation
+   QN_STRAT_MM_SWEEP         = 10, // Market Maker Sweep (3 pools)
+   QN_STRAT_PIVOT_LEVELS     = 11, // Pivot & Key Levels (H1)
+   QN_STRAT_MR_PULLBACK      = 12, // Pullback Mean-Reversion
+   QN_STRAT_COMBO            = 13, // Combo (DeMark+MM+PV+Iron+MR)
+   QN_STRAT_ORB              = 14  // Opening Range Breakout
 };
 
 enum ENUM_QN_LOT_MODE
@@ -54,7 +54,7 @@ input group "=== PROP FIRM GUARD ==="
 input double InpDailyLossPct = 0.0; // Daily loss % (0 = off) - close all & lock until next day
 input double InpMaxDrawdownPct = 0.0; // Max loss % from peak equity (0 = off) - close all & stop
 input group "=== POSITION LIMIT ==="
-input int InpMaxTotalPos = 0; // Max total open positions of whole EA at once (0 = off / unlimited)
+input int InpMaxTotalPos = 0; // Max total open positions of whole EA at once (0 = unlimited)
 input group "=== EXECUTION ==="
 input int InpMaxSpreadPoints = 300; // Max spread (points)
 input int InpSlippagePoints = 50; // Max slippage (points)
@@ -97,6 +97,9 @@ double   g_peakEq = 0.0;
 bool     g_lockedDay = false;
 bool     g_stopped = false;
 int      g_tradesToday = 0;
+int      g_winsToday = 0, g_lossesToday = 0;
+double   g_acctClosedPnl = 0.0;   // account-wide closed trade P&L (all symbols/EAs)
+double   g_acctNetFunding = 0.0;  // deposits/withdrawals/credit for return % base
 double   g_dayMinEq = 0.0;
 double   g_worstDailyDdPct = 0.0;
 double   g_maxPeakDdPct = 0.0;
@@ -115,9 +118,6 @@ long  g_origLine = 0, g_origBull = 0, g_origBear = 0, g_origAsk = 0, g_origBid =
 long  g_origLast = 0, g_origStop = 0, g_origVol = 0;
 long  g_origShowAsk = 1, g_origShowBid = 1, g_origShowOhlc = 1, g_origShowPsep = 1;
 long  g_origShowHist = 1, g_origShowLevels = 1, g_origShowGrid = 1, g_origShowDescr = 0;
-
-#define QN_WM_MAIN "QN_WM_MAIN"
-#define QN_WM_SUB  "QN_WM_SUB"
 
 // RGB (0xRRGGBB) -> MQL5 color (0x00BBGGRR)
 color QN_Rgb(uint rgb)
@@ -150,15 +150,15 @@ void QN_ApplyChartTheme()
    g_origShowGrid  = ChartGetInteger(0, CHART_SHOW_GRID);
    g_origShowDescr = ChartGetInteger(0, CHART_SHOW_OBJECT_DESCR);
 
-   // Deep slate canvas, soft grid, refined teal/rose candles, cyan/pink quotes
+   // Deep slate canvas, soft grid, classic green/red candles (border = body), cyan/pink quotes
    ChartSetInteger(0, CHART_COLOR_BACKGROUND,    QN_Rgb(0x0A0E18));
    ChartSetInteger(0, CHART_COLOR_FOREGROUND,    QN_Rgb(0x8794AE));
    ChartSetInteger(0, CHART_COLOR_GRID,          QN_Rgb(0x131A2A));
-   ChartSetInteger(0, CHART_COLOR_CHART_UP,      QN_Rgb(0x2DD4A8));
-   ChartSetInteger(0, CHART_COLOR_CHART_DOWN,    QN_Rgb(0xFB7185));
+   ChartSetInteger(0, CHART_COLOR_CHART_UP,      QN_Rgb(0x22C55E));
+   ChartSetInteger(0, CHART_COLOR_CHART_DOWN,    QN_Rgb(0xEF4444));
    ChartSetInteger(0, CHART_COLOR_CHART_LINE,    QN_Rgb(0x22D3EE));
-   ChartSetInteger(0, CHART_COLOR_CANDLE_BULL,   QN_Rgb(0x0E9C7F));
-   ChartSetInteger(0, CHART_COLOR_CANDLE_BEAR,   QN_Rgb(0xC8475F));
+   ChartSetInteger(0, CHART_COLOR_CANDLE_BULL,   QN_Rgb(0x22C55E));
+   ChartSetInteger(0, CHART_COLOR_CANDLE_BEAR,   QN_Rgb(0xEF4444));
    ChartSetInteger(0, CHART_COLOR_ASK,           QN_Rgb(0xF472B6));
    ChartSetInteger(0, CHART_COLOR_BID,           QN_Rgb(0x22D3EE));
    ChartSetInteger(0, CHART_COLOR_LAST,          QN_Rgb(0xE2E8F0));
@@ -205,65 +205,6 @@ void QN_RestoreChartTheme()
    g_themeApplied = false;
 }
 
-//--- faint watermark behind candles (symbol + timeframe + wordmark)
-string QN_TfShort()
-{
-   string p = EnumToString(Period());
-   StringReplace(p, "PERIOD_", "");
-   return p;
-}
-
-void QN_WatermarkCreate()
-{
-   string mainTxt = _Symbol + "  " + QN_TfShort();
-   if(ObjectFind(0, QN_WM_MAIN) < 0)
-   {
-      ObjectCreate(0, QN_WM_MAIN, OBJ_LABEL, 0, 0, 0);
-      ObjectSetInteger(0, QN_WM_MAIN, OBJPROP_CORNER, CORNER_RIGHT_LOWER);
-      ObjectSetInteger(0, QN_WM_MAIN, OBJPROP_XDISTANCE, 380);
-      ObjectSetInteger(0, QN_WM_MAIN, OBJPROP_YDISTANCE, 220);
-      ObjectSetString(0, QN_WM_MAIN, OBJPROP_FONT, "Segoe UI Light");
-      ObjectSetInteger(0, QN_WM_MAIN, OBJPROP_FONTSIZE, 26);
-      ObjectSetInteger(0, QN_WM_MAIN, OBJPROP_COLOR, QN_Rgb(0x1A243B));
-      ObjectSetString(0, QN_WM_MAIN, OBJPROP_TEXT, mainTxt);
-      ObjectSetInteger(0, QN_WM_MAIN, OBJPROP_BACK, true);
-      ObjectSetInteger(0, QN_WM_MAIN, OBJPROP_SELECTABLE, false);
-      ObjectSetInteger(0, QN_WM_MAIN, OBJPROP_HIDDEN, true);
-      ObjectSetString(0, QN_WM_MAIN, OBJPROP_TOOLTIP, "\n");
-   }
-   else ObjectSetString(0, QN_WM_MAIN, OBJPROP_TEXT, mainTxt);
-
-   if(ObjectFind(0, QN_WM_SUB) < 0)
-   {
-      ObjectCreate(0, QN_WM_SUB, OBJ_LABEL, 0, 0, 0);
-      ObjectSetInteger(0, QN_WM_SUB, OBJPROP_CORNER, CORNER_RIGHT_LOWER);
-      ObjectSetInteger(0, QN_WM_SUB, OBJPROP_XDISTANCE, 380);
-      ObjectSetInteger(0, QN_WM_SUB, OBJPROP_YDISTANCE, 195);
-      ObjectSetString(0, QN_WM_SUB, OBJPROP_FONT, "Segoe UI Semibold");
-      ObjectSetInteger(0, QN_WM_SUB, OBJPROP_FONTSIZE, 9);
-      ObjectSetInteger(0, QN_WM_SUB, OBJPROP_COLOR, QN_Rgb(0x172036));
-      ObjectSetString(0, QN_WM_SUB, OBJPROP_TEXT, "Q U A N T U M   N E O N");
-      ObjectSetInteger(0, QN_WM_SUB, OBJPROP_BACK, true);
-      ObjectSetInteger(0, QN_WM_SUB, OBJPROP_SELECTABLE, false);
-      ObjectSetInteger(0, QN_WM_SUB, OBJPROP_HIDDEN, true);
-      ObjectSetString(0, QN_WM_SUB, OBJPROP_TOOLTIP, "\n");
-   }
-}
-
-void QN_WatermarkPosition()
-{
-   if(ObjectFind(0, QN_WM_MAIN) < 0) return;
-   int cw = (int)ChartGetInteger(0, CHART_WIDTH_IN_PIXELS);
-   int ch = (int)ChartGetInteger(0, CHART_HEIGHT_IN_PIXELS);
-   if(cw < 300 || ch < 200) return;
-   int xd = (int)(cw * 0.27);
-   int yd = (int)(ch * 0.30);
-   ObjectSetInteger(0, QN_WM_MAIN, OBJPROP_XDISTANCE, xd);
-   ObjectSetInteger(0, QN_WM_MAIN, OBJPROP_YDISTANCE, yd);
-   ObjectSetInteger(0, QN_WM_SUB, OBJPROP_XDISTANCE, xd);
-   ObjectSetInteger(0, QN_WM_SUB, OBJPROP_YDISTANCE, yd - 24);
-}
-
 void QN_EnforceChartLook()
 {
    if(!g_themeApplied) return;
@@ -275,12 +216,6 @@ void QN_EnforceChartLook()
    {
       ChartSetInteger(0, CHART_SHOW_TRADE_LEVELS, false);
    }
-}
-
-void QN_WatermarkRemove()
-{
-   if(ObjectFind(0, QN_WM_MAIN) >= 0) ObjectDelete(0, QN_WM_MAIN);
-   if(ObjectFind(0, QN_WM_SUB) >= 0) ObjectDelete(0, QN_WM_SUB);
 }
 
 string QN_StrategyName()
@@ -352,6 +287,43 @@ void QN_FlattenAll(string reason)
    }
 }
 
+double QN_DealNet(const ulong deal)
+{
+   return HistoryDealGetDouble(deal, DEAL_PROFIT) + HistoryDealGetDouble(deal, DEAL_SWAP)
+        + HistoryDealGetDouble(deal, DEAL_COMMISSION) + HistoryDealGetDouble(deal, DEAL_FEE);
+}
+
+// Initial scan of account history so TOTAL P&L covers every trade on the account
+// (not just the current session/EA). Runs once at init only when the HUD is live.
+void QN_AccountPnlInit()
+{
+   g_acctClosedPnl = 0.0;
+   g_acctNetFunding = 0.0;
+   if(!HistorySelect(0, TimeCurrent())) return;
+   int total = HistoryDealsTotal();
+   for(int i = 0; i < total; i++)
+   {
+      ulong d = HistoryDealGetTicket(i);
+      if(d == 0) continue;
+      if(!HistoryDealSelect(d)) continue;
+      ENUM_DEAL_TYPE dt = (ENUM_DEAL_TYPE)HistoryDealGetInteger(d, DEAL_TYPE);
+      if(dt == DEAL_TYPE_BUY || dt == DEAL_TYPE_SELL)
+         g_acctClosedPnl += QN_DealNet(d);
+      else if(dt == DEAL_TYPE_BALANCE || dt == DEAL_TYPE_CREDIT || dt == DEAL_TYPE_BONUS)
+         g_acctNetFunding += HistoryDealGetDouble(d, DEAL_PROFIT);
+   }
+}
+
+void QN_AccountPnlOnDeal(const ulong deal)
+{
+   if(!HistoryDealSelect(deal)) return;
+   ENUM_DEAL_TYPE dt = (ENUM_DEAL_TYPE)HistoryDealGetInteger(deal, DEAL_TYPE);
+   if(dt == DEAL_TYPE_BUY || dt == DEAL_TYPE_SELL)
+      g_acctClosedPnl += QN_DealNet(deal);
+   else if(dt == DEAL_TYPE_BALANCE || dt == DEAL_TYPE_CREDIT || dt == DEAL_TYPE_BONUS)
+      g_acctNetFunding += HistoryDealGetDouble(deal, DEAL_PROFIT);
+}
+
 void QN_GuardUpdate(datetime now, double equity)
 {
    datetime dk = (datetime)((long)now / 86400 * 86400);
@@ -362,6 +334,8 @@ void QN_GuardUpdate(datetime now, double equity)
       g_dayMinEq = equity;
       g_lockedDay = false;
       g_tradesToday = 0;
+      g_winsToday = 0;
+      g_lossesToday = 0;
    }
    if(equity > g_peakEq) g_peakEq = equity;
    if(equity < g_dayMinEq || g_dayMinEq <= 0.0) g_dayMinEq = equity;
@@ -397,8 +371,16 @@ void QN_UpdateDash(datetime now, double equity)
    st.dayPnlPct = (g_dayStartEq > 0.0) ? 100.0 * st.dayPnlUsd / g_dayStartEq : 0.0;
    st.ddTodayPct = (g_dayStartEq > 0.0) ? 100.0 * (g_dayStartEq - equity) / g_dayStartEq : 0.0;
    if(st.ddTodayPct < 0.0) st.ddTodayPct = 0.0;
+   // Account-wide total P&L: all closed trades (any symbol/EA) + current floating P&L
+   st.totalPnlUsd = g_acctClosedPnl + (equity - st.balance);
+   double refCap = g_acctNetFunding;
+   if(refCap <= 0.0) refCap = equity - st.totalPnlUsd;
+   st.totalPnlPct = (refCap > 0.0) ? 100.0 * st.totalPnlUsd / refCap : 0.0;
+   st.freeMargin = AccountInfoDouble(ACCOUNT_MARGIN_FREE);
+   st.winsToday = g_winsToday;
+   st.lossesToday = g_lossesToday;
    int posCnt = 0, pendCnt = 0;
-   double floatPnl = 0.0;
+   double floatPnl = 0.0, openLots = 0.0;
    for(int i = PositionsTotal() - 1; i >= 0; i--)
    {
       ulong tk = PositionGetTicket(i);
@@ -408,6 +390,7 @@ void QN_UpdateDash(datetime now, double equity)
       if(m < InpMagic || m > InpMagic + 80) continue;
       posCnt++;
       floatPnl += PositionGetDouble(POSITION_PROFIT) + PositionGetDouble(POSITION_SWAP);
+      openLots += PositionGetDouble(POSITION_VOLUME);
    }
    for(int i = OrdersTotal() - 1; i >= 0; i--)
    {
@@ -421,6 +404,7 @@ void QN_UpdateDash(datetime now, double equity)
    st.posCount = posCnt;
    st.pendCount = pendCnt;
    st.floatPnl = floatPnl;
+   st.openLots = openLots;
    st.tradesToday = g_tradesToday;
    st.spreadPts = (double)SymbolInfoInteger(_Symbol, SYMBOL_SPREAD);
    st.lotInfo = (InpLotMode == QN_LOT_FIXED) ? StringFormat("fixed %.2f lot", InpFixedLot)
@@ -493,22 +477,17 @@ int OnInit()
    g_lockedDay = false;
    g_stopped = false;
    g_tradesToday = 0;
+   g_winsToday = 0;
+   g_lossesToday = 0;
    g_dayMinEq = 0.0;
    g_worstDailyDdPct = 0.0;
    g_maxPeakDdPct = 0.0;
    g_last15Bucket = -1;
    g_dash.Init(InpShowDashboard);
    g_dashAllowed = InpShowDashboard && CQNDash::AllowedNow();
+   if(g_dashAllowed) QN_AccountPnlInit();
    g_lastDashUs = 0;
-   if(InpShowDashboard || InpShowSignals)
-   {
-      QN_ApplyChartTheme();
-      if(g_themeApplied)
-      {
-         QN_WatermarkCreate();
-         QN_WatermarkPosition();
-      }
-   }
+   if(InpShowDashboard || InpShowSignals) QN_ApplyChartTheme();
    QN_FxInit(InpShowSignals);
    g_coreHbNext = TimeCurrent() + QN_CORE_HB_SEC;
    // Live / visual tester: 1 s timer drives the HUD (repaint gated to ~1 Hz real time
@@ -536,7 +515,6 @@ void OnDeinit(const int reason)
    if(g_isOrb) QN_OrbDeinit();
    g_dash.Clear();
    QN_FxDeinit();
-   QN_WatermarkRemove();
    QN_RestoreChartTheme();
    ChartRedraw(0);
 }
@@ -551,7 +529,7 @@ void OnDeinit(const int reason)
 void OnTimer()
 {
    datetime now = TimeCurrent();
-   if(g_themeApplied) { QN_WatermarkPosition(); QN_EnforceChartLook(); }
+   if(g_themeApplied) QN_EnforceChartLook();
    if(!g_dashAllowed) QN_FxRefresh();
    if(g_isCore)
    {
@@ -586,8 +564,9 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
 {
    if(id == CHARTEVENT_CHART_CHANGE)
    {
-      if(g_themeApplied) { QN_WatermarkPosition(); QN_EnforceChartLook(); ChartRedraw(0); }
+      if(g_themeApplied) QN_EnforceChartLook();
       QN_FxRefresh();
+      ChartRedraw(0);
       return;
    }
    if(id != CHARTEVENT_OBJECT_CLICK) return;
@@ -597,6 +576,7 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
       QN_UpdateDash(TimeCurrent(), AccountInfoDouble(ACCOUNT_EQUITY));
       g_dash.Render();
       g_lastDashUs = GetMicrosecondCount();
+      if(InpShowSignals) { g_fxLastUs = 0; QN_FxRefresh(); }
    }
 }
 
@@ -667,11 +647,19 @@ void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest 
 {
    if(trans.type != TRADE_TRANSACTION_DEAL_ADD) return;
    if(!HistoryDealSelect(trans.deal)) return;
+   if(g_dashAllowed) QN_AccountPnlOnDeal(trans.deal);
    long magic = HistoryDealGetInteger(trans.deal, DEAL_MAGIC);
    if(magic < InpMagic || magic > InpMagic + 80) return;
    long entry = HistoryDealGetInteger(trans.deal, DEAL_ENTRY);
    if(entry == DEAL_ENTRY_OUT || entry == DEAL_ENTRY_OUT_BY || entry == DEAL_ENTRY_INOUT)
+   {
       g_tradesToday++;
+      if(g_dashAllowed)
+      {
+         double netPnl = QN_DealNet(trans.deal);
+         if(netPnl >= 0.0) g_winsToday++; else g_lossesToday++;
+      }
+   }
    else if(entry == DEAL_ENTRY_IN)
       QN_FxOnDeal(trans.deal);
 }
