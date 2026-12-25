@@ -15,7 +15,7 @@
 #resource "assets\\qn_toggle_open.bmp"
 #resource "assets\\qn_toggle_min.bmp"
 
-#define QN_VER "v1.11"
+#define QN_VER "v1.13"
 #define QN_CURVE_MAX 64
 
 struct QNDashState

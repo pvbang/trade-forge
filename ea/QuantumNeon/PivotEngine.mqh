@@ -45,6 +45,7 @@
 #define PV_LEVELS           17
 
 int      hPvAtr = INVALID_HANDLE;
+int      hPvAtrM30 = INVALID_HANDLE;
 int      hPvRsi = INVALID_HANDLE;
 int      hPvEma20D1 = INVALID_HANDLE;
 int      hPvEma50D1 = INVALID_HANDLE;
@@ -53,6 +54,7 @@ int      hPvEma200H4 = INVALID_HANDLE;
 int      hPvEma50H1 = INVALID_HANDLE;
 int      hPvEma200H1 = INVALID_HANDLE;
 datetime g_pvLastH1 = 0;
+datetime g_pvLastM30 = 0;
 datetime g_pvSigBar = 0;
 int      g_pvSigDir = 0;
 double   g_pvSigSl = 0.0, g_pvSigTp = 0.0;
@@ -66,7 +68,7 @@ double   g_pvPdh = 0.0, g_pvPdl = 0.0, g_pvPdc = 0.0, g_pvPwh = 0.0, g_pvPwl = 0
 
 void QN_PivotReset()
 {
-   g_pvLastH1 = 0;
+   g_pvLastH1 = 0; g_pvLastM30 = 0;
    g_pvSigBar = 0; g_pvSigDir = 0; g_pvSigSl = 0.0; g_pvSigTp = 0.0;
    g_pvEvalSide = 0; g_pvTrend = 0; g_pvEvalName = ""; g_pvLevel = 0.0; g_pvReady = false;
    g_pvP = 0.0; g_pvS1 = 0.0; g_pvR1 = 0.0;
@@ -78,6 +80,7 @@ bool QN_PivotInit()
    QN_PivotReset();
    QN_SuTrailReset();
    hPvAtr = iATR(_Symbol, PERIOD_H1, PV_ATR_PERIOD);
+   hPvAtrM30 = iATR(_Symbol, PERIOD_M30, PV_ATR_PERIOD);
    hPvRsi = iRSI(_Symbol, PERIOD_H1, 14, PRICE_CLOSE);
    hPvEma20D1 = iMA(_Symbol, PERIOD_D1, 20, 0, MODE_EMA, PRICE_CLOSE);
    hPvEma50D1 = iMA(_Symbol, PERIOD_D1, 50, 0, MODE_EMA, PRICE_CLOSE);
@@ -85,7 +88,7 @@ bool QN_PivotInit()
    hPvEma200H4 = iMA(_Symbol, PERIOD_H4, 200, 0, MODE_EMA, PRICE_CLOSE);
    hPvEma50H1 = iMA(_Symbol, PERIOD_H1, 50, 0, MODE_EMA, PRICE_CLOSE);
    hPvEma200H1 = iMA(_Symbol, PERIOD_H1, 200, 0, MODE_EMA, PRICE_CLOSE);
-   return (hPvAtr != INVALID_HANDLE && hPvRsi != INVALID_HANDLE && hPvEma20D1 != INVALID_HANDLE && hPvEma50D1 != INVALID_HANDLE &&
+   return (hPvAtr != INVALID_HANDLE && hPvAtrM30 != INVALID_HANDLE && hPvRsi != INVALID_HANDLE && hPvEma20D1 != INVALID_HANDLE && hPvEma50D1 != INVALID_HANDLE &&
            hPvEma50H4 != INVALID_HANDLE && hPvEma200H4 != INVALID_HANDLE &&
            hPvEma50H1 != INVALID_HANDLE && hPvEma200H1 != INVALID_HANDLE);
 }
@@ -93,6 +96,7 @@ bool QN_PivotInit()
 void QN_PivotDeinit()
 {
    if(hPvAtr != INVALID_HANDLE) { IndicatorRelease(hPvAtr); hPvAtr = INVALID_HANDLE; }
+   if(hPvAtrM30 != INVALID_HANDLE) { IndicatorRelease(hPvAtrM30); hPvAtrM30 = INVALID_HANDLE; }
    if(hPvRsi != INVALID_HANDLE) { IndicatorRelease(hPvRsi); hPvRsi = INVALID_HANDLE; }
    if(hPvEma20D1 != INVALID_HANDLE) { IndicatorRelease(hPvEma20D1); hPvEma20D1 = INVALID_HANDLE; }
    if(hPvEma50D1 != INVALID_HANDLE) { IndicatorRelease(hPvEma50D1); hPvEma50D1 = INVALID_HANDLE; }
@@ -133,15 +137,8 @@ double QN_PivotProbMult(int side, double atrS, double c1, double pdh, double pdl
    return QN_SuProbMult(QN_SuSig(z), PV_PROB_LO, PV_PROB_HI);
 }
 
-void QN_PivotTick(datetime now)
+void QN_PivotEvalTf(ENUM_TIMEFRAMES tf, int hAtr, datetime bar0, datetime now)
 {
-   QN_SuTrailTick(g_blMagic + PV_MAGIC_OFF, true, 0.0, PV_TRAIL_START_R, false, 0.0,
-                  hPvAtr, INVALID_HANDLE, "", PV_LOCK_R, true,
-                  0.0, 0.0, 0.0, 0.0, PV_TRAIL_DIST_R, 0.0);
-   datetime bar0 = iTime(_Symbol, PERIOD_H1, 0);
-   if(bar0 <= 0) return;
-   if(bar0 == g_pvLastH1) return;
-   g_pvLastH1 = bar0;
    g_pvReady = true;
    g_pvEvalSide = 0;
    g_pvEvalName = "";
@@ -149,7 +146,7 @@ void QN_PivotTick(datetime now)
    bool fresh = ((long)(now - bar0) <= (long)PV_FRESH_SEC);
    g_pvTrend = QN_PivotTrendAll3();
    if(g_pvTrend == 0) return;
-   datetime sigTime = iTime(_Symbol, PERIOD_H1, 1);
+   datetime sigTime = iTime(_Symbol, tf, 1);
    if(sigTime <= 0) return;
    // daily / weekly key levels from last closed D1 bars
    double pdh = iHigh(_Symbol, PERIOD_D1, 1);
@@ -172,11 +169,11 @@ void QN_PivotTick(datetime now)
    double atrArr[1];
    if(CopyBuffer(hPvAtr, 0, 1, 1, atrArr) != 1 || atrArr[0] <= 0.0) return;
    double atrVal = atrArr[0];
-   double o1 = iOpen(_Symbol, PERIOD_H1, 1);
-   double h1 = iHigh(_Symbol, PERIOD_H1, 1);
-   double l1 = iLow(_Symbol, PERIOD_H1, 1);
-   double c1 = iClose(_Symbol, PERIOD_H1, 1);
-   double c2 = iClose(_Symbol, PERIOD_H1, 2);
+   double o1 = iOpen(_Symbol, tf, 1);
+   double h1 = iHigh(_Symbol, tf, 1);
+   double l1 = iLow(_Symbol, tf, 1);
+   double c1 = iClose(_Symbol, tf, 1);
+   double c2 = iClose(_Symbol, tf, 2);
    if(c1 <= 0.0 || o1 <= 0.0 || c2 <= 0.0 || h1 <= l1) return;
    double rng = h1 - l1;
    bool bodyOk = (MathAbs(c1 - o1) >= PV_MIN_BODY * rng);
@@ -256,16 +253,38 @@ void QN_PivotTick(datetime now)
    g_pvSigTp = NormalizeDouble(c1 + (double)side * tpR * hypRisk, g_blDigits);
    if(!fresh) return;
    long magic = g_blMagic + PV_MAGIC_OFF;
-   if(!QN_SuEntryAllowed(magic, PV_SPREAD_MAX, now, PV_MAX_POS)) return;
-   double atrS = QN_SuAtrSma(PERIOD_H1, 1, PV_ATR_PERIOD);
-   double rsi = QN_SuBuf1(hPvRsi, 1);
-   double rm = QN_PivotProbMult(side, atrS, c1, pdh, pdl, rsi, isBrk, nm, QN_SuUtcHour(bar0));
+   if(!QN_SuEntryAllowed(magic, PV_SPREAD_MAX, now, g_qnMaxPosPV)) return;
+   double rm = 1.0;
+   if(tf == PERIOD_H1)
+   {
+      double atrS = QN_SuAtrSma(PERIOD_H1, 1, PV_ATR_PERIOD);
+      double rsi = QN_SuBuf1(hPvRsi, 1);
+      rm = QN_PivotProbMult(side, atrS, c1, pdh, pdl, rsi, isBrk, nm, QN_SuUtcHour(bar0));
+   }
    double slOut = 0.0, tpOut = 0.0;
-   if(QN_SuSendBracketSL(side, sl, tpR, magic, "QN|PIV", slOut, tpOut, rm))
+   if(QN_SuSendBracketSL(side, sl, tpR, magic, ((tf == PERIOD_M30) ? "QN|PIVM30" : "QN|PIV"), slOut, tpOut, rm))
    {
       g_pvSigSl = slOut; g_pvSigTp = tpOut;
       g_pvSigBar = sigTime; g_pvSigDir = side;
    }
+}
+
+void QN_PivotTick(datetime now)
+{
+   QN_SuTrailTick(g_blMagic + PV_MAGIC_OFF, true, 0.0, PV_TRAIL_START_R, false, 0.0,
+                  hPvAtr, INVALID_HANDLE, "", PV_LOCK_R, true,
+                  0.0, 0.0, 0.0, 0.0, PV_TRAIL_DIST_R, 0.0);
+   datetime b30 = iTime(_Symbol, PERIOD_M30, 0);
+   datetime b1  = iTime(_Symbol, PERIOD_H1, 0);
+   if(b30 <= 0 || b1 <= 0) return;
+   bool new30 = (b30 != g_pvLastM30);
+   bool new1  = (b1 != g_pvLastH1);
+   if(!new30 && !new1) return;
+   if(new30) g_pvLastM30 = b30;
+   if(new1)  g_pvLastH1 = b1;
+   g_pvReady = true;
+   if(new30) QN_PivotEvalTf(PERIOD_M30, hPvAtrM30, b30, now);
+   if(new1)  QN_PivotEvalTf(PERIOD_H1, hPvAtr, b1, now);
 }
 
 #endif

@@ -244,7 +244,7 @@ void QN_MakerTry(ENUM_TIMEFRAMES tf, int side, double slPrice, double tpR, doubl
    double hypRisk = MathAbs(sigClose - slPrice);
    g_mmSigTp = NormalizeDouble(sigClose + (double)side * tpR * hypRisk, g_blDigits);
    if(!fresh) return;
-   if(!QN_SuEntryAllowed(magic, MM_SPREAD_MAX, now, MM_MAX_POS)) return;
+   if(!QN_SuEntryAllowed(magic, MM_SPREAD_MAX, now, g_qnMaxPosMM)) return;
    double rm = QN_MakerProbMult(tf, side, atrVal, slPrice, o1, h1, l1, sigClose);
    double slOut = 0.0, tpOut = 0.0;
    if(QN_SuSendBracketSL(side, slPrice, tpR, magic, comment, slOut, tpOut, rm))

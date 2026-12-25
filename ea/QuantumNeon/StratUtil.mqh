@@ -140,6 +140,49 @@ int QN_SuPosCount(long magic)
    return cnt;
 }
 
+//--- v1.12 combo mode: shared exposure caps + per-strategy position limits (set from EA inputs)
+bool     g_qnComboMode = false;
+int      g_qnComboMaxTotal = 10;   // 0 = unlimited
+int      g_qnComboMaxDir = 0;      // 0 = off (default: profit priority)
+int      g_qnMaxPosDM = 5;
+int      g_qnMaxPosMM = 5;
+int      g_qnMaxPosPV = 8;
+int      g_qnMaxPosIron = 3;
+int      g_qnMaxPosMR = 6;
+int      g_qnMaxPosORB = 3;
+
+int QN_SuAllPosCount(int dir = 0)
+{
+   int cnt = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      long m = PositionGetInteger(POSITION_MAGIC);
+      if(m < g_blMagic || m > g_blMagic + 80) continue;
+      if(dir != 0)
+      {
+         bool isBuy = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+         if((dir > 0) != isBuy) continue;
+      }
+      cnt++;
+   }
+   return cnt;
+}
+
+bool QN_SuComboAllows()
+{
+   if(!g_qnComboMode || g_qnComboMaxTotal <= 0) return true;
+   return (QN_SuAllPosCount(0) < g_qnComboMaxTotal);
+}
+
+bool QN_SuComboDirAllows(int side)
+{
+   if(!g_qnComboMode || g_qnComboMaxDir <= 0) return true;
+   return (QN_SuAllPosCount(side) < g_qnComboMaxDir);
+}
+
 //--- shared entry gate: up to maxPos concurrent positions, strategy guards + spread/session checks
 bool QN_SuEntryAllowed(long magic, int spreadMax, datetime now, int maxPos = 1)
 {
@@ -147,6 +190,7 @@ bool QN_SuEntryAllowed(long magic, int spreadMax, datetime now, int maxPos = 1)
    if(!BL_TradeSessionOpen(now) || BL_InMarketClosedCooldown(now)) return false;
    if(!BL_SpreadOk()) return false;
    if(SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) > spreadMax) return false;
+   if(!QN_SuComboAllows()) return false;
    if(QN_SuPosCount(magic) >= maxPos) return false;
    return true;
 }
@@ -180,6 +224,7 @@ bool QN_SuSendBracket(int side, double sigClose, double atrVal, double slMult, d
    double risk = MathAbs(entryPx - sl);
    if(risk <= 0.0) return false;
    double tp = entryPx + (double)side * tpR * risk;
+   if(!QN_SuComboDirAllows(side)) return false;
    if(riskMult <= 0.0) riskMult = 1.0;
    double lots = QN_SuScaledLots(side, entryPx, sl, riskMult);
    if(lots <= 0.0) return false;
@@ -247,6 +292,7 @@ bool QN_SuSendBracketSL(int side, double slPrice, double tpR, long magic, string
    double risk = MathAbs(entryPx - slPrice);
    if(risk <= 0.0) return false;
    double tp = entryPx + (double)side * tpR * risk;
+   if(!QN_SuComboDirAllows(side)) return false;
    if(riskMult <= 0.0) riskMult = 1.0;
    double lots = QN_SuScaledLots(side, entryPx, slPrice, riskMult);
    if(lots <= 0.0) return false;
@@ -281,7 +327,10 @@ double   g_suTrMfe[QN_SU_TR_MAX];
 bool     g_suTrActive[QN_SU_TR_MAX];
 bool     g_suTrBeDone[QN_SU_TR_MAX];
 bool     g_suTrTpCleared[QN_SU_TR_MAX];
-datetime g_suTrLastM5 = 0;
+//--- v1.12: per-magic last-M5 gate so Combo mode can trail several engines in one tick
+#define QN_SU_TR_MAGICS 16
+long     g_suTrMagics[QN_SU_TR_MAGICS];
+datetime g_suTrLastM5[QN_SU_TR_MAGICS];
 
 void QN_SuTrailReset()
 {
@@ -290,7 +339,7 @@ void QN_SuTrailReset()
       g_suTrTicket[i] = 0; g_suTrRisk[i] = 0.0; g_suTrAtr[i] = 0.0; g_suTrMfe[i] = 0.0;
       g_suTrActive[i] = false; g_suTrBeDone[i] = false; g_suTrTpCleared[i] = false;
    }
-   g_suTrLastM5 = 0;
+   for(int k = 0; k < QN_SU_TR_MAGICS; k++) { g_suTrMagics[k] = 0; g_suTrLastM5[k] = 0; }
 }
 
 //--- v1.10 shared M5-bar-close trade management:
@@ -310,8 +359,16 @@ void QN_SuTrailTick(long magic, bool useTrail, double trailMult, double startR,
 {
    datetime m5 = iTime(_Symbol, PERIOD_M5, 0);
    if(m5 <= 0) return;
-   if(m5 == g_suTrLastM5) return;
-   g_suTrLastM5 = m5;
+   int mi = -1;
+   for(int k = 0; k < QN_SU_TR_MAGICS; k++)
+   {
+      if(g_suTrMagics[k] == magic) { mi = k; break; }
+      if(g_suTrMagics[k] == 0 && mi < 0) mi = k;
+   }
+   if(mi < 0) return;
+   if(g_suTrMagics[mi] == 0) g_suTrMagics[mi] = magic;
+   if(g_suTrLastM5[mi] == m5) return;
+   g_suTrLastM5[mi] = m5;
    datetime barTime = iTime(_Symbol, PERIOD_M5, 1);
    double hi1 = iHigh(_Symbol, PERIOD_M5, 1);
    double lo1 = iLow(_Symbol, PERIOD_M5, 1);

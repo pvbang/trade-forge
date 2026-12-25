@@ -262,7 +262,8 @@ bool QN_IronEntryAllowed(datetime now)
    if(!BL_TradeSessionOpen(now) || BL_InMarketClosedCooldown(now)) return false;
    if(!BL_SpreadOk()) return false;
    if(SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) > IRON_SPREAD_MAX) return false;
-   if(QN_IronPosCount() >= IRON_MAX_POS) return false;
+   if(!QN_SuComboAllows()) return false;
+   if(QN_IronPosCount() >= g_qnMaxPosIron) return false;
    if(!QN_IronGapAllowed()) return false;
    return true;
 }
@@ -304,6 +305,7 @@ bool QN_IronOpen(int side, int slm, int tpm, double span, datetime now, datetime
    double tp = base + (double)side * (IRON_SL_SPAN * IRON_TP_R) * span;
    double entryPx = (side > 0) ? tk.ask : tk.bid;
    if(entryPx <= 0.0) return false;
+   if(!QN_SuComboDirAllows(side)) return false;
    double rm = QN_IronProbMult(side, span);
    double lots = QN_SuScaledLots(side, entryPx, sl, rm);
    if(lots <= 0.0) return false;

@@ -1,5 +1,5 @@
 //+------------------------------------------------------------------+
-//| Quantum Neon v1.11.mq5 - Quantum Neon EA v1.11 (XAUUSD, MT5)     |
+//| Quantum Neon v1.13.mq5 - Quantum Neon EA v1.13 (XAUUSD, MT5)     |
 //| Lightweight multi-strategy EA built from Gold Beaver 5.58 core   |
 //| signals + Forge Trend-Pullback (F1plus) engine:                  |
 //|  - H1 Pivot Scalper (default, best on real ticks + delay)        |
@@ -15,9 +15,9 @@
 //| Neon CCanvas dashboard (live/visual only, ~1 Hz), fast backtest. |
 //+------------------------------------------------------------------+
 #property copyright "TradeForge"
-#property version   "1.11"
+#property version   "1.13"
 #property strict
-#property description "Quantum Neon v1.11 - lightweight multi-strategy EA: H1 Pivot Scalper (default), Triple Pivot, Breakout Matrix/Duo, Trend Pullback ATR, H1 Pivot Swing, Trend DCA, UT Bot DCA, Iron Stops, DeMark TD Continuation, Market Maker Sweep, Pivot & Key Levels."
+#property description "Quantum Neon v1.13 - lightweight multi-strategy EA: H1 Pivot Scalper (default), Triple Pivot, Breakout Matrix/Duo, Trend Pullback ATR, H1 Pivot Swing, Trend DCA, UT Bot DCA, Iron Stops, DeMark TD Continuation, Market Maker Sweep, Pivot & Key Levels."
 
 enum ENUM_QN_STRATEGY
 {
@@ -32,7 +32,10 @@ enum ENUM_QN_STRATEGY
    QN_STRAT_IRON_STOPS       = 8, // Iron Stops - daily schedule M30, SL 1.5span / TP 4R + BE 2R + late trail, H4 trend
    QN_STRAT_DEMARK_TD        = 9, // DeMark TD Continuation - M30+H1 TD13/9P vs H4 trend, SL 2ATR, ratchet trail
    QN_STRAT_MM_SWEEP         = 10, // Market Maker Sweep - 3-pool sweeps, ratchet trail with profit floor, 3 pos
-   QN_STRAT_PIVOT_LEVELS     = 11  // Pivot & Key Levels - H1 all-level signals + ratchet trail, 3 pos
+   QN_STRAT_PIVOT_LEVELS     = 11, // Pivot & Key Levels - H1 all-level signals + ratchet trail, 3 pos
+   QN_STRAT_MR_PULLBACK      = 12, // Pullback Mean-Reversion - H4 trend + M15 RSI dip/rally, 3R TP, prob sizing, max 6 pos
+   QN_STRAT_COMBO            = 13, // Combo (DeMark + MM + Pivot + Iron + MR Pullback) in one instance
+   QN_STRAT_ORB              = 14  // Opening Range Breakout (NY 13:00 UTC H1 range, H4 trend, 3R TP)
 };
 
 enum ENUM_QN_LOT_MODE
@@ -53,6 +56,15 @@ input group "=== EXECUTION ==="
 input int InpMaxSpreadPoints = 300; // Max spread (points)
 input int InpSlippagePoints = 50; // Max slippage (points)
 input long InpMagic = 909; // Base magic number
+input group "=== POSITION LIMITS ==="
+input int InpComboMaxTotal = 20; // Combo: max total open positions (0 = unlimited)
+input int InpComboMaxDir = 0; // Combo: max open positions per direction (0 = off)
+input int InpMaxPosDM = 12; // DeMark TD (M30+M15+H1): max open positions
+input int InpMaxPosMM = 8; // Market Maker: max open positions
+input int InpMaxPosPivot = 16; // Pivot & Key Levels (H1+M30): max open positions
+input int InpMaxPosIron = 3; // Iron Stops: max open positions
+input int InpMaxPosMR = 6; // Pullback Mean-Reversion: max open positions
+input int InpMaxPosORB = 3; // Opening Range Breakout: max open positions
 input group "=== DASHBOARD ==="
 input bool InpShowDashboard = true; // Show dashboard (live & visual tester only)
 input bool InpShowSignals = true; // Draw strategy signals on chart (live & visual tester only)
@@ -67,6 +79,8 @@ input bool InpShowSignals = true; // Draw strategy signals on chart (live & visu
 #include "DemarkEngine.mqh"
 #include "MakerEngine.mqh"
 #include "PivotEngine.mqh"
+#include "MeanRevEngine.mqh"
+#include "OrbEngine.mqh"
 #include "Dash.mqh"
 #include "SignalFx.mqh"
 
@@ -79,6 +93,9 @@ bool     g_isIron = false;
 bool     g_isDemark = false;
 bool     g_isMaker = false;
 bool     g_isPivot = false;
+bool     g_isMR = false;
+bool     g_isCombo = false;
+bool     g_isOrb = false;
 long     g_last15Bucket = -1;
 datetime g_dayKey = 0;
 double   g_dayStartEq = 0.0;
@@ -288,6 +305,9 @@ string QN_StrategyName()
       case QN_STRAT_DEMARK_TD:        return "DeMark TD Continuation";
       case QN_STRAT_MM_SWEEP:         return "Market Maker Sweep";
       case QN_STRAT_PIVOT_LEVELS:     return "Pivot & Key Levels";
+      case QN_STRAT_MR_PULLBACK:      return "Pullback Mean-Reversion";
+      case QN_STRAT_COMBO:            return "Combo (All 5 Strategies)";
+      case QN_STRAT_ORB:              return "Opening Range Breakout";
    }
    return "?";
 }
@@ -433,6 +453,14 @@ int OnInit()
    g_blFixedMode = (InpLotMode == QN_LOT_FIXED);
    g_blFixedLot = InpFixedLot;
    g_blRiskPct = InpRiskPercent;
+   g_qnComboMaxTotal = MathMax(0, InpComboMaxTotal);
+   g_qnComboMaxDir = MathMax(0, InpComboMaxDir);
+   g_qnMaxPosDM = MathMax(1, InpMaxPosDM);
+   g_qnMaxPosMM = MathMax(1, InpMaxPosMM);
+   g_qnMaxPosPV = MathMax(1, InpMaxPosPivot);
+   g_qnMaxPosIron = MathMax(1, InpMaxPosIron);
+   g_qnMaxPosMR = MathMax(1, InpMaxPosMR);
+   g_qnMaxPosORB = MathMax(1, InpMaxPosORB);
    g_blAllowEntries = true;
 
    g_isCore = false;
@@ -443,6 +471,10 @@ int OnInit()
    g_isDemark = false;
    g_isMaker = false;
    g_isPivot = false;
+   g_isMR = false;
+   g_isCombo = false;
+   g_isOrb = false;
+   g_qnComboMode = false;
    BL_UseHoggy = false;
    BL_UseUbs = false;
    switch(InpStrategy)
@@ -459,6 +491,16 @@ int OnInit()
       case QN_STRAT_DEMARK_TD:         g_isDemark = true; if(!QN_DemarInit()) { Print("QN_INIT_FAIL demark init"); return INIT_FAILED; } break;
       case QN_STRAT_MM_SWEEP:          g_isMaker = true; if(!QN_MakerInit()) { Print("QN_INIT_FAIL maker init"); return INIT_FAILED; } break;
       case QN_STRAT_PIVOT_LEVELS:      g_isPivot = true; if(!QN_PivotInit()) { Print("QN_INIT_FAIL pivot init"); return INIT_FAILED; } break;
+      case QN_STRAT_MR_PULLBACK:       g_isMR = true; if(!QN_MrInit()) { Print("QN_INIT_FAIL mr init"); return INIT_FAILED; } break;
+      case QN_STRAT_ORB:               g_isOrb = true; if(!QN_OrbInit()) { Print("QN_INIT_FAIL orb init"); return INIT_FAILED; } break;
+      case QN_STRAT_COMBO:
+      {
+         g_isCombo = true; g_isDemark = true; g_isMaker = true; g_isPivot = true; g_isIron = true; g_isMR = true;
+         if(!QN_DemarInit() || !QN_MakerInit() || !QN_PivotInit() || !QN_IronInit() || !QN_MrInit())
+         { Print("QN_INIT_FAIL combo init"); return INIT_FAILED; }
+         g_qnComboMode = true;
+         break;
+      }
    }
    g_dayKey = 0;
    g_peakEq = AccountInfoDouble(ACCOUNT_EQUITY);
@@ -489,7 +531,7 @@ int OnInit()
    // 15 s timer for the core heartbeat; non-visual scalper/trend/swing modes have no timer.
    if(g_dashAllowed || (InpShowSignals && CQNDash::AllowedNow())) EventSetTimer(QN_DASH_TIMER_SEC);
    else if(g_isCore) EventSetTimer(QN_CORE_HB_SEC);
-   PrintFormat("QN_INIT version=1.11 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% maxSpread=%d magic=%I64d channels=%d",
+   PrintFormat("QN_INIT version=1.13 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% maxSpread=%d magic=%I64d channels=%d",
                EnumToString(InpStrategy), EnumToString(InpLotMode), InpFixedLot, InpRiskPercent,
                InpMaxSpreadPoints, InpMagic, g_chCount);
    return INIT_SUCCEEDED;
@@ -505,6 +547,9 @@ void OnDeinit(const int reason)
    if(g_isDemark) QN_DemarDeinit();
    if(g_isMaker) QN_MakerDeinit();
    if(g_isPivot) QN_PivotDeinit();
+   if(g_isMR) QN_MrDeinit();
+   if(g_isOrb) QN_OrbDeinit();
+   g_qnComboMode = false;
    g_dash.Clear();
    QN_FxDeinit();
    QN_WatermarkRemove();
@@ -578,7 +623,15 @@ void OnTick()
    QN_GuardUpdate(now, equity);
    BL_VirtManage();
 
-   if(g_isTrend)
+   if(g_isCombo)
+   {
+      QN_DemarTick(now);
+      QN_MakerTick(now);
+      QN_PivotTick(now);
+      QN_IronTick(now);
+      QN_MrTick(now);
+   }
+   else if(g_isTrend)
    {
       QN_TrendOnTick(now);
    }
@@ -609,6 +662,14 @@ void OnTick()
    else if(g_isPivot)
    {
       QN_PivotTick(now);
+   }
+   else if(g_isMR)
+   {
+      QN_MrTick(now);
+   }
+   else if(g_isOrb)
+   {
+      QN_OrbTick(now);
    }
    else
    {

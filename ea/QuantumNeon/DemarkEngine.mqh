@@ -40,6 +40,7 @@
 
 int      hDmAtrM30 = INVALID_HANDLE;
 int      hDmAtrH1  = INVALID_HANDLE;
+int      hDmAtrM15 = INVALID_HANDLE;
 int      hDmEma50H4  = INVALID_HANDLE;
 int      hDmEma200H4 = INVALID_HANDLE;
 int      hDmEma20M30  = INVALID_HANDLE;
@@ -48,8 +49,11 @@ int      hDmEma200M30 = INVALID_HANDLE;
 int      hDmEma20H1   = INVALID_HANDLE;
 int      hDmEma50H1   = INVALID_HANDLE;
 int      hDmEma200H1  = INVALID_HANDLE;
+int      hDmEma20D1  = INVALID_HANDLE;
+int      hDmEma50D1  = INVALID_HANDLE;
 datetime g_dmLastM30 = 0;
 datetime g_dmLastH1 = 0;
+datetime g_dmLastM15 = 0;
 datetime g_dmSigBar = 0;
 int      g_dmSigDir = 0;
 double   g_dmSigSl = 0.0, g_dmSigTp = 0.0;
@@ -59,7 +63,7 @@ bool     g_dmReady = false;
 
 void QN_DemarReset()
 {
-   g_dmLastM30 = 0; g_dmLastH1 = 0;
+   g_dmLastM30 = 0; g_dmLastH1 = 0; g_dmLastM15 = 0;
    g_dmSigBar = 0; g_dmSigDir = 0; g_dmSigSl = 0.0; g_dmSigTp = 0.0;
    g_dmEvalSide = 0; g_dmTrend = 0; g_dmReady = false;
 }
@@ -70,6 +74,7 @@ bool QN_DemarInit()
    QN_SuTrailReset();
    if(hDmAtrM30 != INVALID_HANDLE) { IndicatorRelease(hDmAtrM30); hDmAtrM30 = INVALID_HANDLE; }
    if(hDmAtrH1  != INVALID_HANDLE) { IndicatorRelease(hDmAtrH1);  hDmAtrH1  = INVALID_HANDLE; }
+   if(hDmAtrM15 != INVALID_HANDLE) { IndicatorRelease(hDmAtrM15); hDmAtrM15 = INVALID_HANDLE; }
    if(hDmEma50H4  != INVALID_HANDLE) { IndicatorRelease(hDmEma50H4);  hDmEma50H4  = INVALID_HANDLE; }
    if(hDmEma200H4 != INVALID_HANDLE) { IndicatorRelease(hDmEma200H4); hDmEma200H4 = INVALID_HANDLE; }
    if(hDmEma20M30 != INVALID_HANDLE) { IndicatorRelease(hDmEma20M30); hDmEma20M30 = INVALID_HANDLE; }
@@ -78,8 +83,11 @@ bool QN_DemarInit()
    if(hDmEma20H1 != INVALID_HANDLE) { IndicatorRelease(hDmEma20H1); hDmEma20H1 = INVALID_HANDLE; }
    if(hDmEma50H1 != INVALID_HANDLE) { IndicatorRelease(hDmEma50H1); hDmEma50H1 = INVALID_HANDLE; }
    if(hDmEma200H1 != INVALID_HANDLE) { IndicatorRelease(hDmEma200H1); hDmEma200H1 = INVALID_HANDLE; }
+   if(hDmEma20D1 != INVALID_HANDLE) { IndicatorRelease(hDmEma20D1); hDmEma20D1 = INVALID_HANDLE; }
+   if(hDmEma50D1 != INVALID_HANDLE) { IndicatorRelease(hDmEma50D1); hDmEma50D1 = INVALID_HANDLE; }
    hDmAtrM30 = iATR(_Symbol, PERIOD_M30, DM_ATR_PERIOD);
    hDmAtrH1  = iATR(_Symbol, PERIOD_H1, DM_ATR_PERIOD);
+   hDmAtrM15 = iATR(_Symbol, PERIOD_M15, DM_ATR_PERIOD);
    hDmEma50H4  = iMA(_Symbol, PERIOD_H4, 50, 0, MODE_EMA, PRICE_CLOSE);
    hDmEma200H4 = iMA(_Symbol, PERIOD_H4, 200, 0, MODE_EMA, PRICE_CLOSE);
    hDmEma20M30  = iMA(_Symbol, PERIOD_M30, 20, 0, MODE_EMA, PRICE_CLOSE);
@@ -88,16 +96,20 @@ bool QN_DemarInit()
    hDmEma20H1   = iMA(_Symbol, PERIOD_H1, 20, 0, MODE_EMA, PRICE_CLOSE);
    hDmEma50H1   = iMA(_Symbol, PERIOD_H1, 50, 0, MODE_EMA, PRICE_CLOSE);
    hDmEma200H1  = iMA(_Symbol, PERIOD_H1, 200, 0, MODE_EMA, PRICE_CLOSE);
-   return (hDmAtrM30 != INVALID_HANDLE && hDmAtrH1 != INVALID_HANDLE &&
+   hDmEma20D1  = iMA(_Symbol, PERIOD_D1, 20, 0, MODE_EMA, PRICE_CLOSE);
+   hDmEma50D1  = iMA(_Symbol, PERIOD_D1, 50, 0, MODE_EMA, PRICE_CLOSE);
+   return (hDmAtrM30 != INVALID_HANDLE && hDmAtrH1 != INVALID_HANDLE && hDmAtrM15 != INVALID_HANDLE &&
            hDmEma50H4 != INVALID_HANDLE && hDmEma200H4 != INVALID_HANDLE &&
            hDmEma20M30 != INVALID_HANDLE && hDmEma50M30 != INVALID_HANDLE && hDmEma200M30 != INVALID_HANDLE &&
-           hDmEma20H1 != INVALID_HANDLE && hDmEma50H1 != INVALID_HANDLE && hDmEma200H1 != INVALID_HANDLE);
+           hDmEma20H1 != INVALID_HANDLE && hDmEma50H1 != INVALID_HANDLE && hDmEma200H1 != INVALID_HANDLE &&
+           hDmEma20D1 != INVALID_HANDLE && hDmEma50D1 != INVALID_HANDLE);
 }
 
 void QN_DemarDeinit()
 {
    if(hDmAtrM30 != INVALID_HANDLE) { IndicatorRelease(hDmAtrM30); hDmAtrM30 = INVALID_HANDLE; }
    if(hDmAtrH1  != INVALID_HANDLE) { IndicatorRelease(hDmAtrH1);  hDmAtrH1  = INVALID_HANDLE; }
+   if(hDmAtrM15 != INVALID_HANDLE) { IndicatorRelease(hDmAtrM15); hDmAtrM15 = INVALID_HANDLE; }
    if(hDmEma50H4  != INVALID_HANDLE) { IndicatorRelease(hDmEma50H4);  hDmEma50H4  = INVALID_HANDLE; }
    if(hDmEma200H4 != INVALID_HANDLE) { IndicatorRelease(hDmEma200H4); hDmEma200H4 = INVALID_HANDLE; }
    if(hDmEma20M30 != INVALID_HANDLE) { IndicatorRelease(hDmEma20M30); hDmEma20M30 = INVALID_HANDLE; }
@@ -106,6 +118,8 @@ void QN_DemarDeinit()
    if(hDmEma20H1 != INVALID_HANDLE) { IndicatorRelease(hDmEma20H1); hDmEma20H1 = INVALID_HANDLE; }
    if(hDmEma50H1 != INVALID_HANDLE) { IndicatorRelease(hDmEma50H1); hDmEma50H1 = INVALID_HANDLE; }
    if(hDmEma200H1 != INVALID_HANDLE) { IndicatorRelease(hDmEma200H1); hDmEma200H1 = INVALID_HANDLE; }
+   if(hDmEma20D1 != INVALID_HANDLE) { IndicatorRelease(hDmEma20D1); hDmEma20D1 = INVALID_HANDLE; }
+   if(hDmEma50D1 != INVALID_HANDLE) { IndicatorRelease(hDmEma50D1); hDmEma50D1 = INVALID_HANDLE; }
 }
 
 //--- v1.11 logistic win-probability multiplier P(reach +2R before SL, 48h) from signal-bar features
@@ -212,8 +226,11 @@ void QN_DemarEval(ENUM_TIMEFRAMES tf, int hAtr, datetime bar0, datetime now)
    {
       bool fresh = ((long)(now - bar0) <= (long)DM_FRESH_SEC);
       int orig = QN_DemarSignalTf(PERIOD_M30);
-      if(orig == 0 || g_dmTrend == 0 || orig != -g_dmTrend) return;
-      int side = g_dmTrend;
+      if(orig == 0) return;
+      // v1.13: M30 DeMark uses D1 EMA20/50 trend filter (tested fixed-lot 2019-2026: better every year vs H4)
+      int trendM30 = QN_SuEmaTrend(hDmEma20D1, hDmEma50D1);
+      if(trendM30 == 0 || orig != -trendM30) return;
+      int side = trendM30;
       g_dmEvalSide = side;
       double atrArr[1];
       if(CopyBuffer(hAtr, 0, 1, 1, atrArr) != 1 || atrArr[0] <= 0.0) return;
@@ -231,7 +248,7 @@ void QN_DemarEval(ENUM_TIMEFRAMES tf, int hAtr, datetime bar0, datetime now)
       g_dmSigTp = NormalizeDouble(sigTp, g_blDigits);
       if(!fresh) return;
       long magic = g_blMagic + DM_MAGIC_OFF;
-      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now, DM_MAX_POS)) return;
+      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now, g_qnMaxPosDM)) return;
       double rm = QN_DemarProbMult(side, PERIOD_M30, atrVal, o1, h1, l1, sigClose);
       double slOut = 0.0, tpOut = 0.0;
       if(QN_SuSendBracketSL(side, sigSl, DM_TP_R, magic, "QN|DM13M", slOut, tpOut, rm))
@@ -263,10 +280,42 @@ void QN_DemarEval(ENUM_TIMEFRAMES tf, int hAtr, datetime bar0, datetime now)
       g_dmSigTp = NormalizeDouble(sigTp, g_blDigits);
       if(!fresh) return;
       long magic = g_blMagic + DM_MAGIC_OFF;
-      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now, DM_MAX_POS)) return;
+      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now, g_qnMaxPosDM)) return;
       double rm = QN_DemarProbMult(side, PERIOD_H1, atrVal, o1, h1, l1, sigClose);
       double slOut = 0.0, tpOut = 0.0;
       if(QN_SuSendBracketSL(side, sigSl, DM_TP_R, magic, "QN|DM13H", slOut, tpOut, rm))
+      {
+         g_dmSigSl = slOut; g_dmSigTp = tpOut;
+         g_dmSigBar = sigTime; g_dmSigDir = side;
+      }
+   }
+   else if(tf == PERIOD_M15)
+   {
+      bool fresh = ((long)(now - bar0) <= (long)DM_FRESH_SEC);
+      int orig = QN_DemarSignalTf(PERIOD_M15);
+      if(orig == 0 || g_dmTrend == 0 || orig != -g_dmTrend) return;
+      int side = g_dmTrend;
+      g_dmEvalSide = side;
+      double atrArr[1];
+      if(CopyBuffer(hAtr, 0, 1, 1, atrArr) != 1 || atrArr[0] <= 0.0) return;
+      double atrVal = atrArr[0];
+      double sigClose = iClose(_Symbol, PERIOD_M15, 1);
+      double o1 = iOpen(_Symbol, PERIOD_M15, 1);
+      double h1 = iHigh(_Symbol, PERIOD_M15, 1);
+      double l1 = iLow(_Symbol, PERIOD_M15, 1);
+      if(sigClose <= 0.0 || o1 <= 0.0) return;
+      datetime sigTime = iTime(_Symbol, PERIOD_M15, 1);
+      double sigSl = sigClose - (double)side * DM_SL_ATR_MULT * atrVal;
+      double sigTp = sigClose + (double)side * DM_TP_R * DM_SL_ATR_MULT * atrVal;
+      g_dmSigBar = sigTime; g_dmSigDir = side;
+      g_dmSigSl = NormalizeDouble(sigSl, g_blDigits);
+      g_dmSigTp = NormalizeDouble(sigTp, g_blDigits);
+      if(!fresh) return;
+      long magic = g_blMagic + DM_MAGIC_OFF;
+      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now, g_qnMaxPosDM)) return;
+      double rm = QN_DemarProbMult(side, PERIOD_M15, atrVal, o1, h1, l1, sigClose);
+      double slOut = 0.0, tpOut = 0.0;
+      if(QN_SuSendBracketSL(side, sigSl, DM_TP_R, magic, "QN|DM13F", slOut, tpOut, rm))
       {
          g_dmSigSl = slOut; g_dmSigTp = tpOut;
          g_dmSigBar = sigTime; g_dmSigDir = side;
@@ -281,16 +330,20 @@ void QN_DemarTick(datetime now)
                   0.0, 0.0, 0.0, 0.0, DM_TRAIL_DIST_R, 0.0);
    datetime b30 = iTime(_Symbol, PERIOD_M30, 0);
    datetime b1  = iTime(_Symbol, PERIOD_H1, 0);
-   if(b30 <= 0 || b1 <= 0) return;
+   datetime b15 = iTime(_Symbol, PERIOD_M15, 0);
+   if(b30 <= 0 || b1 <= 0 || b15 <= 0) return;
    bool new30 = (b30 != g_dmLastM30);
    bool new1  = (b1 != g_dmLastH1);
-   if(!new30 && !new1) return;
+   bool new15 = (b15 != g_dmLastM15);
+   if(!new30 && !new1 && !new15) return;
    if(new30) g_dmLastM30 = b30;
    if(new1)  g_dmLastH1  = b1;
+   if(new15) g_dmLastM15 = b15;
    g_dmReady = true;
    g_dmTrend = QN_SuEmaTrend(hDmEma50H4, hDmEma200H4);
    if(new30) { g_dmEvalSide = 0; QN_DemarEval(PERIOD_M30, hDmAtrM30, b30, now); }
    if(new1)  { if(!new30) g_dmEvalSide = 0; QN_DemarEval(PERIOD_H1, hDmAtrH1, b1, now); }
+   if(new15) { if(!new30 && !new1) g_dmEvalSide = 0; QN_DemarEval(PERIOD_M15, hDmAtrM15, b15, now); }
 }
 
 #endif

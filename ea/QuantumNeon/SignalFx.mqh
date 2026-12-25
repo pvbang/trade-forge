@@ -293,6 +293,9 @@ string FxStratName()
       case QN_STRAT_DEMARK_TD:        return "DeMark TD Continuation";
       case QN_STRAT_MM_SWEEP:         return "Market Maker Sweep";
       case QN_STRAT_PIVOT_LEVELS:     return "Pivot & Key Levels";
+      case QN_STRAT_MR_PULLBACK:      return "Pullback Mean-Reversion";
+      case QN_STRAT_COMBO:            return "Combo (All 5)";
+      case QN_STRAT_ORB:              return "Opening Range Breakout";
    }
    return "Quantum Neon";
 }
@@ -707,6 +710,24 @@ void FxBuildPack(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], i
       sigTag = (g_pvEvalName != "") ? g_pvEvalName : "LEVEL";
       ready = g_pvReady;
    }
+   else if(InpStrategy == QN_STRAT_MR_PULLBACK)
+   {
+      magic = g_blMagic + MR_MAGIC_OFF;
+      sigBar = g_mrSigBar; sigSl = g_mrSigSl; sigTp = g_mrSigTp;
+      trend = g_mrTrend; trendLabel = "H4";
+      if(g_mrEvalSide != 0) { evalSide = 1; sideShown = g_mrEvalSide; }
+      sigTag = "PULLBACK";
+      ready = g_mrReady;
+   }
+   else if(InpStrategy == QN_STRAT_ORB)
+   {
+      magic = g_blMagic + ORB_MAGIC_OFF;
+      sigBar = g_orbSigBar; sigSl = g_orbSigSl; sigTp = g_orbSigTp;
+      trend = g_orbTrend; trendLabel = "H4";
+      if(g_orbEvalSide != 0) { evalSide = 1; sideShown = g_orbEvalSide; }
+      sigTag = "ORB";
+      ready = g_orbReady;
+   }
    int shown = 0, dir = 0;
    double lots0 = 0.0, entry0 = 0.0, sl0 = 0.0, tp0 = 0.0;
    for(int i = PositionsTotal() - 1; i >= 0 && shown < 4; i--)
@@ -895,7 +916,10 @@ void QN_FxRefresh()
       case QN_STRAT_IRON_STOPS:       FxBuildIron(lp, lt, lc, ls, lw, nl, state, clr); break;
       case QN_STRAT_DEMARK_TD:
       case QN_STRAT_MM_SWEEP:
-      case QN_STRAT_PIVOT_LEVELS:     FxBuildPack(lp, lt, lc, ls, lw, nl, state, clr); break;
+      case QN_STRAT_PIVOT_LEVELS:
+      case QN_STRAT_MR_PULLBACK:
+      case QN_STRAT_ORB:
+      case QN_STRAT_COMBO:            FxBuildPack(lp, lt, lc, ls, lw, nl, state, clr); break;
    }
    bool dcaMode = (InpStrategy == QN_STRAT_TREND_DCA || InpStrategy == QN_STRAT_UTBOT_DCA);
    FxAddTradeLevels(lp, lt, lc, ls, lw, nl, dcaMode);
