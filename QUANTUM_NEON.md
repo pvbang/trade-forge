@@ -638,3 +638,12 @@ So với v1.08 (bảng trên): Market Maker +96% (2024), +29% (2025), **+558%** 
 - DeMark maxPos 12 → 999: cùng 645 lệnh +$10 016,62 PF1.39 DD33% (trần 12 không chặn lệnh nào ở 2026 → không đổi).
 
 **Kết luận:** Uncapped giúp tổng lợi nhuận 3 năm +16% (nhờ 2025/2026 nhiều lệnh hơn & lãi kép), đổi lại 2024 và Aug–Dec 2026 thấp hơn nhẹ (−21%/−2% trong Risk; −7% Aug Fixed) và DD tăng nhẹ 1–3pp. Đã đặt default uncapped theo yêu cầu; nếu muốn tránh nhịp kém Aug/2024 có thể đặt `InpComboMaxTotal=20`, `InpMaxPosPivot=16`.
+
+### 9.13 Chốt lại input: 1 cap tổng EA + PROP FIRM GUARD
+
+- **Bỏ toàn bộ input giới hạn lẻ** (`InpComboMaxTotal`, `InpComboMaxDir`, `InpMaxPosDM/MM/Pivot/Iron/MR/ORB`). Thay bằng **1 input duy nhất**: `InpMaxTotalPos` (group `POSITION LIMIT`, default **0 = tắt/không giới hạn**) — đếm tổng vị thế đang mở của **toàn bộ EA** (mọi magic trong `InpMagic..InpMagic+80`, mọi chiến lược kể cả Combo) và chặn entry mới khi đã đủ; áp dụng ở `QN_SuEntryAllowed` và `QN_IronEntryAllowed` (`QN_SuTotalPosAllows`). Các chốt chặn nội bộ từng engine được bỏ (không còn trần riêng → hành vi = uncapped đã test ở §9.12: Combo mặc định 0/999 cũ).
+- **PROP FIRM GUARD** (group input riêng, tách khỏi LOT & RISK): đúng là 2 input đã có trước đây, nay gom nhóm & ghi rõ:
+  * `InpDailyLossPct` (default 0 = off): lỗ trong ngày (equity vs đầu ngày) ≥ % → **đóng toàn bộ lệnh + huỷ lệnh chờ** (`QN_FlattenAll("guard")`) và khoá vào lệnh mới đến hết ngày.
+  * `InpMaxDrawdownPct` (default 0 = off): sụt giảm equity từ đỉnh (peak equity) ≥ % → **đóng toàn bộ lệnh + huỷ lệnh chờ** và dừng EA (không vào lệnh mới nữa) — kiểu max loss của prop firm.
+  * Cả 2 đều "close all on breach"; chỉ cần đặt % > 0 để bật (0 = tắt).
+- Hành vi giao dịch mặc định không đổi so với bản uncapped đã test (`c3ccd8e`): tổng vị thế không giới hạn, không trần cùng chiều.

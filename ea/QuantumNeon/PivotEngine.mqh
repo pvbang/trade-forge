@@ -253,7 +253,7 @@ void QN_PivotEvalTf(ENUM_TIMEFRAMES tf, int hAtr, datetime bar0, datetime now)
    g_pvSigTp = NormalizeDouble(c1 + (double)side * tpR * hypRisk, g_blDigits);
    if(!fresh) return;
    long magic = g_blMagic + PV_MAGIC_OFF;
-   if(!QN_SuEntryAllowed(magic, PV_SPREAD_MAX, now, g_qnMaxPosPV)) return;
+   if(!QN_SuEntryAllowed(magic, PV_SPREAD_MAX, now, 0)) return;
    double rm = 1.0;
    if(tf == PERIOD_H1)
    {

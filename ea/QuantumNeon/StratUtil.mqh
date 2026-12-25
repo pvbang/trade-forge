@@ -140,16 +140,9 @@ int QN_SuPosCount(long magic)
    return cnt;
 }
 
-//--- v1.12 combo mode: shared exposure caps + per-strategy position limits (set from EA inputs)
-bool     g_qnComboMode = false;
-int      g_qnComboMaxTotal = 10;   // 0 = unlimited
-int      g_qnComboMaxDir = 0;      // 0 = off (default: profit priority)
-int      g_qnMaxPosDM = 5;
-int      g_qnMaxPosMM = 5;
-int      g_qnMaxPosPV = 8;
-int      g_qnMaxPosIron = 3;
-int      g_qnMaxPosMR = 6;
-int      g_qnMaxPosORB = 3;
+//--- v1.13: single EA-wide total-position cap (set from InpMaxTotalPos; 0 = off/unlimited)
+bool     g_qnComboModeUnused = false;
+int      g_qnMaxTotalPos = 0;
 
 int QN_SuAllPosCount(int dir = 0)
 {
@@ -171,16 +164,10 @@ int QN_SuAllPosCount(int dir = 0)
    return cnt;
 }
 
-bool QN_SuComboAllows()
+bool QN_SuTotalPosAllows()
 {
-   if(!g_qnComboMode || g_qnComboMaxTotal <= 0) return true;
-   return (QN_SuAllPosCount(0) < g_qnComboMaxTotal);
-}
-
-bool QN_SuComboDirAllows(int side)
-{
-   if(!g_qnComboMode || g_qnComboMaxDir <= 0) return true;
-   return (QN_SuAllPosCount(side) < g_qnComboMaxDir);
+   if(g_qnMaxTotalPos <= 0) return true;
+   return (QN_SuAllPosCount(0) < g_qnMaxTotalPos);
 }
 
 //--- shared entry gate: up to maxPos concurrent positions, strategy guards + spread/session checks
@@ -190,8 +177,8 @@ bool QN_SuEntryAllowed(long magic, int spreadMax, datetime now, int maxPos = 1)
    if(!BL_TradeSessionOpen(now) || BL_InMarketClosedCooldown(now)) return false;
    if(!BL_SpreadOk()) return false;
    if(SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) > spreadMax) return false;
-   if(!QN_SuComboAllows()) return false;
-   if(QN_SuPosCount(magic) >= maxPos) return false;
+   if(!QN_SuTotalPosAllows()) return false;
+   if(maxPos > 0 && QN_SuPosCount(magic) >= maxPos) return false;
    return true;
 }
 
@@ -224,7 +211,6 @@ bool QN_SuSendBracket(int side, double sigClose, double atrVal, double slMult, d
    double risk = MathAbs(entryPx - sl);
    if(risk <= 0.0) return false;
    double tp = entryPx + (double)side * tpR * risk;
-   if(!QN_SuComboDirAllows(side)) return false;
    if(riskMult <= 0.0) riskMult = 1.0;
    double lots = QN_SuScaledLots(side, entryPx, sl, riskMult);
    if(lots <= 0.0) return false;
@@ -292,7 +278,6 @@ bool QN_SuSendBracketSL(int side, double slPrice, double tpR, long magic, string
    double risk = MathAbs(entryPx - slPrice);
    if(risk <= 0.0) return false;
    double tp = entryPx + (double)side * tpR * risk;
-   if(!QN_SuComboDirAllows(side)) return false;
    if(riskMult <= 0.0) riskMult = 1.0;
    double lots = QN_SuScaledLots(side, entryPx, slPrice, riskMult);
    if(lots <= 0.0) return false;

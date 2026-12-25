@@ -248,7 +248,7 @@ void QN_DemarEval(ENUM_TIMEFRAMES tf, int hAtr, datetime bar0, datetime now)
       g_dmSigTp = NormalizeDouble(sigTp, g_blDigits);
       if(!fresh) return;
       long magic = g_blMagic + DM_MAGIC_OFF;
-      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now, g_qnMaxPosDM)) return;
+      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now, 0)) return;
       double rm = QN_DemarProbMult(side, PERIOD_M30, atrVal, o1, h1, l1, sigClose);
       double slOut = 0.0, tpOut = 0.0;
       if(QN_SuSendBracketSL(side, sigSl, DM_TP_R, magic, "QN|DM13M", slOut, tpOut, rm))
@@ -280,7 +280,7 @@ void QN_DemarEval(ENUM_TIMEFRAMES tf, int hAtr, datetime bar0, datetime now)
       g_dmSigTp = NormalizeDouble(sigTp, g_blDigits);
       if(!fresh) return;
       long magic = g_blMagic + DM_MAGIC_OFF;
-      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now, g_qnMaxPosDM)) return;
+      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now, 0)) return;
       double rm = QN_DemarProbMult(side, PERIOD_H1, atrVal, o1, h1, l1, sigClose);
       double slOut = 0.0, tpOut = 0.0;
       if(QN_SuSendBracketSL(side, sigSl, DM_TP_R, magic, "QN|DM13H", slOut, tpOut, rm))
@@ -312,7 +312,7 @@ void QN_DemarEval(ENUM_TIMEFRAMES tf, int hAtr, datetime bar0, datetime now)
       g_dmSigTp = NormalizeDouble(sigTp, g_blDigits);
       if(!fresh) return;
       long magic = g_blMagic + DM_MAGIC_OFF;
-      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now, g_qnMaxPosDM)) return;
+      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now, 0)) return;
       double rm = QN_DemarProbMult(side, PERIOD_M15, atrVal, o1, h1, l1, sigClose);
       double slOut = 0.0, tpOut = 0.0;
       if(QN_SuSendBracketSL(side, sigSl, DM_TP_R, magic, "QN|DM13F", slOut, tpOut, rm))

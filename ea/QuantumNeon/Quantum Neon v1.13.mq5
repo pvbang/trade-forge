@@ -50,21 +50,15 @@ input group "=== LOT & RISK ==="
 input ENUM_QN_LOT_MODE InpLotMode = QN_LOT_RISK; // Lot sizing mode
 input double InpFixedLot = 0.01; // Fixed lot (Lot mode = Fixed)
 input double InpRiskPercent = 0.5; // Risk per trade % (Lot mode = Risk %)
-input double InpDailyLossPct = 0.0; // Daily loss stop % (0 = off)
-input double InpMaxDrawdownPct = 0.0; // Max equity drawdown stop % (0 = off)
+input group "=== PROP FIRM GUARD ==="
+input double InpDailyLossPct = 0.0; // Daily loss % (0 = off) - close all & lock until next day
+input double InpMaxDrawdownPct = 0.0; // Max loss % from peak equity (0 = off) - close all & stop
+input group "=== POSITION LIMIT ==="
+input int InpMaxTotalPos = 0; // Max total open positions of whole EA at once (0 = off / unlimited)
 input group "=== EXECUTION ==="
 input int InpMaxSpreadPoints = 300; // Max spread (points)
 input int InpSlippagePoints = 50; // Max slippage (points)
 input long InpMagic = 909; // Base magic number
-input group "=== POSITION LIMITS ==="
-input int InpComboMaxTotal = 0; // Combo: max total open positions (0 = unlimited, default uncapped)
-input int InpComboMaxDir = 0; // Combo: max open positions per direction (0 = off)
-input int InpMaxPosDM = 999; // DeMark TD (M30+M15+H1): max open positions (999 = uncapped)
-input int InpMaxPosMM = 999; // Market Maker: max open positions (999 = uncapped)
-input int InpMaxPosPivot = 999; // Pivot & Key Levels (H1+M30): max open positions (999 = uncapped)
-input int InpMaxPosIron = 999; // Iron Stops: max open positions (999 = uncapped)
-input int InpMaxPosMR = 999; // Pullback Mean-Reversion: max open positions (999 = uncapped)
-input int InpMaxPosORB = 999; // Opening Range Breakout: max open positions (999 = uncapped)
 input group "=== DASHBOARD ==="
 input bool InpShowDashboard = true; // Show dashboard (live & visual tester only)
 input bool InpShowSignals = true; // Draw strategy signals on chart (live & visual tester only)
@@ -453,14 +447,7 @@ int OnInit()
    g_blFixedMode = (InpLotMode == QN_LOT_FIXED);
    g_blFixedLot = InpFixedLot;
    g_blRiskPct = InpRiskPercent;
-   g_qnComboMaxTotal = MathMax(0, InpComboMaxTotal);
-   g_qnComboMaxDir = MathMax(0, InpComboMaxDir);
-   g_qnMaxPosDM = MathMax(1, InpMaxPosDM);
-   g_qnMaxPosMM = MathMax(1, InpMaxPosMM);
-   g_qnMaxPosPV = MathMax(1, InpMaxPosPivot);
-   g_qnMaxPosIron = MathMax(1, InpMaxPosIron);
-   g_qnMaxPosMR = MathMax(1, InpMaxPosMR);
-   g_qnMaxPosORB = MathMax(1, InpMaxPosORB);
+   g_qnMaxTotalPos = MathMax(0, InpMaxTotalPos);
    g_blAllowEntries = true;
 
    g_isCore = false;
@@ -474,7 +461,6 @@ int OnInit()
    g_isMR = false;
    g_isCombo = false;
    g_isOrb = false;
-   g_qnComboMode = false;
    BL_UseHoggy = false;
    BL_UseUbs = false;
    switch(InpStrategy)
@@ -498,7 +484,6 @@ int OnInit()
          g_isCombo = true; g_isDemark = true; g_isMaker = true; g_isPivot = true; g_isIron = true; g_isMR = true;
          if(!QN_DemarInit() || !QN_MakerInit() || !QN_PivotInit() || !QN_IronInit() || !QN_MrInit())
          { Print("QN_INIT_FAIL combo init"); return INIT_FAILED; }
-         g_qnComboMode = true;
          break;
       }
    }
@@ -549,7 +534,6 @@ void OnDeinit(const int reason)
    if(g_isPivot) QN_PivotDeinit();
    if(g_isMR) QN_MrDeinit();
    if(g_isOrb) QN_OrbDeinit();
-   g_qnComboMode = false;
    g_dash.Clear();
    QN_FxDeinit();
    QN_WatermarkRemove();

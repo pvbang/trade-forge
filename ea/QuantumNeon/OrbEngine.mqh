@@ -121,7 +121,7 @@ void QN_OrbTick(datetime now)
    g_orbSigTp = NormalizeDouble(c1 + (double)side * ORB_TP_R * risk, g_blDigits);
    bool fresh = ((long)(now - b1) <= (long)ORB_FRESH_SEC);
    if(!fresh) return;
-   if(!QN_SuEntryAllowed(magic, ORB_SPREAD_MAX, now, g_qnMaxPosORB)) return;
+   if(!QN_SuEntryAllowed(magic, ORB_SPREAD_MAX, now, 0)) return;
    double slOut = 0.0, tpOut = 0.0;
    if(QN_SuSendBracketSL(side, sl, ORB_TP_R, magic, "QN|ORB", slOut, tpOut, 1.0))
    { g_orbSigSl = slOut; g_orbSigTp = tpOut; g_orbSigBar = sigTime; g_orbSigDir = side; }

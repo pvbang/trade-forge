@@ -151,7 +151,7 @@ void QN_MrTick(datetime now)
    g_mrSigTp = NormalizeDouble(c1 + (double)side * MR_TP_R * risk, g_blDigits);
    bool fresh = ((long)(now - m15) <= (long)MR_FRESH_SEC);
    if(!fresh) return;
-   if(!QN_SuEntryAllowed(magic, MR_SPREAD_MAX, now, g_qnMaxPosMR)) return;
+   if(!QN_SuEntryAllowed(magic, MR_SPREAD_MAX, now, 0)) return;
    double rm = QN_MrProbMult(side, rsi, e20, e50, e200, atrS, o1, h1, l1, c1);
    double slOut = 0.0, tpOut = 0.0;
    if(QN_SuSendBracketSL(side, sl, MR_TP_R, magic, "QN|MRPB", slOut, tpOut, rm))
