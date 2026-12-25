@@ -630,7 +630,7 @@ double QN_DcaSlPrice(int dir, double worst, double atr)
 
 //--- lot sizing: base layer sized so full basket at max layers hitting
 //    the basket SL loses ~InpRiskPercent of equity (risk mode) --------
-double QN_DcaBaseLot(double atr)
+double QN_DcaBaseLot(double atr, int dir, double price)
 {
    if(g_blFixedMode) return BL_NormLot(g_blFixedLot);
    if(atr <= 0.0 || g_blTickSize <= 0.0 || g_blTickValue <= 0.0) return 0.0;
@@ -658,7 +658,7 @@ double QN_DcaBaseLot(double atr)
    lot = NormalizeDouble(lot, g_blLotDigits);
    if(lot < g_blLotMin) lot = g_blLotMin;
    if(lot > g_blLotMax) lot = g_blLotMax;
-   return lot;
+   return BL_MarginCapLot(dir > 0, price, lot);
 }
 
 double QN_DcaLayerLot(int idx, double baseLot)
@@ -779,7 +779,7 @@ void QN_DcaSendEntry(datetime now, int dir, datetime barTime)
       QN_DcaClearPend();
       return;
    }
-   double lot = QN_DcaBaseLot(atr);
+   double lot = QN_DcaBaseLot(atr, dir, entry);
    if(lot <= 0.0 || !BL_MoneyOk(dir > 0, lot, entry))
    {
       QN_DcaClearPend();
@@ -824,7 +824,7 @@ void QN_DcaTryEntry(datetime now, const MqlTick &tk)
    double tp = QN_DcaTpPrice(dir, entry, atr);
    double sl = QN_DcaSlPrice(dir, entry, atr);
    if(!BL_ProtectionOk(dir > 0, entry, sl, tp, BL_MinStopDistance())) return;
-   double lot = QN_DcaBaseLot(atr);
+   double lot = QN_DcaBaseLot(atr, dir, entry);
    if(lot <= 0.0 || !BL_MoneyOk(dir > 0, lot, entry)) return;
    g_dcPendDir = dir;
    g_dcPendBar = g_dcCtx.barTime;

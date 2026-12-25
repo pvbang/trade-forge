@@ -23,6 +23,8 @@ bool   g_blFixedMode     = true;
 double g_blFixedLot      = 0.01;
 double g_blRiskPct       = 0.5;
 bool   g_blAllowEntries  = true;
+#define BL_MARGIN_USE     0.95   // max share of free margin one order may use
+datetime g_blLastMarginLog = 0;
 
 uint      g_blLastRetcode   = 0;   // retcode of the last failed/attempted order request
 datetime  g_blLastLogTime   = 0;
@@ -270,7 +272,55 @@ bool BL_MoneyOk(bool isBuy, double lots, double price)
    double margin = 0.0;
    if(!OrderCalcMargin(ot, _Symbol, lots, price, margin)) return false;
    double freeMargin = AccountInfoDouble(ACCOUNT_MARGIN_FREE);
-   return (margin <= freeMargin * 0.95);
+   return (margin <= freeMargin * BL_MARGIN_USE);
+}
+
+//--- largest volume <= lotsWanted that fits free margin (same budget as BL_MoneyOk).
+//    Risk-mode sizing uses this to cap size on margin-constrained accounts instead
+//    of dropping the signal; returns 0 only when even one lot step cannot fit.
+double BL_MarginCapLot(bool isBuy, double price, double lotsWanted)
+{
+   if(lotsWanted <= 0.0 || price <= 0.0 || g_blLotStep <= 0.0) return 0.0;
+   double maxVol = (g_blLotMax > 0.0) ? g_blLotMax : lotsWanted;
+   double lot = MathMin(lotsWanted, maxVol);
+   lot = MathFloor(lot / g_blLotStep + 1e-9) * g_blLotStep;
+   lot = NormalizeDouble(lot, g_blLotDigits);
+   if(lot < g_blLotMin) lot = g_blLotMin;
+   if(lot > maxVol) lot = maxVol;
+   if(lot <= 0.0) return 0.0;
+
+   ENUM_ORDER_TYPE ot = isBuy ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
+   double budget = AccountInfoDouble(ACCOUNT_MARGIN_FREE) * BL_MARGIN_USE;
+   if(budget <= 0.0) return 0.0;
+
+   double margin = 0.0;
+   if(!OrderCalcMargin(ot, _Symbol, lot, price, margin)) return 0.0;
+   if(margin <= budget) return lot;
+   if(margin <= 0.0) return 0.0;
+
+   // Scale down to the margin budget, then step down until OrderCalcMargin confirms it.
+   double scaled = lot * (budget / margin);
+   scaled = MathFloor(scaled / g_blLotStep + 1e-9) * g_blLotStep;
+   scaled = NormalizeDouble(scaled, g_blLotDigits);
+   int guard = 0;
+   while(scaled >= g_blLotMin - 1e-9 && guard++ < 100000)
+   {
+      double cand = (scaled < g_blLotMin) ? g_blLotMin : scaled;
+      double m2 = 0.0;
+      if(OrderCalcMargin(ot, _Symbol, cand, price, m2) && m2 <= budget)
+      {
+         datetime now = TimeCurrent();
+         if(g_blLastMarginLog == 0 || (long)(now - g_blLastMarginLog) >= 600)
+         {
+            g_blLastMarginLog = now;
+            PrintFormat("QN RISK margin cap lots=%.2f (wanted lot=%.2f, price=%.2f, freeMargin=%.2f)",
+                        cand, lotsWanted, price, AccountInfoDouble(ACCOUNT_MARGIN_FREE));
+         }
+         return cand;
+      }
+      scaled = NormalizeDouble(scaled - g_blLotStep, g_blLotDigits);
+   }
+   return 0.0;
 }
 
 //--- place pending stop order (price/levels already normalized by caller)
@@ -642,7 +692,9 @@ double BL_LotForOrder(int dir, double entry, double sl, bool fixedMode, double f
    lot = NormalizeDouble(lot, g_blLotDigits);
    if(lot < g_blLotMin) lot = g_blLotMin;   // clamp to broker min (like Gold Beaver auto-MM)
    if(lot > g_blLotMax) lot = g_blLotMax;
-   return lot;
+   // risk mode: margin-cap the size so a high risk% shrinks to what margin supports
+   // instead of silently skipping every entry on small accounts / low leverage
+   return BL_MarginCapLot(dir > 0, entry, lot);
 }
 
 #endif

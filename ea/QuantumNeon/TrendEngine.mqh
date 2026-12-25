@@ -224,7 +224,7 @@ int QN_TrendSignal(double &slOut)
    return 0;
 }
 
-//--- risk-based lot sizing compatible with Forge RiskSizer (reject below min, margin cap 80%)
+//--- risk-based lot sizing compatible with Forge RiskSizer (reject below min, margin-capped)
 double QN_TrendLot(int dir, double entry, double sl)
 {
    if(g_blFixedMode) return BL_NormLot(g_blFixedLot);
@@ -242,19 +242,8 @@ double QN_TrendLot(int dir, double entry, double sl)
    lot = NormalizeDouble(lot, g_blLotDigits);
    if(lot < g_blLotMin) return 0.0;
    if(lot > g_blLotMax) lot = g_blLotMax;
-   double margin = 0.0;
-   ENUM_ORDER_TYPE ot = (dir > 0) ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
    double price = (dir > 0) ? SymbolInfoDouble(_Symbol, SYMBOL_ASK) : SymbolInfoDouble(_Symbol, SYMBOL_BID);
-   if(!OrderCalcMargin(ot, _Symbol, lot, price, margin)) return 0.0;
-   double freeMargin = AccountInfoDouble(ACCOUNT_MARGIN_FREE);
-   if(margin > freeMargin * 0.8)
-   {
-      if(margin <= 0.0) return 0.0;
-      lot = MathFloor(lot * (freeMargin * 0.8 / margin) / g_blLotStep) * g_blLotStep;
-      lot = NormalizeDouble(lot, g_blLotDigits);
-      if(lot < g_blLotMin) return 0.0;
-   }
-   return lot;
+   return BL_MarginCapLot(dir > 0, price, lot);
 }
 
 void QN_TrendClearState()

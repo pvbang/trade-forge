@@ -389,6 +389,7 @@ bool BL_CorePlaceStop(int ci, bool isBuy, double entryPrice, int cntPendingStop,
       lots = NormalizeDouble(MathMax(g_blLotMin, steps * g_blLotStep), 8);
       if(lots > g_blLotMax) lots = g_blLotMax;
    }
+   if(!g_blFixedMode) lots = BL_MarginCapLot(isBuy, entryPrice, lots);
    double symVmin = g_blLotMin, symVmax = g_blLotMax;
    if(lots <= 0.0 || (symVmin > 0.0 && lots < symVmin) || (symVmax > 0.0 && lots > symVmax)) return false;
    if(!BL_MoneyOk(isBuy, lots, entryPrice)) return false;
