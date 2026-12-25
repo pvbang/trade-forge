@@ -22,9 +22,11 @@
 //|    buy = signal<main && main<0; sell = main<signal && main>0;    |
 //|    pass 0 with SAR filter (buy: sar<close, sell: close<sar),     |
 //|    pass 1 MACD only, pass 2 SAR only (sar<close buy / else sell) |
-//|  - SL/TP exactly as original: span = mean(High-Low) of the 8     |
-//|    M30 bars at shifts 2..9; SL = open -/+ slm*span,              |
-//|    TP = open +/- tpm*span                                        |
+//|  - v1.09 bracket (replaces date-seeded slm/tpm): span = mean(    |
+//|    High-Low) of the 8 M30 bars at shifts 2..9; SL = open -/+     |
+//|    1.5*span; TP = 4R (6.0*span); breakeven at +2R;               |
+//|    filters: H4 EMA50/200 trend only (skip-hours & volatility    |
+//|    floor unlocked to raise trade count - see QUANTUM_NEON.md §8.5|
 //|  - exits: bracket TP/SL + original aged exit (age > 12h, in      |
 //|    profit, adverse-excursion share > 75%)                        |
 //|  - gap guard, spread/session checks, QN lot model + guards reuse |
@@ -36,6 +38,7 @@
 #define QN_IRON_MQH
 
 #include "Exec.mqh"
+#include "StratUtil.mqh"
 
 #define IRON_MAGIC_OFF        75
 #define IRON_MAX_POS          3      // max simultaneous Iron positions (original allows unlimited; observed max 2)
@@ -45,8 +48,13 @@
 #define IRON_AGED_ADV         0.75   // aged exit: adverse share threshold
 //--- v1.06b robustness filters (validated 2024-2026; see QUANTUM_NEON.md §8.4)
 #define IRON_H4_TREND         1      // 1 = only trade in the direction of H4 EMA50/200
-#define IRON_SKIP_HOURS       0x03   // bitmask of server entry hours to skip (0x03 = 00:00-01:59 rollover/illiquid)
-#define IRON_MIN_SPAN_PCT     0.14   // skip entries whose span < 0.14% of bar open price (low-volatility regime)
+#define IRON_SKIP_HOURS       0x00   // v1.09: unlocked (was 0x03) to increase trade count
+#define IRON_MIN_SPAN_PCT     0.0    // v1.09: unlocked (was 0.14) to increase trade count
+//--- v1.09 fixed bracket + breakeven (tested 2019-2026 M5 path: avgR 0.18 vs 0.089,
+//    ~55% more trades than the seeded slm/tpm schedule, 7/8 positive years incl. Aug-12/2026 PF 2.14)
+#define IRON_SL_SPAN          1.5    // SL = open -/+ 1.5 * span
+#define IRON_TP_R             4.0    // TP = 4R (i.e. 6.0 * span from open)
+#define IRON_BE_R             2.0    // move SL to entry after +2R favourable
 
 bool     g_irCtxReady = false;
 datetime g_irLastBar0 = 0;
@@ -86,6 +94,7 @@ void QN_IronResetState()
 bool QN_IronInit()
 {
    QN_IronResetState();
+   QN_SuTrailReset();
    if(hIrMacd != INVALID_HANDLE) { IndicatorRelease(hIrMacd); hIrMacd = INVALID_HANDLE; }
    if(hIrSar != INVALID_HANDLE) { IndicatorRelease(hIrSar); hIrSar = INVALID_HANDLE; }
    hIrMacd = iMACD(_Symbol, PERIOD_M15, 12, 26, 9, PRICE_CLOSE);
@@ -254,8 +263,9 @@ bool QN_IronOpen(int side, int slm, int tpm, double span, datetime now, datetime
    if(!SymbolInfoTick(_Symbol, tk)) return false;
    double base = iOpen(_Symbol, PERIOD_M30, 0);
    if(base <= 0.0) return false;   // bar-open anchor must exist; avoid mixing bid anchor with ask fill
-   double sl = base - (double)side * (double)slm * span;
-   double tp = base + (double)side * (double)tpm * span;
+   // v1.09: fixed structural bracket SL 1.5*span / TP 4R = 6.0*span (seed slm/tpm no longer used)
+   double sl = base - (double)side * IRON_SL_SPAN * span;
+   double tp = base + (double)side * (IRON_SL_SPAN * IRON_TP_R) * span;
    double entryPx = (side > 0) ? tk.ask : tk.bid;
    if(entryPx <= 0.0) return false;
    double lots = BL_LotForOrder(side, entryPx, sl, g_blFixedMode, g_blFixedLot, g_blRiskPct);
@@ -264,7 +274,7 @@ bool QN_IronOpen(int side, int slm, int tpm, double span, datetime now, datetime
    ulong pos = 0;
    if(!BL_SendMarket(side > 0, lots, sl, tp, g_blMagic + IRON_MAGIC_OFF, "QN|IRON", pos)) return false;
    g_irSigBar = bar0;
-   g_irSigDir = side; g_irSigSlm = slm; g_irSigTpm = tpm; g_irSigVotes = 0;
+   g_irSigDir = side; g_irSigSlm = 3; g_irSigTpm = 12; g_irSigVotes = 0;   // display RR 4.00
    g_irSigSl = NormalizeDouble(sl, g_blDigits);
    g_irSigTp = NormalizeDouble(tp, g_blDigits);
    g_irSigFallback = false;
@@ -339,6 +349,8 @@ string QN_IronNextStr(datetime now)
 
 void QN_IronTick(datetime now)
 {
+   // v1.09 breakeven at +2R on closed M5 bars (shared helper; no trailing for Iron)
+   QN_SuTrailTick(g_blMagic + IRON_MAGIC_OFF, false, 0.0, 0.0, true, IRON_BE_R, INVALID_HANDLE);
    datetime bar0 = iTime(_Symbol, PERIOD_M30, 0);
    if(bar0 <= 0) return;
    if(bar0 == g_irLastBar0)
@@ -371,8 +383,8 @@ void QN_IronTick(datetime now)
       bool pass = (side != 0 && hourOk && trendOk && volOk);
       g_irEvalConsensus = pass;
       g_irEvalSide = pass ? side : 0;
-      g_irEvalSlm = slm;
-      g_irEvalTpm = tpm;
+      g_irEvalSlm = 3;
+      g_irEvalTpm = 12;
       if(fresh && pass && QN_IronEntryAllowed(now))
       {
          if(span > 0.0) QN_IronOpen(side, slm, tpm, span, now, bar0);

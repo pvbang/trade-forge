@@ -1,5 +1,5 @@
 //+------------------------------------------------------------------+
-//| Quantum Neon v1.06.mq5 - Quantum Neon EA v1.06 (XAUUSD, MT5)     |
+//| Quantum Neon v1.09.mq5 - Quantum Neon EA v1.09 (XAUUSD, MT5)     |
 //| Lightweight multi-strategy EA built from Gold Beaver 5.58 core   |
 //| signals + Forge Trend-Pullback (F1plus) engine:                  |
 //|  - H1 Pivot Scalper (default, best on real ticks + delay)        |
@@ -9,12 +9,15 @@
 //|  - Trend DCA (trend pullback entries + bounded basket DCA)       |
 //|  - UT Bot DCA (v1.04: per-bar UT Bot on chart TF, auto HTF bias) |
 //|  - Iron Stops (v1.06: M30 analog-pattern bracket engine)         |
+//|  - DeMark TD Continuation (v1.08: M30+H1 TD13/9P vs H4 trend, 2ATR SL, 4R TP) |
+//|  - Market Maker Sweep (v1.09: 3-pool sweeps + 3.75xATR chandelier trail from +2R, 12R cap)       |
+//|  - Pivot & Key Levels (v1.09: H1 all-level break 3.5R/reject 5.5R, SL 1.25ATR, triple-EMA)|
 //| Neon CCanvas dashboard (live/visual only, ~1 Hz), fast backtest. |
 //+------------------------------------------------------------------+
 #property copyright "TradeForge"
-#property version   "1.06"
+#property version   "1.09"
 #property strict
-#property description "Quantum Neon v1.06 - lightweight multi-strategy EA: H1 Pivot Scalper (default), Triple Pivot, Breakout Matrix/Duo, Trend Pullback ATR, H1 Pivot Swing, Trend DCA, UT Bot DCA, Iron Stops."
+#property description "Quantum Neon v1.09 - lightweight multi-strategy EA: H1 Pivot Scalper (default), Triple Pivot, Breakout Matrix/Duo, Trend Pullback ATR, H1 Pivot Swing, Trend DCA, UT Bot DCA, Iron Stops, DeMark TD Continuation, Market Maker Sweep, Pivot & Key Levels."
 
 enum ENUM_QN_STRATEGY
 {
@@ -26,7 +29,10 @@ enum ENUM_QN_STRATEGY
    QN_STRAT_PIVOT_SWING      = 5, // H1 Pivot Swing - filtered H1 pivot breakouts, wide ATR SL/TP
    QN_STRAT_TREND_DCA        = 6, // Trend DCA - trend pullback entries + bounded basket DCA
    QN_STRAT_UTBOT_DCA        = 7, // UT Bot DCA - per-bar UT Bot entries on current chart TF, auto higher-TF bias
-   QN_STRAT_IRON_STOPS       = 8  // Iron Stops - M30 5-close analog DB votes + span-multiple SL/TP (port)
+   QN_STRAT_IRON_STOPS       = 8, // Iron Stops - daily schedule M30, fixed SL 1.5span / TP 4R + BE 2R, H4 trend
+   QN_STRAT_DEMARK_TD        = 9, // DeMark TD Continuation - M30+H1 TD13/9P vs H4 trend, 2ATR SL / 4R TP
+   QN_STRAT_MM_SWEEP         = 10, // Market Maker Sweep - H1 prev-day + M30/H1 London sweeps, multi-TF trend
+   QN_STRAT_PIVOT_LEVELS     = 11  // Pivot & Key Levels - H1 all-level break/reject + triple-EMA trend, 3R/5R TP
 };
 
 enum ENUM_QN_LOT_MODE
@@ -58,6 +64,9 @@ input bool InpShowSignals = true; // Draw strategy signals on chart (live & visu
 #include "SwingEngine.mqh"
 #include "DcaEngine.mqh"
 #include "IronEngine.mqh"
+#include "DemarkEngine.mqh"
+#include "MakerEngine.mqh"
+#include "PivotEngine.mqh"
 #include "Dash.mqh"
 #include "SignalFx.mqh"
 
@@ -67,6 +76,9 @@ bool     g_isTrend = false;
 bool     g_isSwing = false;
 bool     g_isDca = false;
 bool     g_isIron = false;
+bool     g_isDemark = false;
+bool     g_isMaker = false;
+bool     g_isPivot = false;
 long     g_last15Bucket = -1;
 datetime g_dayKey = 0;
 double   g_dayStartEq = 0.0;
@@ -273,6 +285,9 @@ string QN_StrategyName()
       case QN_STRAT_TREND_DCA:        return "Trend DCA";
       case QN_STRAT_UTBOT_DCA:        return "UT Bot DCA";
       case QN_STRAT_IRON_STOPS:       return "Iron Stops";
+      case QN_STRAT_DEMARK_TD:        return "DeMark TD Continuation";
+      case QN_STRAT_MM_SWEEP:         return "Market Maker Sweep";
+      case QN_STRAT_PIVOT_LEVELS:     return "Pivot & Key Levels";
    }
    return "?";
 }
@@ -425,6 +440,9 @@ int OnInit()
    g_isSwing = false;
    g_isDca = false;
    g_isIron = false;
+   g_isDemark = false;
+   g_isMaker = false;
+   g_isPivot = false;
    BL_UseHoggy = false;
    BL_UseUbs = false;
    switch(InpStrategy)
@@ -438,6 +456,9 @@ int OnInit()
       case QN_STRAT_TREND_DCA:         g_isDca = true; if(!QN_DcaInit(false)) { Print("QN_INIT_FAIL dca handles"); return INIT_FAILED; } break;
       case QN_STRAT_UTBOT_DCA:         g_isDca = true; if(!QN_DcaInit(true)) { Print("QN_INIT_FAIL utbot dca handles"); return INIT_FAILED; } break;
       case QN_STRAT_IRON_STOPS:        g_isIron = true; if(!QN_IronInit()) { Print("QN_INIT_FAIL iron init"); return INIT_FAILED; } break;
+      case QN_STRAT_DEMARK_TD:         g_isDemark = true; if(!QN_DemarInit()) { Print("QN_INIT_FAIL demark init"); return INIT_FAILED; } break;
+      case QN_STRAT_MM_SWEEP:          g_isMaker = true; if(!QN_MakerInit()) { Print("QN_INIT_FAIL maker init"); return INIT_FAILED; } break;
+      case QN_STRAT_PIVOT_LEVELS:      g_isPivot = true; if(!QN_PivotInit()) { Print("QN_INIT_FAIL pivot init"); return INIT_FAILED; } break;
    }
    g_dayKey = 0;
    g_peakEq = AccountInfoDouble(ACCOUNT_EQUITY);
@@ -468,7 +489,7 @@ int OnInit()
    // 15 s timer for the core heartbeat; non-visual scalper/trend/swing modes have no timer.
    if(g_dashAllowed || (InpShowSignals && CQNDash::AllowedNow())) EventSetTimer(QN_DASH_TIMER_SEC);
    else if(g_isCore) EventSetTimer(QN_CORE_HB_SEC);
-   PrintFormat("QN_INIT version=1.06 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% maxSpread=%d magic=%I64d channels=%d",
+   PrintFormat("QN_INIT version=1.09 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% maxSpread=%d magic=%I64d channels=%d",
                EnumToString(InpStrategy), EnumToString(InpLotMode), InpFixedLot, InpRiskPercent,
                InpMaxSpreadPoints, InpMagic, g_chCount);
    return INIT_SUCCEEDED;
@@ -481,6 +502,9 @@ void OnDeinit(const int reason)
    if(g_isSwing) QN_SwingDeinit();
    if(g_isDca) QN_DcaDeinit();
    if(g_isIron) QN_IronDeinit();
+   if(g_isDemark) QN_DemarDeinit();
+   if(g_isMaker) QN_MakerDeinit();
+   if(g_isPivot) QN_PivotDeinit();
    g_dash.Clear();
    QN_FxDeinit();
    QN_WatermarkRemove();
@@ -573,6 +597,18 @@ void OnTick()
    else if(g_isIron)
    {
       QN_IronTick(now);
+   }
+   else if(g_isDemark)
+   {
+      QN_DemarTick(now);
+   }
+   else if(g_isMaker)
+   {
+      QN_MakerTick(now);
+   }
+   else if(g_isPivot)
+   {
+      QN_PivotTick(now);
    }
    else
    {

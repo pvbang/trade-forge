@@ -1,0 +1,320 @@
+//+------------------------------------------------------------------+
+//| StratUtil.mqh — shared helpers for indicator-derived strategies  |
+//| (DeMark TD, Market Maker sweep, Pivot & Key Levels)              |
+//+------------------------------------------------------------------+
+#ifndef QN_STRATUTIL_MQH
+#define QN_STRATUTIL_MQH
+
+#include "Exec.mqh"
+
+//--- US DST (2nd Sunday March 02:00 -> 1st Sunday November 02:00).
+//    Vantage XAUUSD+ server clock is UTC+2 in winter and UTC+3 in summer.
+bool QN_SuIsUSDST(const MqlDateTime &dt)
+{
+   if(dt.mon > 3 && dt.mon < 11) return true;
+   if(dt.mon < 3 || dt.mon > 11) return false;
+   int y = dt.year, m = dt.mon;
+   MqlDateTime first;
+   first.year = y; first.mon = m; first.day = 1; first.hour = 0; first.min = 0; first.sec = 0;
+   first.day_of_week = 0;
+   datetime f = StructToTime(first);
+   TimeToStruct(f, first);
+   int sun1 = 1 + ((7 - first.day_of_week) % 7);
+   int sun = (m == 3) ? (sun1 + 7) : sun1;
+   if(dt.day == sun) return (m == 3) ? (dt.hour >= 2) : (dt.hour < 2);
+   return (m == 3) ? (dt.day > sun) : (dt.day < sun);
+}
+
+int QN_SuServerOffsetMin(datetime serverTime)
+{
+   MqlDateTime dt;
+   TimeToStruct(serverTime, dt);
+   return QN_SuIsUSDST(dt) ? 180 : 120;
+}
+
+//--- server time -> broker-clock UTC (session clock used by the EAFree guides)
+datetime QN_SuToUtc(datetime serverTime)
+{
+   return (datetime)((long)serverTime - (long)QN_SuServerOffsetMin(serverTime) * 60);
+}
+
+int QN_SuUtcHour(datetime serverTime)
+{
+   MqlDateTime dt;
+   TimeToStruct(QN_SuToUtc(serverTime), dt);
+   return dt.hour;
+}
+
+int QN_SuPosCount(long magic)
+{
+   int cnt = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != magic) continue;
+      cnt++;
+   }
+   return cnt;
+}
+
+//--- shared entry gate: one position at a time, strategy guards + spread/session checks
+bool QN_SuEntryAllowed(long magic, int spreadMax, datetime now)
+{
+   if(!g_blAllowEntries) return false;
+   if(!BL_TradeSessionOpen(now) || BL_InMarketClosedCooldown(now)) return false;
+   if(!BL_SpreadOk()) return false;
+   if(SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) > spreadMax) return false;
+   if(QN_SuPosCount(magic) > 0) return false;
+   return true;
+}
+
+//--- market entry bracketed from the signal bar close / ATR:
+//    SL = signalClose - side*slMult*atr ; TP = fill + side*tpR*|fill - SL|
+bool QN_SuSendBracket(int side, double sigClose, double atrVal, double slMult, double tpR,
+                      long magic, string comment, double &slOut, double &tpOut)
+{
+   slOut = 0.0; tpOut = 0.0;
+   if(side == 0 || atrVal <= 0.0 || sigClose <= 0.0) return false;
+   MqlTick tk;
+   if(!SymbolInfoTick(_Symbol, tk)) return false;
+   double entryPx = (side > 0) ? tk.ask : tk.bid;
+   if(entryPx <= 0.0) return false;
+   double sl = sigClose - (double)side * slMult * atrVal;
+   if((side > 0 && sl >= entryPx) || (side < 0 && sl <= entryPx)) return false;
+   double risk = MathAbs(entryPx - sl);
+   if(risk <= 0.0) return false;
+   double tp = entryPx + (double)side * tpR * risk;
+   double lots = BL_LotForOrder(side, entryPx, sl, g_blFixedMode, g_blFixedLot, g_blRiskPct);
+   if(lots <= 0.0) return false;
+   if(!BL_MoneyOk(side > 0, lots, entryPx)) return false;
+   ulong pos = 0;
+   if(!BL_SendMarket(side > 0, lots, sl, tp, magic, comment, pos)) return false;
+   slOut = NormalizeDouble(sl, g_blDigits);
+   tpOut = NormalizeDouble(tp, g_blDigits);
+   return true;
+}
+
+//--- previous completed week high/low (server calendar week, Mon-Sun) from D1 bars
+bool QN_SuPrevWeekHL(datetime refServerTime, double &pwh, double &pwl)
+{
+   pwh = 0.0; pwl = 0.0;
+   MqlDateTime dt;
+   TimeToStruct(refServerTime, dt);
+   int dow = dt.day_of_week;                 // 0=Sun, 1=Mon ... 6=Sat
+   int daysSinceMon = (dow == 0) ? 6 : (dow - 1);
+   datetime refDay = (datetime)((long)refServerTime / 86400 * 86400);
+   datetime weekStart = (datetime)((long)refDay - (long)daysSinceMon * 86400);
+   datetime prevStart = (datetime)((long)weekStart - 7 * 86400);
+   bool any = false;
+   double hi = 0.0, lo = 0.0;
+   for(int k = 1; k <= 30; k++)
+   {
+      datetime t = iTime(_Symbol, PERIOD_D1, k);
+      if(t <= 0) break;
+      if(t >= weekStart) continue;
+      if(t < prevStart) break;
+      double h = iHigh(_Symbol, PERIOD_D1, k);
+      double l = iLow(_Symbol, PERIOD_D1, k);
+      if(h <= 0.0 || l <= 0.0) continue;
+      if(!any) { hi = h; lo = l; any = true; }
+      else { if(h > hi) hi = h; if(l < lo) lo = l; }
+   }
+   if(!any) return false;
+   pwh = hi; pwl = lo;
+   return true;
+}
+
+//--- EMA trend helper: sign of fast EMA vs slow EMA at last closed bar (shift 1)
+int QN_SuEmaTrend(int hFast, int hSlow)
+{
+   if(hFast == INVALID_HANDLE || hSlow == INVALID_HANDLE) return 0;
+   double a[1], b[1];
+   if(CopyBuffer(hFast, 0, 1, 1, a) != 1) return 0;
+   if(CopyBuffer(hSlow, 0, 1, 1, b) != 1) return 0;
+   if(a[0] > b[0]) return 1;
+   if(a[0] < b[0]) return -1;
+   return 0;
+}
+
+//--- bracket entry from an explicit structural SL price; TP = tpR * |fill - SL|
+bool QN_SuSendBracketSL(int side, double slPrice, double tpR, long magic, string comment,
+                        double &slOut, double &tpOut)
+{
+   slOut = 0.0; tpOut = 0.0;
+   if(side == 0 || slPrice <= 0.0 || tpR <= 0.0) return false;
+   MqlTick tk;
+   if(!SymbolInfoTick(_Symbol, tk)) return false;
+   double entryPx = (side > 0) ? tk.ask : tk.bid;
+   if(entryPx <= 0.0) return false;
+   if((side > 0 && slPrice >= entryPx) || (side < 0 && slPrice <= entryPx)) return false;
+   double risk = MathAbs(entryPx - slPrice);
+   if(risk <= 0.0) return false;
+   double tp = entryPx + (double)side * tpR * risk;
+   double lots = BL_LotForOrder(side, entryPx, slPrice, g_blFixedMode, g_blFixedLot, g_blRiskPct);
+   if(lots <= 0.0) return false;
+   if(!BL_MoneyOk(side > 0, lots, entryPx)) return false;
+   ulong pos = 0;
+   if(!BL_SendMarket(side > 0, lots, slPrice, tp, magic, comment, pos)) return false;
+   slOut = NormalizeDouble(slPrice, g_blDigits);
+   tpOut = NormalizeDouble(tp, g_blDigits);
+   return true;
+}
+
+
+//+------------------------------------------------------------------+
+//| v1.09 shared trade management: M5-bar-close trailing stop and    |
+//| breakeven (research-verified on XAUUSD+ M5 path 2019-2026).      |
+//|  - processes positions of one magic once per NEW M5 bar, using   |
+//|    the just-closed M5 bar high/low (same as the Python M5-path   |
+//|    backtester); modifications happen at the M5 bar open.         |
+//|  - risk unit = |entry - initial SL| recovered from the opening   |
+//|    deal (DEAL_SL), so trailing/BE survive EA restarts.           |
+//|  - atrVal = ATR14(signal TF, shift 1) sampled when the position  |
+//|    is first seen (right after entry it is the signal-bar ATR).   |
+//|  - BE: once favourable extreme reaches entry +/- beR*risk, move  |
+//|    SL to entry. Trail: once fav reaches entry +/- startR*risk,   |
+//|    SL = MFE -/+ trailMult*atrVal (chandelier).                   |
+//+------------------------------------------------------------------+
+#define QN_SU_TR_MAX 32
+ulong    g_suTrTicket[QN_SU_TR_MAX];
+double   g_suTrRisk[QN_SU_TR_MAX];
+double   g_suTrAtr[QN_SU_TR_MAX];
+double   g_suTrMfe[QN_SU_TR_MAX];
+bool     g_suTrActive[QN_SU_TR_MAX];
+bool     g_suTrBeDone[QN_SU_TR_MAX];
+datetime g_suTrLastM5 = 0;
+
+void QN_SuTrailReset()
+{
+   for(int i = 0; i < QN_SU_TR_MAX; i++)
+   {
+      g_suTrTicket[i] = 0; g_suTrRisk[i] = 0.0; g_suTrAtr[i] = 0.0; g_suTrMfe[i] = 0.0;
+      g_suTrActive[i] = false; g_suTrBeDone[i] = false;
+   }
+   g_suTrLastM5 = 0;
+}
+
+void QN_SuTrailTick(long magic, bool useTrail, double trailMult, double startR,
+                    bool useBE, double beR, int hAtrMain,
+                    int hAtrAlt = INVALID_HANDLE, string altTag = "")
+{
+   datetime m5 = iTime(_Symbol, PERIOD_M5, 0);
+   if(m5 <= 0) return;
+   if(m5 == g_suTrLastM5) return;
+   g_suTrLastM5 = m5;
+   datetime barTime = iTime(_Symbol, PERIOD_M5, 1);
+   double hi1 = iHigh(_Symbol, PERIOD_M5, 1);
+   double lo1 = iLow(_Symbol, PERIOD_M5, 1);
+   if(barTime <= 0 || hi1 <= 0.0 || lo1 <= 0.0) return;
+   MqlTick tk;
+   if(!SymbolInfoTick(_Symbol, tk)) return;
+   double minDist = BL_MinStopDistance();
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong tkt = PositionGetTicket(i);
+      if(tkt == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != magic) continue;
+      bool isBuy = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+      int dir = isBuy ? 1 : -1;
+      double entry = PositionGetDouble(POSITION_PRICE_OPEN);
+      double curSL = PositionGetDouble(POSITION_SL);
+      double curTP = PositionGetDouble(POSITION_TP);
+      datetime posTime = (datetime)PositionGetInteger(POSITION_TIME);
+      if(entry <= 0.0) continue;
+      int slot = -1;
+      for(int s = 0; s < QN_SU_TR_MAX; s++) if(g_suTrTicket[s] == tkt) { slot = s; break; }
+      if(slot < 0)
+      {
+         for(int s2 = 0; s2 < QN_SU_TR_MAX; s2++) if(g_suTrTicket[s2] == 0) { slot = s2; break; }
+         if(slot < 0) continue;
+         double initSl = 0.0;
+         if(HistorySelectByPosition((long)tkt))
+         {
+            int nd = HistoryDealsTotal();
+            for(int d = 0; d < nd; d++)
+            {
+               ulong dtk = HistoryDealGetTicket(d);
+               if(dtk == 0) continue;
+               if((ENUM_DEAL_ENTRY)HistoryDealGetInteger(dtk, DEAL_ENTRY) == DEAL_ENTRY_IN)
+               {
+                  double dsl = HistoryDealGetDouble(dtk, DEAL_SL);
+                  if(dsl > 0.0) { initSl = dsl; break; }
+               }
+            }
+         }
+         double risk = 0.0;
+         if(initSl > 0.0) risk = MathAbs(entry - initSl);
+         else if(curSL > 0.0 && MathAbs(curSL - entry) > 1e-9) risk = MathAbs(entry - curSL);
+         double atrVal = 0.0;
+         int hUse = hAtrMain;
+         if(altTag != "" && hAtrAlt != INVALID_HANDLE && StringFind(PositionGetString(POSITION_COMMENT), altTag) >= 0) hUse = hAtrAlt;
+         if(hUse != INVALID_HANDLE)
+         {
+            double ab[1];
+            if(CopyBuffer(hUse, 0, 1, 1, ab) == 1) atrVal = ab[0];
+         }
+         g_suTrTicket[slot] = tkt;
+         g_suTrRisk[slot] = risk;
+         g_suTrAtr[slot] = atrVal;
+         g_suTrMfe[slot] = entry;
+         g_suTrActive[slot] = (curSL > 0.0 && (curSL - entry) * dir > 1e-9);
+         g_suTrBeDone[slot] = (curSL > 0.0 && (curSL - entry) * dir >= -1e-9);
+      }
+      if(barTime < posTime) continue;
+      double riskS = g_suTrRisk[slot];
+      if(riskS <= 0.0) continue;
+      double mfe = g_suTrMfe[slot];
+      if(isBuy) { if(hi1 > mfe) mfe = hi1; } else { if(lo1 < mfe) mfe = lo1; }
+      g_suTrMfe[slot] = mfe;
+      double fav = isBuy ? hi1 : lo1;
+      if(useBE && !g_suTrBeDone[slot])
+      {
+         bool reached = isBuy ? (fav >= entry + beR * riskS) : (fav <= entry - beR * riskS);
+         if(reached)
+         {
+            double cand = entry;
+            bool better = isBuy ? (curSL <= 0.0 || cand > curSL + 1e-9) : (curSL <= 0.0 || cand < curSL - 1e-9);
+            if(!better) g_suTrBeDone[slot] = true;
+            else
+            {
+               bool okDist = isBuy ? (cand <= tk.bid - minDist - _Point) : (cand >= tk.ask + minDist + _Point);
+               if(okDist && BL_ModifySLTP(tkt, cand, curTP, true)) { curSL = cand; g_suTrBeDone[slot] = true; }
+            }
+         }
+      }
+      if(useTrail)
+      {
+         if(!g_suTrActive[slot])
+         {
+            bool reached = isBuy ? (fav >= entry + startR * riskS) : (fav <= entry - startR * riskS);
+            if(reached) g_suTrActive[slot] = true;
+         }
+         double atv = g_suTrAtr[slot];
+         if(g_suTrActive[slot] && atv > 0.0)
+         {
+            double cand = isBuy ? (mfe - trailMult * atv) : (mfe + trailMult * atv);
+            bool better = isBuy ? (curSL <= 0.0 || cand > curSL + 0.01 * atv) : (curSL <= 0.0 || cand < curSL - 0.01 * atv);
+            if(better)
+            {
+               bool okDist = isBuy ? (cand <= tk.bid - minDist - _Point) : (cand >= tk.ask + minDist + _Point);
+               if(okDist && BL_ModifySLTP(tkt, cand, curTP, true)) { curSL = cand; }
+            }
+         }
+      }
+   }
+   for(int s = 0; s < QN_SU_TR_MAX; s++)
+   {
+      ulong t = g_suTrTicket[s];
+      if(t == 0) continue;
+      if(!PositionSelectByTicket(t))
+      {
+         g_suTrTicket[s] = 0; g_suTrRisk[s] = 0.0; g_suTrAtr[s] = 0.0; g_suTrMfe[s] = 0.0;
+         g_suTrActive[s] = false; g_suTrBeDone[s] = false;
+      }
+   }
+}
+
+#endif
