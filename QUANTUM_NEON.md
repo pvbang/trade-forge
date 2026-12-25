@@ -563,13 +563,13 @@ So với v1.08 (bảng trên): Market Maker +96% (2024), +29% (2025), **+558%** 
 **Input mới (default = hành vi cũ/tốt nhất, không giảm lợi nhuận):**
 | Input | Default | Ý nghĩa |
 |---|---|---|
-| `InpComboMaxTotal` | 10 | Combo: tổng vị thế mở tối đa (0 = không giới hạn) |
+| `InpComboMaxTotal` | 0 (uncapped; trước 10/20) | Combo: tổng vị thế mở tối đa (0 = không giới hạn) |
 | `InpComboMaxDir` | 0 | Combo: trần cùng chiều (0 = TẮT — giữ lợi nhuận; đặt 5 từng giảm ~50% lãi $, chỉ giảm 5–7pp DD nên mặc định tắt) |
-| `InpMaxPosDM` | 8 | DeMark TD: max vị thế (trước 5) |
-| `InpMaxPosMM` | 8 | Market Maker: max vị thế (trước 5) |
-| `InpMaxPosPivot` | 12 | Pivot & Key Levels: max vị thế (trước 8) |
-| `InpMaxPosIron` | 3 | Iron Stops: max vị thế |
-| `InpMaxPosMR` | 6 | Pullback Mean-Reversion: max vị thế |
+| `InpMaxPosDM` | 999 (uncapped) | DeMark TD: max vị thế |
+| `InpMaxPosMM` | 999 (uncapped) | Market Maker: max vị thế |
+| `InpMaxPosPivot` | 999 (uncapped) | Pivot & Key Levels: max vị thế |
+| `InpMaxPosIron` | 999 (uncapped) | Iron Stops: max vị thế |
+| `InpMaxPosMR` | 999 (uncapped) | Pullback Mean-Reversion: max vị thế |
 
 **Quét giới hạn (Python M5-path 2019–2026, fixed lot 0.01 → $ = tổng pnl giá, không lãi kép; unweighted):**
 - MM: mc5 $4 547 → mc8/999 $4 594 (+1%); DM: mc5 $4 663 → mc8/999 $4 774 (+2,4%); PV: mc8 $10 080 → mc12/999 $10 202 (+1,2%); Iron: mc2 $2 168 → mc3/999 $2 198 (+1,4%); MR: mc6 $580 tốt nhất (mc10 $543, mc999 $534 → giữ 6). → nâng default DM 8, MM 8, PV 12 để không bỏ tín hiệu (mọi tín hiệu được vào khi đủ điều kiện), giữ MR 6, Iron 3, Combo total 10 (mc999 chỉ thêm +6% netR so với cap10 trong mô phỏng weighted, DD cao hơn — người dùng có thể đặt 0/15/20 tùy khẩu vị).
@@ -615,3 +615,26 @@ So với v1.08 (bảng trên): Market Maker +96% (2024), +29% (2025), **+558%** 
 - **ORB: không đưa vào Combo** (MT5 fixed 2024 −$169, Aug −$123; Python fixed-lot lạc quan hơn real ticks do spread/execution); vẫn để thành strategy enum 14 + preset riêng để người dùng tự bật nếu muốn.
 - Engulfing H1: không chọn (lỗ 2019–2021, giảm % tháng dương). MM M15 London: không thêm (yếu, 4/8 năm dương).
 - Inputs mặc định v1.13: `InpComboMaxTotal=20`, `InpComboMaxDir=0`, `InpMaxPosDM=12`, `InpMaxPosMM=8`, `InpMaxPosPivot=16`, `InpMaxPosIron=3`, `InpMaxPosMR=6`, `InpMaxPosORB=3`.
+
+### 9.12 Mở khóa trần vị thế (uncapped, default v1.13 final) — kết quả MT5 thực tế
+
+**Thay đổi default theo yêu cầu "muốn không cap trần":** `InpComboMaxTotal = 0` (không giới hạn), `InpMaxPosDM/MM/Pivot/Iron/MR/ORB = 999` (không giới hạn). Vẫn đổi được qua input nếu muốn giới hạn lại. (Sửa kèm lỗi preset: các file `*_Fixed.set` mới tạo trước đó bị copy nhầm từ preset Risk → đã tạo lại đúng `InpLotMode=0`; vì vậy các kết quả "Fixed" của ORB/Combo ghi ở §9.11 thực chất là Risk mode 0.5% — kết quả đúng: ORB Risk 2024 −$169, 2025 +$551, 2026 +$122, Aug −$123 nên vẫn giữ ORB ngoài Combo.)
+
+**MT5 real ticks — Combo Risk 0.5% (cùng code v1.13, chỉ khác trần):**
+| Kỳ | Cap 20 (InpComboMaxTotal=20) | Uncapped (0 + maxPos 999) | Chênh |
+|---|---|---|---|
+| 2024 | 2 308 lệnh · +$19 316,73 · PF1.11 · DD51,3% | 2 450 · +$15 341,02 · PF1.09 · DD52,9% | −21% |
+| 2025 | 2 998 · +$417 704,40 · PF1.49 · DD74,9% | 3 306 · +$498 615,04 · PF1.53 · DD76,6% | **+19%** |
+| 2026 | 2 788 · +$93 428,78 · PF1.32 · DD50,5% | 2 956 · +$102 734,46 · PF1.28 · DD53,8% | **+10%** |
+| 08–12/2026 | 1 088 · +$23 138,60 · PF1.42 · DD47,2% | 1 172 · +$22 633,35 · PF1.36 · DD50,0% | −2% |
+| **Tổng 2024–26** | **$530 450** | **$616 690** | **+16%** |
+
+**MT5 real ticks — Combo Fixed thật (0.01, sizing ×1/×2):**
+- 2026: cap20 2 788/+$16 855,54 PF1.36 DD38,2% vs uncapped 2 956/+$17 438,96 PF1.35 DD37,1% (+3,5%).
+- 08–12/2026: cap20 1 088/+$7 986,65 PF1.58 DD29,6% vs uncapped 1 172/+$7 433,47 PF1.48 DD32,5% (−7%).
+
+**Single strategy (Risk 0.5%, 2026):**
+- Pivot maxPos 16 → 999: 1 778/+$24 510,73 PF1.27 DD44,8% → 1 886/+$32 750,39 PF1.28 DD47,5% (**+34%**, thêm 108 lệnh).
+- DeMark maxPos 12 → 999: cùng 645 lệnh +$10 016,62 PF1.39 DD33% (trần 12 không chặn lệnh nào ở 2026 → không đổi).
+
+**Kết luận:** Uncapped giúp tổng lợi nhuận 3 năm +16% (nhờ 2025/2026 nhiều lệnh hơn & lãi kép), đổi lại 2024 và Aug–Dec 2026 thấp hơn nhẹ (−21%/−2% trong Risk; −7% Aug Fixed) và DD tăng nhẹ 1–3pp. Đã đặt default uncapped theo yêu cầu; nếu muốn tránh nhịp kém Aug/2024 có thể đặt `InpComboMaxTotal=20`, `InpMaxPosPivot=16`.

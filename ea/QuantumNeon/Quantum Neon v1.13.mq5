@@ -57,14 +57,14 @@ input int InpMaxSpreadPoints = 300; // Max spread (points)
 input int InpSlippagePoints = 50; // Max slippage (points)
 input long InpMagic = 909; // Base magic number
 input group "=== POSITION LIMITS ==="
-input int InpComboMaxTotal = 20; // Combo: max total open positions (0 = unlimited)
+input int InpComboMaxTotal = 0; // Combo: max total open positions (0 = unlimited, default uncapped)
 input int InpComboMaxDir = 0; // Combo: max open positions per direction (0 = off)
-input int InpMaxPosDM = 12; // DeMark TD (M30+M15+H1): max open positions
-input int InpMaxPosMM = 8; // Market Maker: max open positions
-input int InpMaxPosPivot = 16; // Pivot & Key Levels (H1+M30): max open positions
-input int InpMaxPosIron = 3; // Iron Stops: max open positions
-input int InpMaxPosMR = 6; // Pullback Mean-Reversion: max open positions
-input int InpMaxPosORB = 3; // Opening Range Breakout: max open positions
+input int InpMaxPosDM = 999; // DeMark TD (M30+M15+H1): max open positions (999 = uncapped)
+input int InpMaxPosMM = 999; // Market Maker: max open positions (999 = uncapped)
+input int InpMaxPosPivot = 999; // Pivot & Key Levels (H1+M30): max open positions (999 = uncapped)
+input int InpMaxPosIron = 999; // Iron Stops: max open positions (999 = uncapped)
+input int InpMaxPosMR = 999; // Pullback Mean-Reversion: max open positions (999 = uncapped)
+input int InpMaxPosORB = 999; // Opening Range Breakout: max open positions (999 = uncapped)
 input group "=== DASHBOARD ==="
 input bool InpShowDashboard = true; // Show dashboard (live & visual tester only)
 input bool InpShowSignals = true; // Draw strategy signals on chart (live & visual tester only)
