@@ -16,7 +16,7 @@
 #resource "assets\\qn_toggle_open.bmp"
 #resource "assets\\qn_toggle_min.bmp"
 
-#define QN_VER "v1.13"
+#define QN_VER "v1.14"
 #define QN_CURVE_MAX 128
 
 // Shared HUD anchor (read by SignalFx to dock the signal strip beside the HUD)
@@ -47,10 +47,27 @@ struct QNDashState
    int      winsToday, lossesToday;
 };
 
+// Subclass CCanvas to expose fast native ArrayCopy of static chrome pixels
+class CQNCanvas : public CCanvas
+{
+public:
+   void SavePixels(uint &dst[]) const
+   {
+      ArrayCopy(dst, m_pixels);
+   }
+   bool RestorePixels(const uint &src[])
+   {
+      int n = ArraySize(m_pixels);
+      if(n <= 0 || ArraySize(src) != n) return false;
+      ArrayCopy(m_pixels, src);
+      return true;
+   }
+};
+
 class CQNDash
 {
 private:
-   CCanvas   m_cv;
+   CQNCanvas m_cv;
    bool      m_enabled, m_created, m_avOk, m_avSmOk, m_tglReady;
    bool      m_minimized;
    string    m_name, m_btnName;
@@ -59,6 +76,11 @@ private:
    int       m_ox, m_oy;            // transparent margin inside the bitmap
    QNDashState m_st;
    uint      m_av[], m_avSm[];
+   uint      m_bgFull[], m_bgCompact[];
+   bool      m_bgFullReady, m_bgCompactReady;
+   string    m_bgStrategy;
+   uint      m_lastHash;
+   uint      m_curveVer;
    double    m_curve[QN_CURVE_MAX];
    int       m_curveN;
 
@@ -253,10 +275,9 @@ private:
       else if(s.statusKind == 2) { clr = cRed; bg = cRedBg; bd = cRedBd; }
    }
 
-   //--- smooth equity curve card (monotone cubic + thin AA line) ---
-   void DrawCurveCard(int x, int y, int w, int h)
+   //--- smooth equity curve plot inside pre-baked curve card frame ---
+   void DrawCurvePlot(int x, int y, int w, int h)
    {
-      Card(x, y, w, h, 10, cPlot, cCardBd);
       int px0 = x + 8, py0 = y + 8;
       int pw = w - 16, ph = h - 16;
       if(pw < 8 || ph < 8 || m_curveN < 1) return;
@@ -364,11 +385,51 @@ private:
       Dot(lx, ly, 2, cCyan);
    }
 
+   uint HashStep(uint h, uint v) const
+   {
+      h ^= v;
+      h *= 16777619;
+      return h;
+   }
+
+   uint CalcStateHash(const QNDashState &s) const
+   {
+      uint h = 2166136261;
+      h = HashStep(h, m_minimized ? 1U : 0U);
+      h = HashStep(h, (uint)s.statusKind);
+      h = HashStep(h, (uint)s.posCount);
+      h = HashStep(h, (uint)s.pendCount);
+      h = HashStep(h, (uint)s.tradesToday);
+      h = HashStep(h, (uint)s.winsToday);
+      h = HashStep(h, (uint)s.lossesToday);
+      h = HashStep(h, (uint)(int)MathRound(s.spreadPts));
+      h = HashStep(h, (uint)(long)MathRound(s.equity * 100.0));
+      h = HashStep(h, (uint)(long)MathRound(s.balance * 100.0));
+      h = HashStep(h, (uint)(long)MathRound(s.totalPnlUsd * 100.0));
+      h = HashStep(h, (uint)(long)MathRound(s.totalPnlPct * 100.0));
+      h = HashStep(h, (uint)(long)MathRound(s.dayPnlUsd * 100.0));
+      h = HashStep(h, (uint)(long)MathRound(s.dayPnlPct * 100.0));
+      h = HashStep(h, (uint)(long)MathRound(s.ddTodayPct * 100.0));
+      h = HashStep(h, (uint)(long)MathRound(s.floatPnl * 100.0));
+      h = HashStep(h, (uint)(long)MathRound(s.openLots * 100.0));
+      h = HashStep(h, (uint)(long)MathRound(s.freeMargin));
+      h = HashStep(h, (uint)(long)MathRound(s.worstDailyDD * 100.0));
+      h = HashStep(h, (uint)(long)MathRound(s.maxPeakDD * 100.0));
+      h = HashStep(h, m_curveVer);
+      h = HashStep(h, (uint)((long)s.serverTime / 60)); // minute granularity (no 1 Hz redraws)
+      int slen = StringLen(s.strategy);
+      h = HashStep(h, (uint)slen);
+      for(int i = 0; i < slen; i++) h = HashStep(h, (uint)StringGetCharacter(s.strategy, i));
+      return h;
+   }
+
 public:
    CQNDash()
    {
       m_enabled = false; m_created = false; m_avOk = false; m_avSmOk = false;
       m_tglReady = false; m_minimized = false;
+      m_bgFullReady = false; m_bgCompactReady = false; m_bgStrategy = "";
+      m_lastHash = 0; m_curveVer = 0;
       m_name = "QuantumNeonHUD"; m_btnName = "QuantumNeonHUD_btn";
       m_wFull = 376; m_hFull = 428; m_wCompact = 384; m_hCompact = 48;
       m_ox = 3; m_oy = 3;
@@ -404,6 +465,8 @@ public:
    {
       m_enabled = enabled; m_x = x; m_y = y; m_created = false;
       m_minimized = false; m_tglReady = false; m_curveN = 0;
+      m_bgFullReady = false; m_bgCompactReady = false; m_bgStrategy = "";
+      m_lastHash = 0; m_curveVer = 0;
       m_w = m_wFull + 2 * m_ox; m_h = m_hFull + 2 * m_oy;
       if(m_enabled)
       {
@@ -419,12 +482,14 @@ public:
 
    void PushEquity(double eq)
    {
+      if(m_curveN >= 2 && MathAbs(eq - m_curve[m_curveN - 1]) < 0.01) return;
       if(m_curveN < QN_CURVE_MAX) m_curve[m_curveN++] = eq;
       else
       {
          for(int i = 1; i < QN_CURVE_MAX; i++) m_curve[i - 1] = m_curve[i];
          m_curve[QN_CURVE_MAX - 1] = eq;
       }
+      m_curveVer++;
    }
 
    void EnsureToggle()
@@ -478,8 +543,8 @@ public:
       m_minimized = !m_minimized;
       if(ObjectFind(0, m_btnName) >= 0) ObjectDelete(0, m_btnName);
       m_tglReady = false;
+      m_lastHash = 0;
       if(m_created) { m_cv.Destroy(); m_created = false; }
-      Render();
    }
    bool Enabled() const { return m_enabled; }
    bool CanvasReady() const { return m_created; }
@@ -500,60 +565,142 @@ public:
       return true;
    }
 
-   void Render()
+   // Returns true iff canvas pixels were updated (caller issues single ChartRedraw).
+   bool Render(bool force = false)
    {
-      if(!m_enabled) return;
-      if(!AllowedNow()) return;
+      if(!m_enabled) return false;
+      if(!AllowedNow()) return false;
       int W = m_minimized ? m_wCompact : m_wFull;
       int H = m_minimized ? m_hCompact : m_hFull;
-      if(m_enabled)
-      {
-         g_qnHudRight = m_x + m_ox + W;
-         g_qnHudTop   = m_y + m_oy;
-      }
+      g_qnHudRight = m_x + m_ox + W;
+      g_qnHudTop   = m_y + m_oy;
+
+      uint h = CalcStateHash(m_st);
+      bool sizeChanged = (!m_created || m_w != W + 2 * m_ox || m_h != H + 2 * m_oy);
+      if(!force && !sizeChanged && h == m_lastHash) return false;
+
       bool fresh = false;
-      if(!m_created || m_w != W + 2 * m_ox || m_h != H + 2 * m_oy)
+      if(sizeChanged)
       {
          if(m_created) m_cv.Destroy();
          m_w = W + 2 * m_ox; m_h = H + 2 * m_oy;
-         if(!Create()) return;
+         if(!Create()) return false;
          fresh = true;
       }
-      m_cv.Erase(0);
       if(m_minimized) DrawCompact(m_st);
       else Draw(m_st);
-      m_cv.Update(true);
+      m_cv.Update(false); // no synchronous ChartRedraw here; centralized in OnTimer
+      m_lastHash = h;
       if(fresh || !m_tglReady) EnsureToggle();
+      return true;
    }
 
-   //--- compact (minimized) layout ----------------------------------
-   void DrawCompact(const QNDashState &s)
+   //--- static chrome bakers (executed ONCE per mode/strategy) ------
+   void BakeStaticCompact()
    {
       int W = m_wCompact, H = m_hCompact;
+      m_cv.Erase(0);
       DrawChrome(W, H, 14, false);
-
-      // avatar
       if(!m_avSmOk)
       {
          int aw = 0, ah = 0;
          m_avSmOk = LoadBmp("::assets\\qn_avatar_s.bmp", m_avSm, aw, ah);
       }
       if(m_avSmOk) m_cv.BitBlt(10 + m_ox, 8 + m_oy, m_avSm, 32, 32, 0, 0, 32, 32);
-
-      // wordmark
       int tx = 51;
       Txt(tx, 12, "QUANTUM", cText, -82, "Segoe UI", FW_BOLD);
       int wq = TxtW("QUANTUM", -82, "Segoe UI", FW_BOLD);
-      int wn = TxtW("NEON", -82, "Segoe UI", FW_BOLD);
       Txt(tx + wq + 5, 12, "NEON", cCyan, -82, "Segoe UI", FW_BOLD);
-      int titleEnd = tx + wq + 5 + wn;
+      m_cv.SavePixels(m_bgCompact);
+      m_bgCompactReady = true;
+   }
 
-      // meta line: status dot + LIVE + strategy + symbol
+   void BakeStaticFull(const QNDashState &s)
+   {
+      int W = m_wFull, H = m_hFull;
+      m_cv.Erase(0);
+      DrawChrome(W, H, 15);
+      if(!m_avOk)
+      {
+         int aw = 0, ah = 0;
+         m_avOk = LoadBmp("::assets\\qn_avatar.bmp", m_av, aw, ah);
+      }
+      if(m_avOk) m_cv.BitBlt(16 + m_ox, 12 + m_oy, m_av, 40, 40, 0, 0, 40, 40);
+
+      int tx = 67;
+      Txt(tx, 18, "QUANTUM", cText, -96, "Segoe UI", FW_BOLD);
+      int wq = TxtW("QUANTUM", -96, "Segoe UI", FW_BOLD);
+      Txt(tx + wq + 6, 18, "NEON", cCyan, -96, "Segoe UI", FW_BOLD);
+      int wn = TxtW("NEON", -96, "Segoe UI", FW_BOLD);
+      int titleEnd = tx + wq + 6 + wn;
+
+      string ver = QN_VER;
+      int vw = TxtW(ver, -56, "Consolas", FW_BOLD) + 14;
+      int vx = titleEnd + 9, vy = 15;
+      RRect(vx, vy, vw, 17, 8, cCardBd);
+      RRect(vx + 1, vy + 1, vw - 2, 15, 7, 0x151D31);
+      Txt(vx + 7, vy + 5, ver, 0xA5B4FC, -56, "Consolas", FW_BOLD);
+
+      int sx = tx;
+      Txt(sx, 36, s.strategy, cSky, -64, "Segoe UI Semibold", FW_SEMIBOLD);
+      sx += TxtW(s.strategy, -64, "Segoe UI Semibold", FW_SEMIBOLD);
+      Txt(sx, 36, "  ·  ", cFaint, -64);
+      sx += TxtW("  ·  ", -64);
+      Txt(sx, 36, _Symbol + "  ·  " + QN_Tf(), cMuted, -64);
+
+      HLine(16, W - 16, 60, cLine);
+
+      // Static 2x2 metric card frames + titles
+      int tw = 168, thT = 58, tx0 = 16, tx1 = 192, ty1 = 70, ty2 = 136;
+      Card(tx0, ty1, tw, thT, 10, cCard, cCardBd);
+      Dot(tx0 + 14, ty1 + 12, 2, cCyan);
+      Txt(tx0 + 20, ty1 + 8, "EQUITY", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
+
+      Card(tx1, ty1, tw, thT, 10, cCard, cCardBd);
+      Dot(tx1 + 14, ty1 + 12, 2, cGreen);
+      Txt(tx1 + 20, ty1 + 8, "TOTAL P&L", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
+
+      Card(tx0, ty2, tw, thT, 10, cCard, cCardBd);
+      Dot(tx0 + 14, ty2 + 12, 2, cViolet);
+      Txt(tx0 + 20, ty2 + 8, "DAY P&L", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
+
+      Card(tx1, ty2, tw, thT, 10, cCard, cCardBd);
+      Dot(tx1 + 14, ty2 + 12, 2, cPink);
+      Txt(tx1 + 20, ty2 + 8, "DD TODAY", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
+
+      // Static positions card frame
+      int cy = 202, chh = 76;
+      Card(16, cy, W - 32, chh, 10, cCard, cCardBd);
+      Dot(29, cy + 13, 2, cViolet);
+      Txt(35, cy + 8, "POSITIONS", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
+      TxtR(W - 27, cy + 45, "FLOATING P&L", cFaint, -50, "Segoe UI Semibold", FW_SEMIBOLD);
+
+      // Static risk bar labels + empty tracks
+      int ry = 286, bw = 164, bx1 = 16, bx2 = 196;
+      Txt(bx1, ry, "DAILY LOSS", cMuted, -54, "Segoe UI Semibold", FW_SEMIBOLD);
+      RRect(bx1, ry + 15, bw, 5, 2, cTrack);
+      Txt(bx2, ry, "MAX DRAWDOWN", cMuted, -54, "Segoe UI Semibold", FW_SEMIBOLD);
+      RRect(bx2, ry + 15, bw, 5, 2, cTrack);
+
+      // Static equity curve title + plot frame
+      Txt(16, 316, "EQUITY CURVE", cMuted, -54, "Segoe UI Semibold", FW_SEMIBOLD);
+      Card(16, 332, W - 32, 84, 10, cPlot, cCardBd);
+
+      m_cv.SavePixels(m_bgFull);
+      m_bgFullReady = true;
+      m_bgStrategy  = s.strategy;
+   }
+
+   //--- compact (minimized) dynamic layout --------------------------
+   void DrawCompact(const QNDashState &s)
+   {
+      int W = m_wCompact;
+      if(!m_bgCompactReady || !m_cv.RestorePixels(m_bgCompact))
+         BakeStaticCompact();
+
       uint stClr = cGreen, stBg = cGreenBg, stBd = cGreenBd;
       StatusColors(s, stClr, stBg, stBd);
-      bool pulse = ((TimeCurrent() % 2) == 0);
-      uint dotClr = (s.statusKind == 0 && !pulse) ? Mix(cGreen, cGreenBg, 0.35) : stClr;
-      Dot(54, 30, 3, dotClr);
+      Dot(54, 30, 3, stClr);
       int lx = 62;
       Txt(lx, 28, s.status, stClr, -56, "Segoe UI Semibold", FW_SEMIBOLD);
       lx += TxtW(s.status, -56, "Segoe UI Semibold", FW_SEMIBOLD);
@@ -564,7 +711,6 @@ public:
       Txt(lx, 28, "  ·  " + _Symbol, cMuted, -56);
       lx += TxtW("  ·  " + _Symbol, -56);
 
-      // right block: equity + day / total P&L %
       int rx = W - 10 - 24 - 12;
       int avail = rx - lx - 8;
       if(avail < 40) avail = 40;
@@ -584,44 +730,14 @@ public:
       TxtR(rx - wT - wGap, 27, dStr, dayClr, pctSz, "Segoe UI", FW_SEMIBOLD);
    }
 
-   //--- full layout --------------------------------------------------
+   //--- full dynamic layout (single memcpy restore + dynamic text) --
    void Draw(const QNDashState &s)
    {
-      int W = m_wFull, H = m_hFull;
-      DrawChrome(W, H, 15);
+      int W = m_wFull;
+      if(!m_bgFullReady || m_bgStrategy != s.strategy || !m_cv.RestorePixels(m_bgFull))
+         BakeStaticFull(s);
 
-      //===== header =================================================
-      if(!m_avOk)
-      {
-         int aw = 0, ah = 0;
-         m_avOk = LoadBmp("::assets\\qn_avatar.bmp", m_av, aw, ah);
-      }
-      if(m_avOk) m_cv.BitBlt(16 + m_ox, 12 + m_oy, m_av, 40, 40, 0, 0, 40, 40);
-
-      int tx = 67;
-      Txt(tx, 18, "QUANTUM", cText, -96, "Segoe UI", FW_BOLD);
-      int wq = TxtW("QUANTUM", -96, "Segoe UI", FW_BOLD);
-      Txt(tx + wq + 6, 18, "NEON", cCyan, -96, "Segoe UI", FW_BOLD);
-      int wn = TxtW("NEON", -96, "Segoe UI", FW_BOLD);
-      int titleEnd = tx + wq + 6 + wn;
-
-      // version chip
-      string ver = QN_VER;
-      int vw = TxtW(ver, -56, "Consolas", FW_BOLD) + 14;
-      int vx = titleEnd + 9, vy = 15;
-      RRect(vx, vy, vw, 17, 8, cCardBd);
-      RRect(vx + 1, vy + 1, vw - 2, 15, 7, 0x151D31);
-      Txt(vx + 7, vy + 5, ver, 0xA5B4FC, -56, "Consolas", FW_BOLD);
-
-      // subtitle: strategy · symbol · timeframe
-      int sx = tx;
-      Txt(sx, 36, s.strategy, cSky, -64, "Segoe UI Semibold", FW_SEMIBOLD);
-      sx += TxtW(s.strategy, -64, "Segoe UI Semibold", FW_SEMIBOLD);
-      Txt(sx, 36, "  ·  ", cFaint, -64);
-      sx += TxtW("  ·  ", -64);
-      Txt(sx, 36, _Symbol + "  ·  " + QN_Tf(), cMuted, -64);
-
-      // status pill + toggle
+      // status pill (no 1-second blink pulse)
       uint stClr = cGreen, stBg = cGreenBg, stBd = cGreenBd;
       StatusColors(s, stClr, stBg, stBd);
       int sw = TxtW(s.status, -64, "Segoe UI Semibold", FW_SEMIBOLD);
@@ -630,62 +746,39 @@ public:
       int px = toggleX - 8 - pw, py = 19;
       RRect(px, py, pw, ph, ph / 2, stBd);
       RRect(px + 1, py + 1, pw - 2, ph - 2, ph / 2 - 1, stBg);
-      bool pulse = ((TimeCurrent() % 2) == 0);
-      uint dotClr = (s.statusKind == 0 && !pulse) ? Mix(cGreen, cGreenBg, 0.35) : stClr;
-      Dot(px + 13, py + 12, 3, dotClr);
+      Dot(px + 13, py + 12, 3, stClr);
       Txt(px + 22, py + 8, s.status, stClr, -64, "Segoe UI Semibold", FW_SEMIBOLD);
 
-      HLine(16, W - 16, 60, cLine);
+      //===== metric values (2 x 2) ==================================
+      int tw = 168, tx0 = 16, tx1 = 192, ty1 = 70, ty2 = 136;
 
-      //===== metric tiles (2 x 2) ===================================
-      int tw = 168, thT = 58, tx0 = 16, tx1 = 192, ty1 = 70, ty2 = 136;
-
-      // EQUITY
-      Card(tx0, ty1, tw, thT, 10, cCard, cCardBd);
-      Dot(tx0 + 14, ty1 + 12, 2, cCyan);
-      Txt(tx0 + 20, ty1 + 8, "EQUITY", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
       string eqTxt = WithCommas(DoubleToString(s.equity, 2));
       Txt(tx0 + 11, ty1 + 22, eqTxt, cText, FitSize(eqTxt, tw - 22, -112, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
       string balTxt = "BAL " + WithCommas(DoubleToString(s.balance, 2));
       Txt(tx0 + 11, ty1 + 42, balTxt, cFaint, FitSize(balTxt, tw - 22, -60));
 
-      // TOTAL P&L (whole account, all trades)
-      Card(tx1, ty1, tw, thT, 10, cCard, cCardBd);
-      Dot(tx1 + 14, ty1 + 12, 2, cGreen);
-      Txt(tx1 + 20, ty1 + 8, "TOTAL P&L", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
       uint tClr = (s.totalPnlUsd >= 0.0) ? cGreen : cRed;
       string totTxt = Money(s.totalPnlUsd, true);
       Txt(tx1 + 11, ty1 + 22, totTxt, tClr, FitSize(totTxt, tw - 22, -112, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
       string retTxt = StringFormat("RETURN %+.2f%%", s.totalPnlPct);
       Txt(tx1 + 11, ty1 + 42, retTxt, cFaint, FitSize(retTxt, tw - 22, -60));
 
-      // DAY P&L
-      Card(tx0, ty2, tw, thT, 10, cCard, cCardBd);
-      Dot(tx0 + 14, ty2 + 12, 2, cViolet);
-      Txt(tx0 + 20, ty2 + 8, "DAY P&L", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
       uint pnlClr = (s.dayPnlPct >= 0.0) ? cGreen : cRed;
       string pnlTxt = StringFormat("%+.2f%%", s.dayPnlPct);
       Txt(tx0 + 11, ty2 + 22, pnlTxt, pnlClr, FitSize(pnlTxt, tw - 22, -112, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
       string dayUsd = Money(s.dayPnlUsd, true);
       Txt(tx0 + 11, ty2 + 42, dayUsd, cFaint, FitSize(dayUsd, tw - 22, -60));
 
-      // DD TODAY
-      Card(tx1, ty2, tw, thT, 10, cCard, cCardBd);
-      Dot(tx1 + 14, ty2 + 12, 2, cPink);
-      Txt(tx1 + 20, ty2 + 8, "DD TODAY", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
       uint ddClr = (s.ddTodayPct > 2.0) ? cRed : (s.ddTodayPct > 1.0 ? cAmber : cGreen);
       string ddTxt = StringFormat("%.2f%%", s.ddTodayPct);
       Txt(tx1 + 11, ty2 + 22, ddTxt, ddClr, FitSize(ddTxt, tw - 22, -112, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
       string spreadTxt = "SPREAD " + IntegerToString((int)MathRound(s.spreadPts)) + " pts";
       Txt(tx1 + 11, ty2 + 42, spreadTxt, cFaint, FitSize(spreadTxt, tw - 22, -60));
 
-      //===== positions card =========================================
-      int cy = 202, chh = 76;
-      Card(16, cy, W - 32, chh, 10, cCard, cCardBd);
-      Dot(29, cy + 13, 2, cViolet);
-      Txt(35, cy + 8, "POSITIONS", cMuted, -56, "Segoe UI Semibold", FW_SEMIBOLD);
+      //===== positions dynamic content ==============================
+      int cy = 202;
       int posW = TxtW("POSITIONS", -56, "Segoe UI Semibold", FW_SEMIBOLD);
-      string clockTxt = TimeToString(s.serverTime, TIME_DATE | TIME_MINUTES | TIME_SECONDS);
+      string clockTxt = TimeToString(s.serverTime, TIME_DATE | TIME_MINUTES);
       int clkW = TxtW(clockTxt, -60, "Consolas", FW_BOLD);
       string tradeWord = (s.tradesToday == 1) ? "trade" : "trades";
       string metaHdr = StringFormat("  ·  %d %s today  ·  %s", s.tradesToday, tradeWord, s.lotInfo);
@@ -694,7 +787,6 @@ public:
          Txt(35 + posW, cy + 8, metaHdr, cFaint, FitSize(metaHdr, mAvail, -52, "Segoe UI", FW_SEMIBOLD));
       TxtR(W - 27, cy + 7, clockTxt, 0x93C5FD, -60, "Consolas", FW_BOLD);
 
-      // counts row
       int rowTop = cy + 25;
       int bigSize = -104, smallSize = -68;
       int baseY = rowTop + CapH(bigSize);
@@ -713,13 +805,10 @@ public:
       x += TxtW(c2, bigSize, "Segoe UI", FW_SEMIBOLD);
       Txt(x, smallTop, " pending", cMuted, smallSize);
 
-      // floating p&l (right)
       uint fClr = (s.floatPnl >= 0) ? cGreen : cRed;
       string fTxt = Money(s.floatPnl, true);
       TxtR(W - 27, rowTop, fTxt, fClr, FitSize(fTxt, (W - 27) - x - 12, -100, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
-      TxtR(W - 27, cy + 45, "FLOATING P&L", cFaint, -50, "Segoe UI Semibold", FW_SEMIBOLD);
 
-      // bottom row: today's win rate + exposure / free margin
       int closedToday = s.winsToday + s.lossesToday;
       string leftStr = "Trades " + IntegerToString(s.tradesToday);
       if(closedToday > 0)
@@ -736,34 +825,26 @@ public:
       Txt(27, cy + 58, leftStr, cMuted, fsz, "Segoe UI", FW_SEMIBOLD);
       TxtR(W - 27, cy + 58, rightStr, cFaint, fsz, "Segoe UI", FW_SEMIBOLD);
 
-      //===== risk bars ==============================================
-      int ry = 286;
-      int bw = 164;
-      int bx1 = 16, bx2 = 196;
-
+      //===== risk bar values & fills ================================
+      int ry = 286, bw = 164, bx1 = 16, bx2 = 196;
       bool dOn = (s.dailyLimit > 0.0);
       double rD = dOn ? s.ddTodayPct / s.dailyLimit : 0.0;
       uint fillD = (rD >= 0.8) ? cRed : (rD >= 0.5 ? cAmber : cGreen);
-      Txt(bx1, ry, "DAILY LOSS", cMuted, -54, "Segoe UI Semibold", FW_SEMIBOLD);
       TxtR(bx1 + bw, ry, dOn ? StringFormat("%.2f%% / %.2f%%", s.ddTodayPct, s.dailyLimit)
                              : StringFormat("OFF · %.1f%%", s.worstDailyDD),
            dOn ? 0xE2E8F0 : cFaint, -58, "Segoe UI", FW_SEMIBOLD);
-      RRect(bx1, ry + 15, bw, 5, 2, cTrack);
       if(dOn && rD > 0.005) RRect(bx1, ry + 15, (int)MathMax(5.0, bw * MathMin(rD, 1.0)), 5, 2, fillD);
 
       bool oOn = (s.overallLimit > 0.0);
       double rO = oOn ? s.maxPeakDD / s.overallLimit : 0.0;
       uint fillO = (rO >= 0.8) ? cRed : (rO >= 0.5 ? cAmber : cCyan);
-      Txt(bx2, ry, "MAX DRAWDOWN", cMuted, -54, "Segoe UI Semibold", FW_SEMIBOLD);
       TxtR(bx2 + bw, ry, oOn ? StringFormat("%.2f%% / %.2f%%", s.maxPeakDD, s.overallLimit)
                              : StringFormat("OFF · %.1f%%", s.maxPeakDD),
            oOn ? 0xE2E8F0 : cFaint, -58, "Segoe UI", FW_SEMIBOLD);
-      RRect(bx2, ry + 15, bw, 5, 2, cTrack);
       if(oOn && rO > 0.005) RRect(bx2, ry + 15, (int)MathMax(5.0, bw * MathMin(rO, 1.0)), 5, 2, fillO);
 
-      //===== tall smooth equity curve ================================
+      //===== equity curve delta & plot ==============================
       int qy = 316;
-      Txt(16, qy, "EQUITY CURVE", cMuted, -54, "Segoe UI Semibold", FW_SEMIBOLD);
       if(m_curveN >= 2)
       {
          double d = m_curve[m_curveN - 1] - m_curve[0];
@@ -772,13 +853,16 @@ public:
          uint dClr = (d >= 0.0) ? cGreen : cRed;
          TxtR(W - 16, qy, chg, dClr, FitSize(chg, W - 32 - 100, -56, "Segoe UI", FW_SEMIBOLD), "Segoe UI", FW_SEMIBOLD);
       }
-      DrawCurveCard(16, 332, W - 32, 84);
+      DrawCurvePlot(16, 332, W - 32, 84);
    }
 
    void Clear()
    {
       g_qnHudRight = 8;
       g_qnHudTop   = 12;
+      m_bgFullReady = false; m_bgCompactReady = false; m_bgStrategy = "";
+      m_lastHash = 0;
+      ArrayFree(m_bgFull); ArrayFree(m_bgCompact);
       if(ObjectFind(0, m_btnName) >= 0) ObjectDelete(0, m_btnName);
       m_tglReady = false;
       if(!m_created) return;

@@ -1,5 +1,5 @@
 //+------------------------------------------------------------------+
-//| Quantum Neon v1.13.mq5 - Quantum Neon EA v1.13 (XAUUSD, MT5)     |
+//| Quantum Neon v1.14.mq5 - Quantum Neon EA v1.14 (XAUUSD, MT5)     |
 //| Lightweight multi-strategy EA built from Gold Beaver 5.58 core   |
 //| signals + Forge Trend-Pullback (F1plus) engine:                  |
 //|  - H1 Pivot Scalper (default, best on real ticks + delay)        |
@@ -15,9 +15,9 @@
 //| Neon CCanvas dashboard (live/visual only, ~1 Hz), fast backtest. |
 //+------------------------------------------------------------------+
 #property copyright "TradeForge"
-#property version   "1.13"
+#property version   "1.14"
 #property strict
-#property description "Quantum Neon v1.13 - lightweight multi-strategy EA: H1 Pivot Scalper (default), Triple Pivot, Breakout Matrix/Duo, Trend Pullback ATR, H1 Pivot Swing, Trend DCA, UT Bot DCA, Iron Stops, DeMark TD Continuation, Market Maker Sweep, Pivot & Key Levels."
+#property description "Quantum Neon v1.14 - lightweight multi-strategy EA: H1 Pivot Scalper (default), Triple Pivot, Breakout Matrix/Duo, Trend Pullback ATR, H1 Pivot Swing, Trend DCA, UT Bot DCA, Iron Stops, DeMark TD Continuation, Market Maker Sweep, Pivot & Key Levels."
 
 enum ENUM_QN_STRATEGY
 {
@@ -106,10 +106,19 @@ double   g_maxPeakDdPct = 0.0;
 bool     g_dashAllowed = false;
 ulong    g_lastDashUs = 0;   // real-time (microseconds) of last successful HUD repaint
 ulong    g_lastDashTryUs = 0;
+ulong    g_lastFxUs = 0;
+ulong    g_lastTickUs = 0;
+ulong    g_tickSecStartUs = 0;
+int      g_ticksCurSec = 0;
+int      g_ticksLastSec = 0;
 datetime g_coreHbNext = 0;
-#define QN_DASH_TIMER_SEC 1
-#define QN_CORE_HB_SEC    15
-#define QN_DASH_MIN_REPAINT_US 900000UL   // ~1 Hz HUD refresh in real time (live & visual tester)
+#define QN_DASH_TIMER_SEC       1
+#define QN_CORE_HB_SEC          15
+#define QN_DASH_MIN_REPAINT_US  900000UL    // ~1 Hz HUD refresh in Visual Tester
+#define QN_UI_LIVE_FLAT_US      1500000UL   // 1.5 s calm refresh when flat in live
+#define QN_UI_LIVE_OPEN_US      3000000UL   // 3.0 s minimal refresh when exposure open in live
+#define QN_UI_POST_ORDER_US     2000000UL   // 2.0 s UI pause after any order/deal activity
+#define QN_UI_MAX_DEFER_US      15000000UL  // 15 s anti-starvation ceiling (only when no order in flight)
 
 //--- neon chart theme (applied once at init; restored on deinit)
 bool  g_themeApplied = false;
@@ -274,7 +283,7 @@ void QN_FlattenAll(string reason)
       if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
       long m = OrderGetInteger(ORDER_MAGIC);
       if(m < InpMagic || m > InpMagic + 80) continue;
-      BL_DeleteOrder(tk);
+      BL_DeleteOrder(tk, true);
    }
    for(int i = PositionsTotal() - 1; i >= 0; i--)
    {
@@ -283,7 +292,7 @@ void QN_FlattenAll(string reason)
       if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
       long m = PositionGetInteger(POSITION_MAGIC);
       if(m < InpMagic || m > InpMagic + 80) continue;
-      BL_ClosePosition(tk, "QN|" + reason);
+      BL_ClosePosition(tk, "QN|" + reason, true, true);
    }
 }
 
@@ -431,7 +440,7 @@ int OnInit()
    g_blFixedMode = (InpLotMode == QN_LOT_FIXED);
    g_blFixedLot = InpFixedLot;
    g_blRiskPct = InpRiskPercent;
-   g_qnMaxTotalPos = MathMax(0, InpMaxTotalPos);
+   g_blMaxTotalPos = MathMax(0, InpMaxTotalPos);
    g_blAllowEntries = true;
 
    g_isCore = false;
@@ -487,6 +496,12 @@ int OnInit()
    g_dashAllowed = InpShowDashboard && CQNDash::AllowedNow();
    if(g_dashAllowed) QN_AccountPnlInit();
    g_lastDashUs = 0;
+   g_lastDashTryUs = 0;
+   g_lastFxUs = 0;
+   g_lastTickUs = 0;
+   g_tickSecStartUs = 0;
+   g_ticksCurSec = 0;
+   g_ticksLastSec = 0;
    if(InpShowDashboard || InpShowSignals) QN_ApplyChartTheme();
    QN_FxInit(InpShowSignals);
    g_coreHbNext = TimeCurrent() + QN_CORE_HB_SEC;
@@ -495,7 +510,7 @@ int OnInit()
    // 15 s timer for the core heartbeat; non-visual scalper/trend/swing modes have no timer.
    if(g_dashAllowed || (InpShowSignals && CQNDash::AllowedNow())) EventSetTimer(QN_DASH_TIMER_SEC);
    else if(g_isCore) EventSetTimer(QN_CORE_HB_SEC);
-   PrintFormat("QN_INIT version=1.13 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% maxSpread=%d magic=%I64d channels=%d",
+   PrintFormat("QN_INIT version=1.14 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% maxSpread=%d magic=%I64d channels=%d",
                EnumToString(InpStrategy), EnumToString(InpLotMode), InpFixedLot, InpRiskPercent,
                InpMaxSpreadPoints, InpMagic, g_chCount);
    return INIT_SUCCEEDED;
@@ -519,54 +534,111 @@ void OnDeinit(const int reason)
    ChartRedraw(0);
 }
 
-//--- Timer (1 s when HUD is visible: live & visual tester; 15 s for non-visual core).
-//    - Core heartbeat keeps its ~15 s cadence (sim/time clock).
-//    - HUD repaint is gated by REAL elapsed time (~1 Hz, min 900 ms): simulated time in a
-//      visual backtest runs 100x+ faster than real time, so gating on server time would
-//      repaint at hundreds of Hz and lag the tester. GetMicrosecondCount() advances in real
-//      time inside the Strategy Tester (GetTickCount64 is frozen there).
-//    - HUD is never touched in OnTick. In non-visual backtest the HUD is fully skipped.
+void QN_TickRateUpdate(ulong nowUs, bool isTick)
+{
+   if(g_tickSecStartUs == 0)
+   {
+      g_tickSecStartUs = nowUs;
+      g_ticksCurSec = isTick ? 1 : 0;
+      g_ticksLastSec = 0;
+      return;
+   }
+   ulong elapsed = nowUs - g_tickSecStartUs;
+   if(elapsed >= 2000000UL)
+   {
+      g_ticksLastSec = 0;
+      g_ticksCurSec = isTick ? 1 : 0;
+      g_tickSecStartUs = nowUs;
+   }
+   else if(elapsed >= 1000000UL)
+   {
+      g_ticksLastSec = g_ticksCurSec;
+      g_ticksCurSec = isTick ? 1 : 0;
+      g_tickSecStartUs = nowUs;
+   }
+   else if(isTick)
+   {
+      g_ticksCurSec++;
+   }
+}
+
+// Trading-priority UI gate: skip ALL HUD/SignalFx work in live mode whenever orders are
+// in-flight, recently executed, imminently triggering, or during a high-volatility tick burst.
+// Initial HUD creation & 15s anti-starvation ceiling bypass only soft deferrals (never in-flight/post-order).
+bool QN_UiShouldDefer(ulong nowUs)
+{
+   if(MQLInfoInteger(MQL_TESTER)) return false;
+   if(BL_HasAsyncInFlight(nowUs)) return true;
+   if(g_blLastOrderActUs != 0 && (nowUs - g_blLastOrderActUs) < QN_UI_POST_ORDER_US) return true;
+   bool softBusy = (g_blTradeImminent || g_ticksCurSec >= 15 || g_ticksLastSec >= 20);
+   if(!softBusy) return false;
+   if(g_dashAllowed && !g_dash.CanvasReady()) return false;
+   ulong lastUiUs = MathMax(g_lastDashUs, g_lastFxUs);
+   if(lastUiUs != 0 && (nowUs - lastUiUs) >= QN_UI_MAX_DEFER_US) return false;
+   return true;
+}
+
+//--- Timer (1 s when HUD/Signals visible: live & visual tester; 15 s for non-visual core).
+//    - Core heartbeat ALWAYS runs on schedule (trading logic, never deferred).
+//    - HUD & SignalFx run ONLY here (ZERO UI work in OnTick) and yield completely whenever
+//      trading is busy, imminent, or bursting; combined into at most ONE ChartRedraw(0).
 void OnTimer()
 {
    datetime now = TimeCurrent();
-   if(g_themeApplied) QN_EnforceChartLook();
-   if(!g_dashAllowed) QN_FxRefresh();
    if(g_isCore)
    {
-      if(!g_dashAllowed) BL_CoreHeartbeat();
+      if(!g_dashAllowed && !g_fxActive) BL_CoreHeartbeat();
       else if(now >= g_coreHbNext)
       {
          g_coreHbNext = now + QN_CORE_HB_SEC;
          BL_CoreHeartbeat();
       }
    }
-   if(!g_dashAllowed) return;
    ulong nowUs = GetMicrosecondCount();
-   QN_FxRefresh();
-   if(g_dash.CanvasReady())
+   QN_TickRateUpdate(nowUs, false);
+   if(g_lastTickUs != 0 && (nowUs - g_lastTickUs) >= 1500000UL) g_blTradeImminent = false;
+   if(!g_dashAllowed && !g_fxActive) return;
+   if(QN_UiShouldDefer(nowUs)) return;
+
+   if(g_themeApplied) QN_EnforceChartLook();
+
+   ulong minGapUs = QN_DASH_MIN_REPAINT_US;
+   if(!MQLInfoInteger(MQL_TESTER))
+      minGapUs = QN_HasExposure() ? QN_UI_LIVE_OPEN_US : QN_UI_LIVE_FLAT_US;
+
+   bool fxDirty = false;
+   if(g_fxActive && (g_fxChartDirty || g_lastFxUs == 0 || (nowUs - g_lastFxUs) >= minGapUs))
    {
-      if(g_lastDashUs != 0 && (nowUs - g_lastDashUs) < QN_DASH_MIN_REPAINT_US) return;
+      fxDirty = QN_FxRefresh(g_fxChartDirty);
+      g_lastFxUs = nowUs;
    }
-   else
+
+   bool dashDirty = false;
+   if(g_dashAllowed)
    {
-      // Canvas creation not yet successful (e.g. chart still initializing at test start):
-      // retry at most once per 1 s real time, do not consume the repaint budget on failure.
-      if(g_lastDashTryUs != 0 && (nowUs - g_lastDashTryUs) < 1000000UL) return;
+      bool dashDue = false;
+      if(g_dash.CanvasReady())
+         dashDue = (g_lastDashUs == 0 || (nowUs - g_lastDashUs) >= minGapUs);
+      else
+         dashDue = (g_lastDashTryUs == 0 || (nowUs - g_lastDashTryUs) >= 1000000UL);
+
+      if(dashDue)
+      {
+         g_lastDashTryUs = nowUs;
+         QN_UpdateDash(now, AccountInfoDouble(ACCOUNT_EQUITY));
+         dashDirty = g_dash.Render(false);
+         if(g_dash.CanvasReady()) g_lastDashUs = nowUs;
+      }
    }
-   g_lastDashTryUs = nowUs;
-   QN_UpdateDash(now, AccountInfoDouble(ACCOUNT_EQUITY));
-   g_dash.Render();
-   if(g_dash.CanvasReady()) g_lastDashUs = nowUs;
+   if(dashDirty || fxDirty) ChartRedraw(0);
 }
 
-//--- Minimize / expand button on the HUD
+//--- Minimize / expand button on the HUD; defer chart-change redraws to OnTimer
 void OnChartEvent(const int id, const long &lparam, const double &dparam, const string &sparam)
 {
    if(id == CHARTEVENT_CHART_CHANGE)
    {
-      if(g_themeApplied) QN_EnforceChartLook();
-      QN_FxRefresh();
-      ChartRedraw(0);
+      g_fxChartDirty = true;
       return;
    }
    if(id != CHARTEVENT_OBJECT_CLICK) return;
@@ -574,18 +646,25 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
    if(g_dash.HandleButtonClick(sparam))
    {
       QN_UpdateDash(TimeCurrent(), AccountInfoDouble(ACCOUNT_EQUITY));
-      g_dash.Render();
+      g_dash.Render(true);
       g_lastDashUs = GetMicrosecondCount();
-      if(InpShowSignals) { g_fxLastUs = 0; QN_FxRefresh(); }
+      if(g_fxActive) { QN_FxRefresh(true); g_lastFxUs = g_lastDashUs; }
+      ChartRedraw(0);
    }
 }
 
 void OnTick()
 {
+   ulong nowUs = GetMicrosecondCount();
+   g_lastTickUs = nowUs;
+   QN_TickRateUpdate(nowUs, true);
+   g_blTradeImminent = false;
+
    datetime now = TimeCurrent();
    double equity = AccountInfoDouble(ACCOUNT_EQUITY);
    QN_GuardUpdate(now, equity);
    BL_VirtManage();
+   BL_TrimExcessPendingMargin(now);
 
    if(g_isCombo)
    {
@@ -639,12 +718,11 @@ void OnTick()
    {
       BL_ScalpTick(now);
    }
-   // UI/signal overlay last: throttled, never blocks or alters trading logic
-   QN_FxRefresh();
 }
 
 void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest &request, const MqlTradeResult &result)
 {
+   BL_OnTradeTransaction(trans, request, result);
    if(trans.type != TRADE_TRANSACTION_DEAL_ADD) return;
    if(!HistoryDealSelect(trans.deal)) return;
    if(g_dashAllowed) QN_AccountPnlOnDeal(trans.deal);

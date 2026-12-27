@@ -10,9 +10,15 @@
 
 #include "Exec.mqh"
 
-#define SC_HOGGY_SLOTS    10
-#define SC_HOGGY_QUEUE    600
-#define SC_UBS_GROUPS     3
+#define SC_HOGGY_SLOTS           10
+#define SC_HOGGY_QUEUE           600
+#define SC_UBS_GROUPS            3
+#define SC_HOGGY_REF_PRICE       2500.0
+#define SC_HOGGY_REF_ATR_PCT     0.0040
+#define SC_HOGGY_VOL_MIN         0.85
+#define SC_HOGGY_VOL_MAX         1.50
+#define SC_HOGGY_MAX_AT_PRICE    1
+#define SC_HOGGY_MAX_SPREAD_FRAC 0.30
 
 struct SHoggySlotCfg
 {
@@ -35,12 +41,17 @@ struct SHoggyItem
    int      slot;
    double   rawLvl;
    double   entry;
+   double   openPrice;
+   double   slDist;
+   double   itemScale;
+   double   itemVolMult;
    long     barIdx;
    ulong    ticket;
    datetime setupTime;
    datetime cooldownUntil;
    bool     movedAway;
    bool     crossedRaw;
+   bool     pendingSend;
    datetime lastTry;
    int      tries;
 };
@@ -66,6 +77,8 @@ datetime   g_hoggyLastH1Bar = 0;
 double     g_hoggyPrevBid = 0.0;
 double     g_hoggyPrevAsk = 0.0;
 datetime   g_hoggyPrevTickTime = 0;
+double     g_hoggyScale = 1.0;
+double     g_hoggyVolMult = 1.0;
 
 //--- UBS state
 ENUM_TIMEFRAMES g_ubsTf[SC_UBS_GROUPS];
@@ -89,11 +102,54 @@ int        g_nfpCount = 0;
 bool BL_UseHoggy = false;
 bool BL_UseUbs   = false;
 
+bool BL_HoggySlotEnabled(int s)
+{
+   // Slot 9 (magic+50) is an exact duplicate of slot 6 (only i3 differs); disable for new entries
+   // while keeping g_hslots[9] in the table for legacy open-position trailing & SwingEngine parity.
+   return (s >= 0 && s < SC_HOGGY_SLOTS && s != 9);
+}
+
 int BL_HoggySlotForMagic(long magic)
 {
    for(int s = 0; s < SC_HOGGY_SLOTS; s++)
       if(magic == g_blMagic + g_hslots[s].magicOff) return s;
    return -1;
+}
+
+double BL_HoggyFallbackScale(double refPrice)
+{
+   double ps = (refPrice > 0.0) ? (refPrice / SC_HOGGY_REF_PRICE) : 1.0;
+   return MathMax(10.0 * _Point, ps);
+}
+
+// Compute price + H1 ATR(14) regime scale once per H1 bar (0 per-tick cost).
+void BL_HoggyRefreshScale(double refPrice)
+{
+   double priceScale = (refPrice > 0.0) ? (refPrice / SC_HOGGY_REF_PRICE) : 1.0;
+   double volMult = 1.0;
+   MqlRates r[];
+   ArraySetAsSeries(r, true);
+   int n = CopyRates(_Symbol, PERIOD_H1, 1, 15, r);
+   if(n >= 15 && refPrice > 0.0)
+   {
+      double sumTr = 0.0;
+      for(int k = 0; k < 14; k++)
+      {
+         double tr = MathMax(r[k].high - r[k].low,
+                     MathMax(MathAbs(r[k].high - r[k + 1].close), MathAbs(r[k].low - r[k + 1].close)));
+         sumTr += tr;
+      }
+      double h1Atr = sumTr / 14.0;
+      if(h1Atr > 0.0)
+      {
+         double atrPct = h1Atr / refPrice;
+         volMult = atrPct / SC_HOGGY_REF_ATR_PCT;
+         if(volMult < SC_HOGGY_VOL_MIN) volMult = SC_HOGGY_VOL_MIN;
+         if(volMult > SC_HOGGY_VOL_MAX) volMult = SC_HOGGY_VOL_MAX;
+      }
+   }
+   g_hoggyVolMult = volMult;
+   g_hoggyScale   = MathMax(10.0 * _Point, priceScale * volMult);
 }
 
 void BL_HoggyReset()
@@ -103,7 +159,12 @@ void BL_HoggyReset()
    g_hoggyBarCounter = 100000;
    g_hoggyLastH1Bar = 0;
    g_hoggyPrevBid = 0.0; g_hoggyPrevAsk = 0.0; g_hoggyPrevTickTime = 0;
-   for(int i = 0; i < SC_HOGGY_QUEUE; i++) g_hq[i].state = 3;
+   g_hoggyScale = 1.0; g_hoggyVolMult = 1.0;
+   for(int i = 0; i < SC_HOGGY_QUEUE; i++)
+   {
+      g_hq[i].state = 3; g_hq[i].openPrice = 0.0; g_hq[i].slDist = 0.0;
+      g_hq[i].itemScale = 0.0; g_hq[i].itemVolMult = 1.0; g_hq[i].pendingSend = false;
+   }
 }
 
 void BL_UbsReset()
@@ -139,6 +200,28 @@ bool BL_HoggyIsPivot(int sIdx, int bar)
    return true;
 }
 
+// Fast array-backed pivot check for BL_HoggyInit backfill (avoids tens of thousands of iHigh/iLow calls)
+bool BL_HoggyIsPivotArr(int sIdx, int bar, const double &arr[], int arrLen)
+{
+   int nOlder = g_hslots[sIdx].i0;
+   int nNewer = g_hslots[sIdx].i1;
+   bool lookHigh = (g_hslots[sIdx].dir > 0);
+   if(bar < 1 || bar + nOlder >= arrLen) return false;
+   double val = arr[bar];
+   if(val <= 0.0) return false;
+   for(int k = MathMax(1, bar - nNewer); k <= bar - 1; k++)
+   {
+      double c = arr[k];
+      if(lookHigh ? (c >= val) : (c <= val)) return false;
+   }
+   for(int k = bar + 1; k <= bar + nOlder; k++)
+   {
+      double c = arr[k];
+      if(lookHigh ? (c > val) : (c < val)) return false;
+   }
+   return true;
+}
+
 void BL_HoggyEnqueue(int slotIdx, double rawLvl, long itemBarIdx)
 {
    for(int k = 0; k < g_hqCount; k++)
@@ -151,29 +234,50 @@ void BL_HoggyEnqueue(int slotIdx, double rawLvl, long itemBarIdx)
       if(g_hqCount >= SC_HOGGY_QUEUE) return;
       dst = g_hqCount++;
    }
-   double entry = MathRound(rawLvl * (1.0 - (double)g_hslots[slotIdx].dir * g_hslots[slotIdx].f0) * 100.0) / 100.0;
-   g_hq[dst].state = 0;
-   g_hq[dst].slot = slotIdx;
-   g_hq[dst].rawLvl = rawLvl;
-   g_hq[dst].entry = entry;
-   g_hq[dst].barIdx = itemBarIdx;
-   g_hq[dst].ticket = 0;
-   g_hq[dst].setupTime = 0;
+   double entry = BL_NormPrice(rawLvl * (1.0 - (double)g_hslots[slotIdx].dir * g_hslots[slotIdx].f0));
+   g_hq[dst].state         = 0;
+   g_hq[dst].slot          = slotIdx;
+   g_hq[dst].rawLvl        = rawLvl;
+   g_hq[dst].entry         = entry;
+   g_hq[dst].openPrice     = 0.0;
+   g_hq[dst].slDist        = 0.0;
+   g_hq[dst].itemScale     = 0.0;
+   g_hq[dst].itemVolMult   = 1.0;
+   g_hq[dst].barIdx        = itemBarIdx;
+   g_hq[dst].ticket        = 0;
+   g_hq[dst].setupTime     = 0;
    g_hq[dst].cooldownUntil = 0;
-   g_hq[dst].movedAway = false;
-   g_hq[dst].crossedRaw = false;
-   g_hq[dst].lastTry = 0;
-   g_hq[dst].tries = 0;
+   g_hq[dst].movedAway     = false;
+   g_hq[dst].crossedRaw    = false;
+   g_hq[dst].pendingSend   = false;
+   g_hq[dst].lastTry       = 0;
+   g_hq[dst].tries         = 0;
 }
 
-bool BL_ClosedMoveOver1Pt(ulong posId, double dir, datetime now)
+void BL_HoggyCompactQueue()
+{
+   int w = 0;
+   for(int r = 0; r < g_hqCount; r++)
+   {
+      if(g_hq[r].state == 3) continue;
+      if(w != r) g_hq[w] = g_hq[r];
+      w++;
+   }
+   for(int i = w; i < g_hqCount; i++) g_hq[i].state = 3;
+   g_hqCount = w;
+}
+
+// O(1) closed-move check via OnTradeTransaction ring buffer; narrow fallback ONLY HistorySelectByPosition
+// (NEVER calls 30-day HistorySelect inside OnTick).
+bool BL_ClosedMoveOverThresh(ulong posId, double openPxHint, double dir, double thresh)
 {
    if(posId == 0) return false;
-   if(!HistorySelectByPosition((long)posId))
-   {
-      if(!HistorySelect(now - 30 * 86400, now + 60)) return false;
-   }
-   double entryPx = 0.0, exitPx = 0.0;
+   double exitPx = 0.0;
+   if(openPxHint > 0.0 && BL_LookupClosedExit(posId, exitPx))
+      return ((exitPx - openPxHint) * dir > thresh);
+   if(!HistorySelectByPosition((long)posId)) return false;
+   double entryPx = openPxHint;
+   exitPx = 0.0;
    int tot = HistoryDealsTotal();
    for(int di = 0; di < tot; di++)
    {
@@ -181,18 +285,20 @@ bool BL_ClosedMoveOver1Pt(ulong posId, double dir, datetime now)
       if(dtk == 0) continue;
       if((ulong)HistoryDealGetInteger(dtk, DEAL_POSITION_ID) != posId) continue;
       long de = HistoryDealGetInteger(dtk, DEAL_ENTRY);
-      if(de == DEAL_ENTRY_IN) entryPx = HistoryDealGetDouble(dtk, DEAL_PRICE);
-      else if(de == DEAL_ENTRY_OUT || de == DEAL_ENTRY_INOUT) exitPx = HistoryDealGetDouble(dtk, DEAL_PRICE);
+      if(de == DEAL_ENTRY_IN && entryPx <= 0.0) entryPx = HistoryDealGetDouble(dtk, DEAL_PRICE);
+      else if(de == DEAL_ENTRY_OUT || de == DEAL_ENTRY_OUT_BY || de == DEAL_ENTRY_INOUT)
+         exitPx = HistoryDealGetDouble(dtk, DEAL_PRICE);
    }
-   return (entryPx > 0.0 && exitPx > 0.0 && (exitPx - entryPx) * dir > 1.0);
+   return (entryPx > 0.0 && exitPx > 0.0 && (exitPx - entryPx) * dir > thresh);
 }
 
-void BL_HoggyTrail(double bid, double ask)
+bool BL_HoggyTrail(const MqlTick &tk)
 {
+   bool sentReq = false;
    for(int i = PositionsTotal() - 1; i >= 0; i--)
    {
-      ulong tk = PositionGetTicket(i);
-      if(tk == 0) continue;
+      ulong posTk = PositionGetTicket(i);
+      if(posTk == 0) continue;
       if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
       int s = BL_HoggySlotForMagic(PositionGetInteger(POSITION_MAGIC));
       if(s < 0) continue;
@@ -201,20 +307,40 @@ void BL_HoggyTrail(double bid, double ask)
       double open = PositionGetDouble(POSITION_PRICE_OPEN);
       double curSL = PositionGetDouble(POSITION_SL);
       double curTP = PositionGetDouble(POSITION_TP);
-      double curPx = isBuy ? bid : ask;
-      double move = (curPx - open) * dir;
-      if(move >= 1.0 - 1e-9)
+      double curPx = isBuy ? tk.bid : tk.ask;
+      if(open <= 0.0 || curPx <= 0.0) continue;
+
+      double scale = (g_hoggyScale > 0.0) ? g_hoggyScale : BL_HoggyFallbackScale(open);
+      double vMult = (g_hoggyVolMult > 0.0) ? g_hoggyVolMult : 1.0;
+      for(int k = 0; k < g_hqCount; k++)
       {
-         double lockMove = MathMax(0.5 * move, move - open * (g_hslots[s].f3 / 100.0));
-         double candSL = NormalizeDouble(open + dir * lockMove, g_blDigits);
+         if(g_hq[k].state == 2 && g_hq[k].ticket == posTk)
+         {
+            if(g_hq[k].itemScale > 0.0) scale = g_hq[k].itemScale;
+            if(g_hq[k].itemVolMult > 0.0) vMult = g_hq[k].itemVolMult;
+            break;
+         }
+      }
+
+      double trailStart = 1.0 * scale;
+      double move = (curPx - open) * dir;
+      if(move >= trailStart - 1e-9)
+      {
+         double lockMove = MathMax(0.5 * move, move - open * (g_hslots[s].f3 * vMult / 100.0));
+         double candSL = BL_NormPrice(open + dir * lockMove);
          if(curSL <= 0.0 || (candSL - curSL) * dir > 1e-9)
-            BL_ModifySLTP(tk, candSL, curTP);
+         {
+            BL_ModifySLTP(posTk, candSL, curTP, false, true);
+            sentReq = true;
+         }
       }
    }
+   return sentReq;
 }
 
 void BL_HoggyReconcilePending()
 {
+   double matchTol = MathMax(5.0 * _Point, 0.25 * g_hoggyScale);
    for(int i = OrdersTotal() - 1; i >= 0; i--)
    {
       ulong tk = OrderGetTicket(i);
@@ -228,21 +354,107 @@ void BL_HoggyReconcilePending()
       for(int k = 0; k < g_hqCount; k++)
          if(g_hq[k].state == 1 && g_hq[k].ticket == tk) { known = true; break; }
       if(known) continue;
-      if(g_hqCount >= SC_HOGGY_QUEUE) continue;
-      int dst = g_hqCount++;
-      double p = OrderGetDouble(ORDER_PRICE_OPEN);
-      g_hq[dst].state = 1;
-      g_hq[dst].slot = s;
-      g_hq[dst].rawLvl = p;
-      g_hq[dst].entry = p;
-      g_hq[dst].barIdx = 0;
-      g_hq[dst].ticket = tk;
-      g_hq[dst].setupTime = (datetime)OrderGetInteger(ORDER_TIME_SETUP);
+
+      double p   = OrderGetDouble(ORDER_PRICE_OPEN);
+      double sl  = OrderGetDouble(ORDER_SL);
+      double dir = (g_hslots[s].dir > 0) ? 1.0 : -1.0;
+      double denom = 1.0 - dir * g_hslots[s].f0;
+      double raw = (denom > 0.0) ? BL_NormPrice(p / denom) : p;
+      double slDist = (sl > 0.0) ? MathAbs(p - sl) : (g_hslots[s].f1 * g_hoggyScale);
+
+      // Upgrade matching backfilled waiting item in-place to avoid duplicate queue entries
+      int dst = -1;
+      for(int k = 0; k < g_hqCount; k++)
+      {
+         if(g_hq[k].state == 0 && g_hq[k].slot == s && MathAbs(g_hq[k].entry - p) <= matchTol)
+         { dst = k; break; }
+      }
+      if(dst < 0)
+      {
+         for(int k = 0; k < g_hqCount; k++)
+            if(g_hq[k].state == 3) { dst = k; break; }
+         if(dst < 0)
+         {
+            if(g_hqCount >= SC_HOGGY_QUEUE) continue;
+            dst = g_hqCount++;
+         }
+         g_hq[dst].slot   = s;
+         g_hq[dst].rawLvl = raw;
+         g_hq[dst].entry  = p;
+         g_hq[dst].barIdx = g_hoggyBarCounter;
+      }
+      g_hq[dst].state         = 1;
+      g_hq[dst].openPrice     = 0.0;
+      g_hq[dst].slDist        = slDist;
+      g_hq[dst].itemScale     = g_hoggyScale;
+      g_hq[dst].itemVolMult   = g_hoggyVolMult;
+      g_hq[dst].ticket        = tk;
+      g_hq[dst].setupTime     = (datetime)OrderGetInteger(ORDER_TIME_SETUP);
       g_hq[dst].cooldownUntil = 0;
-      g_hq[dst].movedAway = false;
-      g_hq[dst].crossedRaw = false;
-      g_hq[dst].lastTry = 0;
-      g_hq[dst].tries = 0;
+      g_hq[dst].movedAway     = false;
+      g_hq[dst].crossedRaw    = false;
+      g_hq[dst].pendingSend   = false;
+      g_hq[dst].lastTry       = 0;
+      g_hq[dst].tries         = 0;
+   }
+}
+
+void BL_HoggyReconcilePositions()
+{
+   double matchTol = MathMax(5.0 * _Point, 0.50 * g_hoggyScale);
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      int s = BL_HoggySlotForMagic(PositionGetInteger(POSITION_MAGIC));
+      if(s < 0) continue;
+      bool known = false;
+      for(int k = 0; k < g_hqCount; k++)
+         if(g_hq[k].state == 2 && g_hq[k].ticket == tk) { known = true; break; }
+      if(known) continue;
+
+      double openPx = PositionGetDouble(POSITION_PRICE_OPEN);
+      double curSL  = PositionGetDouble(POSITION_SL);
+      double dir    = (g_hslots[s].dir > 0) ? 1.0 : -1.0;
+      double denom  = 1.0 - dir * g_hslots[s].f0;
+      double raw    = (denom > 0.0) ? BL_NormPrice(openPx / denom) : openPx;
+      double scale  = (g_hoggyScale > 0.0) ? g_hoggyScale : BL_HoggyFallbackScale(openPx);
+      double slDist = (curSL > 0.0 && (openPx - curSL) * dir > 0.0) ? MathAbs(openPx - curSL) : (g_hslots[s].f1 * scale);
+
+      int dst = -1;
+      for(int k = 0; k < g_hqCount; k++)
+      {
+         if(g_hq[k].state == 0 && g_hq[k].slot == s && MathAbs(g_hq[k].entry - openPx) <= matchTol)
+         { dst = k; break; }
+      }
+      if(dst < 0)
+      {
+         for(int k = 0; k < g_hqCount; k++)
+            if(g_hq[k].state == 3) { dst = k; break; }
+         if(dst < 0)
+         {
+            if(g_hqCount >= SC_HOGGY_QUEUE) continue;
+            dst = g_hqCount++;
+         }
+         g_hq[dst].slot   = s;
+         g_hq[dst].rawLvl = raw;
+         g_hq[dst].entry  = openPx;
+         g_hq[dst].barIdx = g_hoggyBarCounter;
+      }
+      g_hq[dst].state         = 2;
+      g_hq[dst].openPrice     = openPx;
+      g_hq[dst].slDist        = slDist;
+      g_hq[dst].itemScale     = scale;
+      g_hq[dst].itemVolMult   = g_hoggyVolMult;
+      g_hq[dst].ticket        = tk;
+      g_hq[dst].setupTime     = (datetime)PositionGetInteger(POSITION_TIME);
+      g_hq[dst].cooldownUntil = 0;
+      g_hq[dst].movedAway     = false;
+      g_hq[dst].crossedRaw    = false;
+      g_hq[dst].pendingSend   = false;
+      g_hq[dst].lastTry       = 0;
+      g_hq[dst].tries         = 0;
    }
 }
 
@@ -252,23 +464,38 @@ void BL_HoggyInit(double bid, double ask, datetime now)
    g_hoggyBarCounter = 100000;
    datetime h1Bar = iTime(_Symbol, PERIOD_H1, 0);
    g_hoggyLastH1Bar = h1Bar;
+   BL_HoggyRefreshScale(bid);
+
+   // Single CopyHigh/CopyLow for fast O(1) array-backed backfill
+   int needBars = 290;
+   double hArr[], lArr[];
+   ArraySetAsSeries(hArr, true);
+   ArraySetAsSeries(lArr, true);
+   int nh = CopyHigh(_Symbol, PERIOD_H1, 0, needBars, hArr);
+   int nl = CopyLow(_Symbol, PERIOD_H1, 0, needBars, lArr);
+   int nAvail = MathMin(nh, nl);
+
    for(int s = 0; s < SC_HOGGY_SLOTS; s++)
    {
+      if(!BL_HoggySlotEnabled(s)) continue;
       bool lookHigh = (g_hslots[s].dir > 0);
-      for(int b = g_hslots[s].i2; b >= g_hslots[s].i1 + 1; b--)
+      int maxB = MathMin(g_hslots[s].i2, nAvail - g_hslots[s].i0 - 1);
+      for(int b = maxB; b >= g_hslots[s].i1 + 1; b--)
       {
-         if(!BL_HoggyIsPivot(s, b)) continue;
-         double lvl = lookHigh ? iHigh(_Symbol, PERIOD_H1, b) : iLow(_Symbol, PERIOD_H1, b);
+         bool isPiv = lookHigh ? BL_HoggyIsPivotArr(s, b, hArr, nAvail) : BL_HoggyIsPivotArr(s, b, lArr, nAvail);
+         if(!isPiv) continue;
+         double lvl = lookHigh ? hArr[b] : lArr[b];
          bool broken = false;
          for(int c = b - g_hslots[s].i1 - 1; c >= 0; c--)
          {
-            double v = lookHigh ? iHigh(_Symbol, PERIOD_H1, c) : iLow(_Symbol, PERIOD_H1, c);
+            double v = lookHigh ? hArr[c] : lArr[c];
             if(lookHigh ? (v > lvl) : (v < lvl)) { broken = true; break; }
          }
          if(!broken) BL_HoggyEnqueue(s, lvl, g_hoggyBarCounter - b);
       }
    }
    BL_HoggyReconcilePending();
+   BL_HoggyReconcilePositions();
    g_hoggyPrevBid = bid;
    g_hoggyPrevAsk = ask;
    g_hoggyPrevTickTime = now;
@@ -276,11 +503,16 @@ void BL_HoggyInit(double bid, double ask, datetime now)
 
 void BL_HoggyTick(datetime now)
 {
-   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
-   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
-   if(bid <= 0.0 || ask <= 0.0) return;
+   MqlTick tk;
+   if(!SymbolInfoTick(_Symbol, tk) || tk.bid <= 0.0 || tk.ask <= 0.0) return;
 
-   BL_HoggyTrail(bid, ask);
+   // 1. Protect open positions FIRST; refresh tick if any order request went out
+   if(BL_HoggyTrail(tk))
+   {
+      if(!SymbolInfoTick(_Symbol, tk) || tk.bid <= 0.0 || tk.ask <= 0.0) return;
+   }
+   double bid = tk.bid;
+   double ask = tk.ask;
 
    datetime h1Bar = iTime(_Symbol, PERIOD_H1, 0);
    if(h1Bar <= 0) return;
@@ -293,8 +525,10 @@ void BL_HoggyTick(datetime now)
    {
       g_hoggyLastH1Bar = h1Bar;
       g_hoggyBarCounter++;
+      BL_HoggyRefreshScale(bid);
       for(int s = 0; s < SC_HOGGY_SLOTS; s++)
       {
+         if(!BL_HoggySlotEnabled(s)) continue;
          int b = g_hslots[s].i1 + 1;
          if(BL_HoggyIsPivot(s, b))
          {
@@ -310,11 +544,20 @@ void BL_HoggyTick(datetime now)
             if((g_hoggyBarCounter - g_hq[k].barIdx) > g_hslots[s].i2) g_hq[k].state = 3;
          }
       }
+      BL_HoggyCompactQueue();
    }
+
+   double scale    = (g_hoggyScale > 0.0) ? g_hoggyScale : BL_HoggyFallbackScale(bid);
+   double armGap   = 6.75 * scale;
+   double dedupTol = 1.0 * scale;
+   double spreadPx = ask - bid;
+   double minStopD = BL_MinStopDistance();
 
    MqlDateTime dt;
    TimeToStruct(now, dt);
    bool canPlace = (g_blAllowEntries && BL_TradeSessionOpen(now) && BL_SpreadOk() && !BL_InMarketClosedCooldown(now));
+   bool isTester = (MQLInfoInteger(MQL_TESTER) != 0);
+   int  sentStopsThisTick = 0;
 
    for(int k = 0; k < g_hqCount; k++)
    {
@@ -324,28 +567,34 @@ void BL_HoggyTick(datetime now)
       bool isBuy = (g_hslots[s].dir > 0);
       double dir = isBuy ? 1.0 : -1.0;
       int i4Sec = g_hslots[s].i4;
+      double itemScale = (g_hq[k].itemScale > 0.0) ? g_hq[k].itemScale : scale;
 
       if(st == 1)
       {
-         ulong tk = g_hq[k].ticket;
+         ulong ordTk = g_hq[k].ticket;
          datetime alignedCd = (datetime)((((long)now / i4Sec) + 1) * i4Sec);
-         if(OrderSelect(tk))
+         if(OrderSelect(ordTk))
          {
+            double mkt = isBuy ? ask : bid;
+            double nearBand = 0.5 * MathMax(g_hq[k].slDist, 1.0 * itemScale);
+            if(MathAbs((g_hq[k].entry - mkt) * dir) <= nearBand) g_blTradeImminent = true;
+
             bool expTimeHit = ((long)(now - g_hq[k].setupTime) >= (long)g_hslots[s].i3 * 3600);
             bool friLate = (dt.day_of_week == 5 && dt.hour >= 22);
             if(expTimeHit || friLate)
             {
-               if(BL_TradeSessionOpen(now) && BL_DeleteOrder(tk))
+               if(BL_TradeSessionOpen(now) && BL_DeleteOrder(ordTk, true))
                {
                   g_hq[k].state = 0;
                   g_hq[k].cooldownUntil = alignedCd;
                   g_hq[k].tries = 0;
+                  g_hq[k].pendingSend = false;
                }
             }
             continue;
          }
          ulong posTk = 0;
-         if(PositionSelectByTicket(tk)) posTk = tk;
+         if(PositionSelectByTicket(ordTk)) posTk = ordTk;
          else
          {
             for(int pi = PositionsTotal() - 1; pi >= 0; pi--)
@@ -364,24 +613,53 @@ void BL_HoggyTick(datetime now)
          {
             g_hq[k].ticket = posTk;
             g_hq[k].state = 2;
+            if(PositionSelectByTicket(posTk))
+            {
+               double fillPx = PositionGetDouble(POSITION_PRICE_OPEN);
+               double curSL  = PositionGetDouble(POSITION_SL);
+               double curTP  = PositionGetDouble(POSITION_TP);
+               g_hq[k].openPrice = fillPx;
+               // Post-fill adverse slippage SL re-anchor: cap risk back to intended slDist
+               double slD = g_hq[k].slDist;
+               if(slD > 0.0 && fillPx > 0.0)
+               {
+                  double advSlip = (fillPx - g_hq[k].entry) * dir;
+                  if(advSlip > 0.25 * slD)
+                  {
+                     double newSL = BL_NormPrice(fillPx - dir * slD);
+                     bool pastNewSL = isBuy ? (bid <= newSL + 1e-9) : (ask >= newSL - 1e-9);
+                     if(pastNewSL)
+                        BL_ClosePosition(posTk, "BL|slip-stop", true, true);
+                     else if(curSL <= 0.0 || (newSL - curSL) * dir > 1e-9)
+                        BL_ModifySLTP(posTk, newSL, curTP, false, true);
+                  }
+               }
+            }
             if(isBuy ? (bid > g_hq[k].rawLvl) : (bid < g_hq[k].rawLvl)) g_hq[k].crossedRaw = true;
          }
          else
          {
             bool wasFilled = false;
-            if(HistoryOrderSelect(tk))
-               wasFilled = (HistoryOrderGetInteger(tk, ORDER_STATE) == ORDER_STATE_FILLED);
+            if(HistoryOrderSelect(ordTk))
+               wasFilled = (HistoryOrderGetInteger(ordTk, ORDER_STATE) == ORDER_STATE_FILLED);
             if(wasFilled)
             {
                if(isBuy ? (bid > g_hq[k].rawLvl) : (bid < g_hq[k].rawLvl)) g_hq[k].crossedRaw = true;
-               if(g_hq[k].crossedRaw || BL_ClosedMoveOver1Pt(tk, dir, now)) g_hq[k].state = 3;
-               else { g_hq[k].state = 0; g_hq[k].cooldownUntil = alignedCd; g_hq[k].tries = 0; }
+               double retireThresh = 1.0 * itemScale;
+               if(g_hq[k].crossedRaw || BL_ClosedMoveOverThresh(ordTk, g_hq[k].openPrice, dir, retireThresh))
+                  g_hq[k].state = 3;
+               else
+               {
+                  g_hq[k].state = 0; g_hq[k].cooldownUntil = alignedCd;
+                  g_hq[k].tries = 0; g_hq[k].pendingSend = false;
+               }
             }
             else
             {
                g_hq[k].state = 0;
                g_hq[k].cooldownUntil = alignedCd;
                g_hq[k].tries = 0;
+               g_hq[k].pendingSend = false;
             }
          }
          continue;
@@ -389,64 +667,101 @@ void BL_HoggyTick(datetime now)
 
       if(st == 2)
       {
-         ulong tk = g_hq[k].ticket;
-         if(PositionSelectByTicket(tk))
+         ulong posTk = g_hq[k].ticket;
+         if(PositionSelectByTicket(posTk))
          {
+            if(g_hq[k].openPrice <= 0.0) g_hq[k].openPrice = PositionGetDouble(POSITION_PRICE_OPEN);
             if(isBuy ? (bid > g_hq[k].rawLvl) : (bid < g_hq[k].rawLvl)) g_hq[k].crossedRaw = true;
          }
          else
          {
-            bool retire = g_hq[k].crossedRaw || BL_ClosedMoveOver1Pt(tk, dir, now);
+            double retireThresh = 1.0 * itemScale;
+            bool retire = g_hq[k].crossedRaw || BL_ClosedMoveOverThresh(posTk, g_hq[k].openPrice, dir, retireThresh);
             if(retire) g_hq[k].state = 3;
             else
             {
                g_hq[k].state = 0;
                g_hq[k].cooldownUntil = (datetime)((((long)now / i4Sec) + 1) * i4Sec);
                g_hq[k].tries = 0;
+               g_hq[k].pendingSend = false;
             }
          }
          continue;
       }
 
       // st == 0 waiting
+      if(!BL_HoggySlotEnabled(s)) { g_hq[k].state = 3; continue; }
       if(isBuy ? (bid > g_hq[k].rawLvl) : (bid < g_hq[k].rawLvl)) { g_hq[k].state = 3; continue; }
       if(!canPlace) continue;
       if(now < g_hq[k].cooldownUntil) continue;
       if(dt.day_of_week == 5 && dt.hour > 21) continue;
 
-      double entry = NormalizeDouble(g_hq[k].entry, g_blDigits);
+      double entry = BL_NormPrice(g_hq[k].entry);
       double mkt = isBuy ? ask : bid;
       double gap = (entry - mkt) * dir;
-      if(gap <= 0.0) continue;
-      if(gap > 6.75) { g_hq[k].movedAway = true; continue; }
+      if(gap <= 0.0) { g_hq[k].pendingSend = false; continue; }
+      if(gap > armGap) { g_hq[k].movedAway = true; g_hq[k].pendingSend = false; continue; }
+
       double prevMkt = isBuy ? g_hoggyPrevAsk : g_hoggyPrevBid;
       double prevGap = (entry - prevMkt) * dir;
-      bool crossedIn = (g_hq[k].movedAway && g_hoggyPrevAsk > 0.0 && prevGap > 6.75);
-      bool newI4Bar = (g_hoggyPrevTickTime > 0 && ((long)now / i4Sec) != ((long)g_hoggyPrevTickTime / i4Sec));
-      // Transient send failure (requote/timeout/connection): retry on following ticks (<=5 attempts)
-      bool retryDue = (g_hq[k].tries > 0 && g_hq[k].tries < 5 && (long)(now - g_hq[k].lastTry) >= 1);
-      if(!crossedIn && !newI4Bar && !retryDue) continue;
+      bool crossedIn = (g_hq[k].movedAway && g_hoggyPrevAsk > 0.0 && prevGap > armGap);
+      bool newI4Bar  = (g_hoggyPrevTickTime > 0 && ((long)now / i4Sec) != ((long)g_hoggyPrevTickTime / i4Sec));
+      bool retryDue  = (g_hq[k].tries > 0 && g_hq[k].tries < 5 && (long)(now - g_hq[k].lastTry) >= 1);
+      if(!crossedIn && !newI4Bar && !retryDue && !g_hq[k].pendingSend) continue;
 
-      double sl = NormalizeDouble(entry - dir * g_hslots[s].f1, g_blDigits);
-      double tp = NormalizeDouble(entry + dir * g_hslots[s].f2, g_blDigits);
+      // Live per-tick sync cap: never block OnTick with multiple sequential OrderSend calls
+      if(!isTester && sentStopsThisTick >= 1)
+      {
+         g_hq[k].pendingSend = true;
+         g_blTradeImminent = true;
+         continue;
+      }
+
+      if(!BL_TotalPosAllows(isBuy ? 1 : -1)) { g_hq[k].pendingSend = false; continue; }
+
+      double slDist = MathMax(g_hslots[s].f1 * scale, minStopD + 2.0 * spreadPx);
+      double tpDist = g_hslots[s].f2 * scale;
+      // Relative spread guard: never enter if spread alone exceeds 30% of SL distance
+      if(spreadPx > SC_HOGGY_MAX_SPREAD_FRAC * slDist) { g_hq[k].pendingSend = false; continue; }
+      // Same-price anti-stacking
+      if(BL_CountSameSideNearPrice(isBuy, entry, dedupTol) >= SC_HOGGY_MAX_AT_PRICE)
+      {
+         g_hq[k].pendingSend = false;
+         continue;
+      }
+      g_blTradeImminent = true;
+
+      double sl = BL_NormPrice(entry - dir * slDist);
+      double tp = BL_NormPrice(entry + dir * tpDist);
       double lots = BL_LotForOrder(isBuy ? 1 : -1, entry, sl, g_blFixedMode, g_blFixedLot, g_blRiskPct);
-      if(lots <= 0.0) continue;
-      if(!BL_MoneyOk(isBuy, lots, entry)) continue;
+      if(lots <= 0.0) { g_hq[k].pendingSend = false; continue; }
+      // Risk mode already validated cumulative same-side margin inside BL_MarginCapLot
+      if(g_blFixedMode && !BL_MoneyOk(isBuy, lots, entry)) { g_hq[k].pendingSend = false; continue; }
+
       ulong ord = 0;
       if(BL_SendStop(isBuy, lots, entry, sl, tp, g_blMagic + g_hslots[s].magicOff, "BL|HOG" + IntegerToString(s), 0, ord) && ord != 0)
       {
-         g_hq[k].ticket = ord;
-         g_hq[k].setupTime = now;
-         g_hq[k].state = 1;
-         g_hq[k].tries = 0;
+         g_hq[k].ticket      = ord;
+         g_hq[k].setupTime   = now;
+         g_hq[k].state       = 1;
+         g_hq[k].openPrice   = 0.0;
+         g_hq[k].slDist      = slDist;
+         g_hq[k].itemScale   = scale;
+         g_hq[k].itemVolMult = g_hoggyVolMult;
+         g_hq[k].tries       = 0;
+         g_hq[k].pendingSend = false;
+         sentStopsThisTick++;
       }
       else
       {
-         g_hq[k].lastTry = now;
+         g_hq[k].lastTry     = now;
+         g_hq[k].pendingSend = false;
          if(BL_IsTransientRetcode(g_blLastRetcode)) g_hq[k].tries++;
          else g_hq[k].tries = 0;
       }
    }
+
+   while(g_hqCount > 0 && g_hq[g_hqCount - 1].state == 3) g_hqCount--;
 
    g_hoggyPrevBid = bid;
    g_hoggyPrevAsk = ask;
@@ -629,7 +944,7 @@ void BL_UbsFlattenAll()
 {
    for(int s = 0; s < 6; s++)
    {
-      if(g_ubsPend[s] != 0) { if(BL_DeleteOrder(g_ubsPend[s])) g_ubsPend[s] = 0; }
+      if(g_ubsPend[s] != 0) { if(BL_DeleteOrder(g_ubsPend[s], true)) g_ubsPend[s] = 0; }
    }
    for(int i = OrdersTotal() - 1; i >= 0; i--)
    {
@@ -638,7 +953,7 @@ void BL_UbsFlattenAll()
       if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
       long off = OrderGetInteger(ORDER_MAGIC) - (g_blMagic + 78);
       if(off < 0 || off >= SC_UBS_GROUPS) continue;
-      BL_DeleteOrder(tk);
+      BL_DeleteOrder(tk, true);
    }
    ulong tks[64];
    int cnt = 0;
@@ -651,7 +966,7 @@ void BL_UbsFlattenAll()
       if(off < 0 || off >= SC_UBS_GROUPS) continue;
       tks[cnt++] = tk;
    }
-   for(int i = 0; i < cnt; i++) BL_ClosePosition(tks[i], "BL|ubs-nfp");
+   for(int i = 0; i < cnt; i++) BL_ClosePosition(tks[i], "BL|ubs-nfp", true, true);
 }
 
 void BL_UbsTick(datetime now)
@@ -744,11 +1059,12 @@ void BL_UbsTick(datetime now)
             if(!BL_DeleteOrder(g_ubsPend[slot])) continue;
             g_ubsPend[slot] = 0;
          }
+         if(!BL_TotalPosAllows(isBuy ? 1 : -1)) continue;
          double sl = NormalizeDouble(entry + (isBuy ? -3.0 : 3.0), g_blDigits);
          double tp = NormalizeDouble(entry + (isBuy ? 10.0 : -10.0), g_blDigits);
          double lots = BL_LotForOrder(isBuy ? 1 : -1, entry, sl, g_blFixedMode, g_blFixedLot, g_blRiskPct);
          if(lots <= 0.0) continue;
-         if(!BL_MoneyOk(isBuy, lots, entry)) continue;
+         if(g_blFixedMode && !BL_MoneyOk(isBuy, lots, entry)) continue;
          ulong ord = 0;
          if(BL_SendStop(isBuy, lots, entry, sl, tp, g_blMagic + 78 + grp, "BL|UBS" + IntegerToString(grp), 0, ord) && ord != 0)
          {

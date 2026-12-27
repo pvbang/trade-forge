@@ -90,31 +90,7 @@ double BL_LowestM15(int bars)
 
 int BL_CountAtSamePrice(bool isBuy, double targetPrice)
 {
-   int cnt = 0;
-   for(int i = OrdersTotal() - 1; i >= 0; i--)
-   {
-      ulong t = OrderGetTicket(i);
-      if(t == 0) continue;
-      if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
-      long magic = OrderGetInteger(ORDER_MAGIC);
-      if(magic < g_blMagic || magic > g_blMagic + 80) continue;
-      ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
-      if(isBuy) { if(ot != ORDER_TYPE_BUY_LIMIT && ot != ORDER_TYPE_BUY_STOP) continue; }
-      else      { if(ot != ORDER_TYPE_SELL_LIMIT && ot != ORDER_TYPE_SELL_STOP) continue; }
-      if(MathAbs(OrderGetDouble(ORDER_PRICE_OPEN) - targetPrice) <= 1.0) cnt++;
-   }
-   for(int i = PositionsTotal() - 1; i >= 0; i--)
-   {
-      ulong t = PositionGetTicket(i);
-      if(t == 0) continue;
-      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
-      long magic = PositionGetInteger(POSITION_MAGIC);
-      if(magic < g_blMagic || magic > g_blMagic + 80) continue;
-      ENUM_POSITION_TYPE pt = (ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE);
-      if((pt == POSITION_TYPE_BUY) != isBuy) continue;
-      if(MathAbs(PositionGetDouble(POSITION_PRICE_OPEN) - targetPrice) <= 1.0) cnt++;
-   }
-   return cnt;
+   return BL_CountSameSideNearPrice(isBuy, targetPrice, 1.0);
 }
 
 bool BL_HasNearbyOrder(int side, double targetPrice)
@@ -348,7 +324,7 @@ void BL_CoreTrailBuy(const BlChanCfg &cfg, ulong ticket)
    double candSL = NormalizeDouble(openPrice * (1.0 + lockPct / 100.0), g_blDigits);
    if(candSL >= tk.bid) return;
    if(curSL > 0.0 && candSL <= curSL + 1e-9) return;
-   BL_ModifySLTP(ticket, candSL, curTP);
+   BL_ModifySLTP(ticket, candSL, curTP, false, true);
 }
 
 void BL_CoreTrailSell(const BlChanCfg &cfg, ulong ticket)
@@ -368,7 +344,7 @@ void BL_CoreTrailSell(const BlChanCfg &cfg, ulong ticket)
    double candSL = NormalizeDouble(openPrice * (1.0 - lockPct / 100.0), g_blDigits);
    if(candSL <= tk.ask) return;
    if(curSL > 0.0 && candSL >= curSL - 1e-9) return;
-   BL_ModifySLTP(ticket, candSL, curTP);
+   BL_ModifySLTP(ticket, candSL, curTP, false, true);
 }
 
 //--- place a core stop order (reference CorePlaceStopOrder)
@@ -623,7 +599,7 @@ void BL_CoreTickProtect()
          {
             double desiredSL = NormalizeDouble(openPr * (1.0 + lockPct / 100.0), g_blDigits);
             if(desiredSL <= tick.bid - minStopDist + 1e-9 && (curSL <= 0.0 || desiredSL > curSL + 1e-9))
-               BL_ModifySLTP(tk, desiredSL, curTP);
+               BL_ModifySLTP(tk, desiredSL, curTP, false, true);
          }
       }
       else if(ptype == POSITION_TYPE_SELL)
@@ -632,7 +608,7 @@ void BL_CoreTickProtect()
          {
             double desiredSL = NormalizeDouble(openPr * (1.0 - lockPct / 100.0), g_blDigits);
             if(desiredSL >= tick.ask + minStopDist - 1e-9 && (curSL <= 0.0 || desiredSL < curSL - 1e-9))
-               BL_ModifySLTP(tk, desiredSL, curTP);
+               BL_ModifySLTP(tk, desiredSL, curTP, false, true);
          }
       }
    }

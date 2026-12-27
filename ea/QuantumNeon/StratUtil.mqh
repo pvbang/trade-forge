@@ -140,34 +140,15 @@ int QN_SuPosCount(long magic)
    return cnt;
 }
 
-//--- v1.13: single EA-wide total-position cap (set from InpMaxTotalPos; 0 = off/unlimited)
-bool     g_qnComboModeUnused = false;
-int      g_qnMaxTotalPos = 0;
-
+//--- v1.13: EA-wide total-position cap delegates to Exec.mqh (g_blMaxTotalPos)
 int QN_SuAllPosCount(int dir = 0)
 {
-   int cnt = 0;
-   for(int i = PositionsTotal() - 1; i >= 0; i--)
-   {
-      ulong tk = PositionGetTicket(i);
-      if(tk == 0) continue;
-      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
-      long m = PositionGetInteger(POSITION_MAGIC);
-      if(m < g_blMagic || m > g_blMagic + 80) continue;
-      if(dir != 0)
-      {
-         bool isBuy = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
-         if((dir > 0) != isBuy) continue;
-      }
-      cnt++;
-   }
-   return cnt;
+   return BL_AllPosCount(dir);
 }
 
 bool QN_SuTotalPosAllows()
 {
-   if(g_qnMaxTotalPos <= 0) return true;
-   return (QN_SuAllPosCount(0) < g_qnMaxTotalPos);
+   return BL_TotalPosAllows(0);
 }
 
 //--- shared entry gate: up to maxPos concurrent positions, strategy guards + spread/session checks

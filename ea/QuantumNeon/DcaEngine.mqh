@@ -633,7 +633,8 @@ double QN_DcaSlPrice(int dir, double worst, double atr)
 double QN_DcaBaseLot(double atr, int dir, double price)
 {
    if(g_blFixedMode) return BL_NormLot(g_blFixedLot);
-   if(atr <= 0.0 || g_blTickSize <= 0.0 || g_blTickValue <= 0.0) return 0.0;
+   double ts = 0.0, tv = 0.0;
+   if(atr <= 0.0 || !BL_GetTickParams(ts, tv)) return 0.0;
    int maxL = QN_DcaMaxLayers();
    double stepA = QN_DcaStepAtr();
    double slA = QN_DcaSlAtr();
@@ -646,7 +647,7 @@ double QN_DcaBaseLot(double atr, int dir, double price)
       mu *= mult;
    }
    if(sumFactor <= 0.0) return 0.0;
-   double lossPerLot = (atr / g_blTickSize) * g_blTickValue * sumFactor;
+   double lossPerLot = (atr / ts) * tv * sumFactor;
    if(lossPerLot <= 0.0) return 0.0;
    double bal = AccountInfoDouble(ACCOUNT_BALANCE);
    double eq  = AccountInfoDouble(ACCOUNT_EQUITY);
@@ -725,7 +726,7 @@ void QN_DcaCloseAll(string reason)
       if(tk == 0) continue;
       if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
       if(PositionGetInteger(POSITION_MAGIC) != magic) continue;
-      BL_ClosePosition(tk, "QN|dca-" + reason);
+      BL_ClosePosition(tk, "QN|dca-" + reason, true, true);
    }
 }
 

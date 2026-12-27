@@ -647,3 +647,27 @@ So với v1.08 (bảng trên): Market Maker +96% (2024), +29% (2025), **+558%** 
   * `InpMaxDrawdownPct` (default 0 = off): sụt giảm equity từ đỉnh (peak equity) ≥ % → **đóng toàn bộ lệnh + huỷ lệnh chờ** và dừng EA (không vào lệnh mới nữa) — kiểu max loss của prop firm.
   * Cả 2 đều "close all on breach"; chỉ cần đặt % > 0 để bật (0 = tắt).
 - Hành vi giao dịch mặc định không đổi so với bản uncapped đã test (`c3ccd8e`): tổng vị thế không giới hạn, không trần cùng chiều.
+
+### 9.14 v1.14 — Tối ưu hiệu năng Live (Zero-UI OnTick), Async Execution & Chuẩn hóa H1 Pivot Scalper
+
+- **Tách riêng phiên bản:** `Quantum Neon v1.14.mq5` / `Quantum Neon v1.14.ex5` (giữ nguyên `v1.13` trong `versions/` và `MQL5\Experts\`; không đổi danh sách `input`, tương thích 100% preset `.set`).
+- **Hiệu năng & Zero-Lag Live (`Quantum Neon v1.14.mq5`, `Dash.mqh`, `SignalFx.mqh`, `Exec.mqh`):**
+  - Gỡ hoàn toàn `QN_FxRefresh()` khỏi `OnTick()`; mọi vẽ HUD/SignalFx chạy duy nhất trong `OnTimer()` sau cổng ưu tiên `QN_UiShouldDefer()` (tạm dừng toàn bộ UI khi có lệnh async đang bay, trong 2s sau hành động/khớp lệnh của EA, khi sắp vào/khớp lệnh hoặc sát Virtual SL, hoặc burst ≥15 ticks/s; có chống treo UI 15s khi rảnh), nhịp 3s khi có vị thế / 1.5s khi flat, gom tối đa 1 `ChartRedraw(0)`. `CHARTEVENT_CHART_CHANGE` chỉ bật cờ `g_fxChartDirty`.
+  - `Dash.mqh`: cache toàn bộ nền tĩnh vào `m_bgFull[]`/`m_bgCompact[]` qua `CQNCanvas::ArrayCopy` (~0.05ms), dirty hash FNV-1a (chính xác 0.01% DD), bỏ chấm nhấp nháy 1Hz, đồng hồ phút `HH:MM`. `SignalFx.mqh`: mảng cố định, không `ArrayResize` trong vòng lặp.
+  - `Exec.mqh`: dùng `OrderSendAsync` không block cho Close / Modify / Delete khi chạy live (kèm `BL_OnTradeTransaction` xử lý hoàn tất/backoff và fallback Virtual SL khi async modify thất bại; Tester giữ đồng bộ tất định); cache `BL_TradeSessionOpen()` theo ngày (an toàn khi startup chưa sync); ring buffer O(1) 64 deal đóng thay `HistorySelect(30 ngày)`; `BL_VirtClearOnRealModify` không chiếm slot `BL_MAX_VIRT` với `skipVirtDefer=true`.
+- **Sửa bug & chuẩn hóa thực thi (`Exec.mqh`, `ScalpEngine.mqh`):**
+  - Áp dụng `InpMaxTotalPos` toàn EA ngay trong `BL_SendStop`/`BL_SendMarket`; đọc `SYMBOL_TRADE_TICK_VALUE_LOSS` động mỗi 60s; kiểm tra `SYMBOL_TRADE_FREEZE_LEVEL` và giữ Virtual SL khi bị chặn bởi `STOPS_LEVEL`/`FREEZE_LEVEL`/backoff; lưu bền Virtual SL/TP live vào `GlobalVariable` (chỉ restore/dọn khi `TERMINAL_CONNECTED`); cộng dồn margin pending cùng chiều + `BL_MarginCapLot` tìm kiếm nhị phân + `BL_TrimExcessPendingMargin()` tập trung trong `OnTick()`; sửa cứng `deviation=9000` thành `g_blSlippage` và `BL_NormPrice` trước khi validate.
+  - **H1 Pivot Scalper:** scale toàn bộ hằng số USD cứng theo giá + ATR(14) H1 (`scale = max(10*_Point, (refPrice/2500) * clamp((h1Atr/refPrice)/0.0040, 0.85, 1.50))`), tắt slot 9 trùng slot 6 cho lệnh mới, chống chồng lệnh cùng giá (`SC_HOGGY_MAX_AT_PRICE=1`), chặn spread > 30% SL, kéo lại SL (hoặc đóng ngay) khi entry trượt giá bất lợi > 25% SL, backfill mảng `CopyHigh`/`CopyLow`, reconcile cả pending & position khi restart, nén gọn hàng đợi `g_hqCount`.
+- **Kết quả kiểm chứng MT5 Strategy Tester (`Model=4` real ticks, `ExecutionMode=100` ms, Deposit $10,000, Leverage 1:100):**
+
+| Bài test | Chiến lược / Phiên bản | Kỳ / Symbol | Lệnh | Net Profit | PF | WR | EqDD | `QN EXEC fail` |
+|---|---|---|---|---|---|---|---|---|
+| T1a | **H1 Pivot Scalper v1.14 (Risk 0.5%)** | 2026 full · XAUUSD+ M1 | 305 | +$12,399.56 | **3.14** | 77.70% | **2.75%** | 2 (vs 14 ở v1.13) |
+| T1b | H1 Pivot Scalper v1.13 (Risk 0.5%) | 2026 full · XAUUSD+ M1 | 808 | +$1,212,572.97 | 6.81 | 84.03% | 8.72% | 14 |
+| T2a | **H1 Pivot Scalper v1.14 (Fixed 0.01)** | 2026 full · XAUUSD+ M1 | 305 | **+$594.63** | **3.04** | 77.70% | **0.30%** | 2 (AvgW +$3.74) |
+| T2b | H1 Pivot Scalper v1.13 (Fixed 0.01) | 2026 full · XAUUSD+ M1 | 809 | +$2,046.25 | 6.85 | 84.05% | 0.33% | 14 (AvgW +$3.52) |
+| T3 | **H1 Pivot Scalper v1.14 (`MaxPos=3`, `DailyLoss=3%`)** | 08–12/2026 · XAUUSD+ M1 | 133 | +$3,184.70 | **2.73** | 78.20% | **2.74%** | 1 |
+| T4a | **H1 Pivot Swing v1.14 (Risk 0.5%)** | 08–12/2026 · XAUUSD+ M1 | 48 | +$187.34 | 1.19 | 43.75% | 4.50% | 6 (`INVALID_PRICE` do delay 100ms) |
+| T4b | **Trend DCA v1.14 (Risk 0.5%)** | 08–12/2026 · XAUUSD+ M1 | 86 | +$1,524.43 | **6.21** | 84.88% | 4.54% | **0** |
+| T4c | **Combo All 5 v1.14 (Risk 0.5%)** | 08–12/2026 · XAUUSD+ M1 | 1,172 | +$22,633.35 | **1.36** | 42.32% | 49.96% | **0** (khớp 100% v1.13) |
+| T5b | **H1 Pivot Scalper v1.14 (Fixed 0.01, `MaxSpread=0`)** | 10–12/2026 · **BTCUSD** M5 | 103 | +$26.29 | **1.80** | 60.19% | **0.07%** | **0** |

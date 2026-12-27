@@ -49,6 +49,7 @@ int     g_fxLvlUsed = 0;
 int     g_fxSegUsed = 0;
 bool    g_fxActive = false;
 bool    g_fxEvDirty = true;
+bool    g_fxChartDirty = false;
 ulong   g_fxLastUs = 0;
 uint    g_fxSigPrev = 0;
 uint    g_fxEvVer = 0;
@@ -104,13 +105,11 @@ void QN_FxOnDeal(ulong deal)
    g_fxEvVer++;
 }
 
-//--- collectors ------------------------------------------------------
+//--- collectors (write into pre-allocated fixed arrays: zero heap reallocations)
 void FxPushLvl(double &p[], string &t[], uint &c[], int &s[], int &w[], int &n,
                double price, string text, uint col, int style = STYLE_DOT, int width = 1)
 {
    if(price <= 0.0 || n >= FX_MAX_LEVELS) return;
-   ArrayResize(p, n + 1); ArrayResize(t, n + 1); ArrayResize(c, n + 1);
-   ArrayResize(s, n + 1); ArrayResize(w, n + 1);
    p[n] = price; t[n] = text; c[n] = col; s[n] = style; w[n] = width;
    n++;
 }
@@ -133,9 +132,9 @@ int FxLevelPriority(const string text, int style)
 void FxMergeLevels(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], int &nl, double tol)
 {
    if(nl <= 1 || tol <= 0.0) return;
-   double np[]; string nt[]; uint nc[]; int ns[], nw[];
+   double np[FX_MAX_LEVELS]; string nt[FX_MAX_LEVELS]; uint nc[FX_MAX_LEVELS];
+   int ns[FX_MAX_LEVELS], nw[FX_MAX_LEVELS];
    int nn = 0;
-   ArrayResize(np, nl); ArrayResize(nt, nl); ArrayResize(nc, nl); ArrayResize(ns, nl); ArrayResize(nw, nl);
    for(int i = 0; i < nl; i++)
    {
       int m = -1;
@@ -151,7 +150,6 @@ void FxMergeLevels(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[],
          np[m] = lp[i]; nt[m] = lt[i]; nc[m] = lc[i]; ns[m] = ls[i]; nw[m] = lw[i];
       }
    }
-   ArrayResize(lp, nn); ArrayResize(lt, nn); ArrayResize(lc, nn); ArrayResize(ls, nn); ArrayResize(lw, nn);
    for(int i = 0; i < nn; i++)
    {
       lp[i] = np[i]; lt[i] = nt[i]; lc[i] = nc[i]; ls[i] = ns[i]; lw[i] = nw[i];
@@ -165,8 +163,6 @@ void FxPushSeg(datetime &t1[], double &p1[], datetime &t2[], double &p2[],
 {
    if(n >= FX_MAX_SEGS) return;
    if(a1 <= 0 || a2 <= 0 || v1 <= 0.0 || v2 <= 0.0) return;
-   ArrayResize(t1, n + 1); ArrayResize(p1, n + 1); ArrayResize(t2, n + 1); ArrayResize(p2, n + 1);
-   ArrayResize(c, n + 1); ArrayResize(w, n + 1);
    t1[n] = a1; p1[n] = v1; t2[n] = a2; p2[n] = v2; c[n] = col; w[n] = width;
    n++;
 }
@@ -948,7 +944,7 @@ void FxAddTradeLevels(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw
 void QN_FxInit(bool enabled)
 {
    g_fxActive = enabled && (!MQLInfoInteger(MQL_TESTER) || MQLInfoInteger(MQL_VISUAL_MODE));
-   g_fxEvHead = 0; g_fxEvCount = 0; g_fxEvDirty = true;
+   g_fxEvHead = 0; g_fxEvCount = 0; g_fxEvDirty = true; g_fxChartDirty = false;
    g_fxLastUs = 0; g_fxArrowUsed = 0; g_fxLvlUsed = 0; g_fxSegUsed = 0;
    g_fxSigPrev = 0; g_fxEvVer = 1;
    g_fxChipKey = ""; g_fxChipDrawW = 0;
@@ -970,18 +966,23 @@ void QN_FxDeinit()
    }
    g_fxArrowUsed = 0; g_fxLvlUsed = 0; g_fxSegUsed = 0;
    g_fxActive = false;
+   g_fxChartDirty = false;
 }
 
-void QN_FxRefresh()
+// Returns true iff any chart object or chip was updated (caller issues single ChartRedraw).
+bool QN_FxRefresh(bool force = false)
 {
-   if(!g_fxActive) return;
+   if(!g_fxActive) return false;
    ulong nowUs = GetMicrosecondCount();
-   if(g_fxLastUs != 0 && (nowUs - g_fxLastUs) < FX_MIN_GAP_US) return;
+   if(!force && g_fxLastUs != 0 && (nowUs - g_fxLastUs) < FX_MIN_GAP_US) return false;
    g_fxLastUs = nowUs;
+   g_fxChartDirty = false;
 
-   //--- build desired overlay for the active strategy
-   double lp[]; string lt[]; uint lc[]; int ls[], lw[]; int nl = 0;
-   datetime st1[], st2[]; double sp1[], sp2[]; uint sc[]; int sw[]; int ns = 0;
+   //--- build desired overlay for the active strategy (fixed-size buffers: 0 reallocs)
+   double lp[FX_MAX_LEVELS]; string lt[FX_MAX_LEVELS]; uint lc[FX_MAX_LEVELS];
+   int ls[FX_MAX_LEVELS], lw[FX_MAX_LEVELS]; int nl = 0;
+   datetime st1[FX_MAX_SEGS], st2[FX_MAX_SEGS]; double sp1[FX_MAX_SEGS], sp2[FX_MAX_SEGS];
+   uint sc[FX_MAX_SEGS]; int sw[FX_MAX_SEGS]; int ns = 0;
    string state = ""; uint clr = FX_C_MUTED;
    switch(InpStrategy)
    {
@@ -1052,7 +1053,7 @@ void QN_FxRefresh()
    }
    sig = FxHash(sig, (uint)StringLen(state)); sig = FxHash(sig, clr);
    for(int i = 0; i < StringLen(state); i++) sig = FxHash(sig, (uint)StringGetCharacter(state, i));
-   if(sig == g_fxSigPrev) return;
+   if(!force && sig == g_fxSigPrev) return false;
    g_fxSigPrev = sig;
 
    //--- apply horizontal levels + right-edge tags
@@ -1156,7 +1157,7 @@ void QN_FxRefresh()
    string key = strat + "|" + state + "|" + IntegerToString((int)clr);
    if(key != g_fxChipKey) FxDrawChip(strat, state, clr);
    FxPlaceChip();
-   ChartRedraw(0);
+   return true;
 }
 
 #endif

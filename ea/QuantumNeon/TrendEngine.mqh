@@ -229,8 +229,9 @@ double QN_TrendLot(int dir, double entry, double sl)
 {
    if(g_blFixedMode) return BL_NormLot(g_blFixedLot);
    double dist = MathAbs(entry - sl);
-   if(dist <= 0.0 || g_blTickSize <= 0.0 || g_blTickValue <= 0.0) return 0.0;
-   double lossPerLot = (dist / g_blTickSize) * g_blTickValue;
+   double ts = 0.0, tv = 0.0;
+   if(dist <= 0.0 || !BL_GetTickParams(ts, tv)) return 0.0;
+   double lossPerLot = (dist / ts) * tv;
    if(lossPerLot <= 0.0) return 0.0;
    double bal = AccountInfoDouble(ACCOUNT_BALANCE);
    double eq  = AccountInfoDouble(ACCOUNT_EQUITY);
