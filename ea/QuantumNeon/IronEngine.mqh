@@ -304,6 +304,11 @@ bool QN_IronOpen(int side, int slm, int tpm, double span, datetime now, datetime
    double tp = base + (double)side * (IRON_SL_SPAN * IRON_TP_R) * span;
    double entryPx = (side > 0) ? tk.ask : tk.bid;
    if(entryPx <= 0.0) return false;
+   if(!g_blAllowOverlap && BL_CountSameSideNearPrice(side > 0, entryPx, BL_DefaultOverlapTol(entryPx)) >= 1)
+   {
+      g_blLastRetcode = TRADE_RETCODE_REJECT;
+      return false;
+   }
    double rm = QN_IronProbMult(side, span);
    double lots = QN_SuScaledLots(side, entryPx, sl, rm);
    if(lots <= 0.0) return false;

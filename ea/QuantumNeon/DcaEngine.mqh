@@ -871,7 +871,7 @@ void QN_DcaTryAdd(datetime now, const SDcaBasket &b, const MqlTick &tk)
 
    g_dcAddLastTry = now;
    ulong posOut = 0;
-   if(BL_SendMarket(b.dir > 0, lot, newSl, newTp, g_blMagic + DC_MAGIC_OFF, "QN|DCA", posOut))
+   if(BL_SendMarket(b.dir > 0, lot, newSl, newTp, g_blMagic + DC_MAGIC_OFF, "QN|DCA", posOut, true))
    {
       g_dcAddTries = 0;
       g_dcAddCoolUntil = 0;

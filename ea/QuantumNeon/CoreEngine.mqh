@@ -95,33 +95,8 @@ int BL_CountAtSamePrice(bool isBuy, double targetPrice)
 
 bool BL_HasNearbyOrder(int side, double targetPrice)
 {
-   for(int i = OrdersTotal() - 1; i >= 0; i--)
-   {
-      ulong t = OrderGetTicket(i);
-      if(t == 0) continue;
-      if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
-      long magic = OrderGetInteger(ORDER_MAGIC);
-      if(magic < g_blMagic || magic > g_blMagic + 80) continue;
-      ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
-      int masked = ((int)ot) & (~4);
-      if((side == 0 && masked != 0) || (side == 1 && masked != 1)) continue;
-      double p = OrderGetDouble(ORDER_PRICE_OPEN);
-      if(p == 0.0) p = OrderGetDouble(ORDER_PRICE_CURRENT);
-      if(MathAbs(p - targetPrice) <= 1.0) return true;
-   }
-   for(int i = PositionsTotal() - 1; i >= 0; i--)
-   {
-      ulong t = PositionGetTicket(i);
-      if(t == 0) continue;
-      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
-      long magic = PositionGetInteger(POSITION_MAGIC);
-      if(magic < g_blMagic || magic > g_blMagic + 80) continue;
-      ENUM_POSITION_TYPE pt = (ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE);
-      if((side == 0 && pt != POSITION_TYPE_BUY) || (side == 1 && pt != POSITION_TYPE_SELL)) continue;
-      double p = PositionGetDouble(POSITION_PRICE_OPEN);
-      if(MathAbs(p - targetPrice) <= 1.0) return true;
-   }
-   return false;
+   double tol = g_blAllowOverlap ? 1.0 : BL_DefaultOverlapTol(targetPrice);
+   return (BL_CountSameSideNearPrice(side == 0, targetPrice, tol) > 0);
 }
 
 //--- ATR spike ratio (reference ComputeATRSpikeRatioPct)
@@ -354,6 +329,12 @@ bool BL_CorePlaceStop(int ci, bool isBuy, double entryPrice, int cntPendingStop,
    datetime now = TimeCurrent();
    if(!BL_TradeSessionOpen(now)) return false;
    if(BL_InMarketClosedCooldown(now)) return false;
+   double normEntry = BL_NormPrice(entryPrice);
+   if(!g_blAllowOverlap && BL_CountSameSideNearPrice(isBuy, normEntry, BL_DefaultOverlapTol(normEntry)) >= 1)
+   {
+      g_blLastRetcode = TRADE_RETCODE_REJECT;
+      return false;
+   }
 
    double lots = BL_LotForOrder(isBuy ? 1 : -1, entryPrice,
                                 isBuy ? entryPrice * (1.0 - cfg.slPct / 100.0) : entryPrice * (1.0 + cfg.slPct / 100.0),

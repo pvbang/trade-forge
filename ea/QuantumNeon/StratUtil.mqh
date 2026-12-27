@@ -187,6 +187,11 @@ bool QN_SuSendBracket(int side, double sigClose, double atrVal, double slMult, d
    if(!SymbolInfoTick(_Symbol, tk)) return false;
    double entryPx = (side > 0) ? tk.ask : tk.bid;
    if(entryPx <= 0.0) return false;
+   if(!g_blAllowOverlap && BL_CountSameSideNearPrice(side > 0, entryPx, BL_DefaultOverlapTol(entryPx)) >= 1)
+   {
+      g_blLastRetcode = TRADE_RETCODE_REJECT;
+      return false;
+   }
    double sl = sigClose - (double)side * slMult * atrVal;
    if((side > 0 && sl >= entryPx) || (side < 0 && sl <= entryPx)) return false;
    double risk = MathAbs(entryPx - sl);
@@ -255,6 +260,11 @@ bool QN_SuSendBracketSL(int side, double slPrice, double tpR, long magic, string
    if(!SymbolInfoTick(_Symbol, tk)) return false;
    double entryPx = (side > 0) ? tk.ask : tk.bid;
    if(entryPx <= 0.0) return false;
+   if(!g_blAllowOverlap && BL_CountSameSideNearPrice(side > 0, entryPx, BL_DefaultOverlapTol(entryPx)) >= 1)
+   {
+      g_blLastRetcode = TRADE_RETCODE_REJECT;
+      return false;
+   }
    if((side > 0 && slPrice >= entryPx) || (side < 0 && slPrice <= entryPx)) return false;
    double risk = MathAbs(entryPx - slPrice);
    if(risk <= 0.0) return false;

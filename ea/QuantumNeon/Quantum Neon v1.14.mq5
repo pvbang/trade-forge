@@ -55,6 +55,7 @@ input double InpDailyLossPct = 0.0; // Daily loss % (0 = off) - close all & lock
 input double InpMaxDrawdownPct = 0.0; // Max loss % from peak equity (0 = off) - close all & stop
 input group "=== POSITION LIMIT ==="
 input int InpMaxTotalPos = 0; // Max total open positions of whole EA at once (0 = unlimited)
+input bool InpAllowOverlap = false; // Allow overlapping / same-price stacked orders (false = block stacking)
 input group "=== EXECUTION ==="
 input int InpMaxSpreadPoints = 300; // Max spread (points)
 input int InpSlippagePoints = 50; // Max slippage (points)
@@ -441,6 +442,7 @@ int OnInit()
    g_blFixedLot = InpFixedLot;
    g_blRiskPct = InpRiskPercent;
    g_blMaxTotalPos = MathMax(0, InpMaxTotalPos);
+   g_blAllowOverlap = InpAllowOverlap;
    g_blAllowEntries = true;
 
    g_isCore = false;
@@ -510,9 +512,9 @@ int OnInit()
    // 15 s timer for the core heartbeat; non-visual scalper/trend/swing modes have no timer.
    if(g_dashAllowed || (InpShowSignals && CQNDash::AllowedNow())) EventSetTimer(QN_DASH_TIMER_SEC);
    else if(g_isCore) EventSetTimer(QN_CORE_HB_SEC);
-   PrintFormat("QN_INIT version=1.14 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% maxSpread=%d magic=%I64d channels=%d",
+   PrintFormat("QN_INIT version=1.14 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% maxSpread=%d magic=%I64d channels=%d allowOverlap=%d",
                EnumToString(InpStrategy), EnumToString(InpLotMode), InpFixedLot, InpRiskPercent,
-               InpMaxSpreadPoints, InpMagic, g_chCount);
+               InpMaxSpreadPoints, InpMagic, g_chCount, InpAllowOverlap ? 1 : 0);
    return INIT_SUCCEEDED;
 }
 

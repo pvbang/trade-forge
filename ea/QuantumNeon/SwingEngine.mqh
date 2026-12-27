@@ -287,7 +287,11 @@ bool QN_SwingArmLevel(int i, const MqlTick &tk, datetime now)
    double gap = (entry - mkt) * dir;
    if(gap <= 0.0) return false;                   // already broken through
    if(gap > SW_TRIG_ATR * atrNow) return false;   // still far from the level
-   if(QN_SwingHasNearPend(dir, lvl, SW_DEDUP_ATR * atrNow)) return false;
+   if(!g_blAllowOverlap)
+   {
+      if(QN_SwingHasNearPend(dir, lvl, SW_DEDUP_ATR * atrNow)) return false;
+      if(BL_CountSameSideNearPrice(isBuy, entry, BL_DefaultOverlapTol(entry)) >= 1) return false;
+   }
 
    double sl = NormalizeDouble(lvl - dir * SW_SL_ATR * atrNow, g_blDigits);
    double risk = MathAbs(entry - sl);

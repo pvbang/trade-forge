@@ -650,7 +650,11 @@ So với v1.08 (bảng trên): Market Maker +96% (2024), +29% (2025), **+558%** 
 
 ### 9.14 v1.14 — Tối ưu hiệu năng Live (Zero-UI OnTick), Async Execution & Chuẩn hóa H1 Pivot Scalper
 
-- **Tách riêng phiên bản:** `Quantum Neon v1.14.mq5` / `Quantum Neon v1.14.ex5` (giữ nguyên `v1.13` trong `versions/` và `MQL5\Experts\`; không đổi danh sách `input`, tương thích 100% preset `.set`).
+- **Tách riêng phiên bản:** `Quantum Neon v1.14.mq5` / `Quantum Neon v1.14.ex5` (giữ nguyên `v1.13` trong `versions/` và `MQL5\Experts\`; tương thích 100% preset `.set` cũ nhờ input mới dùng giá trị mặc định).
+- **Quản lý chồng lệnh toàn EA (`InpAllowOverlap`, mặc định `false`, nhóm `POSITION LIMIT`):**
+  - Thực thi tập trung tại lớp `Exec.mqh` (`BL_SendStop`, `BL_SendMarket`) bằng bán kính tự co giãn theo giá `BL_DefaultOverlapTol(refPrice) = max(10*_Point, refPrice * 0.0004)` (~$1.00 ở vàng $2,500, ~$1.80 ở vàng $4,500, ~$36 ở BTC $90k, ~4.4 pips ở EURUSD) và bộ đếm `BL_CountSameSideNearPrice` (quét cả lệnh chờ lẫn vị thế đang mở cùng chiều).
+  - **`InpAllowOverlap = false` (mặc định):** chặn chồng lệnh cùng chiều/cùng vùng giá trên **mọi** chiến lược (H1 Pivot Scalper tắt slot 9 trùng + `dedupTol`, Triple Pivot khử trùng nhóm H1/M30, Breakout Matrix/Duo khử trùng kênh, H1 Pivot Swing chặn cả pending lẫn vị thế đang mở, Combo/DeMark/Pivot/Iron/MM/MR/ORB khử trùng lệnh market đồng thời). Riêng các tầng thêm lưới của **DCA** (`QN_DcaTryAdd`) truyền `bypassOverlap = true` để bước lưới `QN_DcaStepAtr() * ATR` không bị chặn nhầm khi ATR M15 thấp.
+  - **`InpAllowOverlap = true`:** cho phép mọi chiến lược tự do đặt chồng các vị thế cùng giá/đồng thời như logic gốc (H1 Pivot Scalper mở lại đủ 10 slot, Triple Pivot 3 nhóm, Breakout Matrix 6 kênh + F90, Breakout Duo Mode 15 gốc, Combo uncapped 100%).
 - **Hiệu năng & Zero-Lag Live (`Quantum Neon v1.14.mq5`, `Dash.mqh`, `SignalFx.mqh`, `Exec.mqh`):**
   - Gỡ hoàn toàn `QN_FxRefresh()` khỏi `OnTick()`; mọi vẽ HUD/SignalFx chạy duy nhất trong `OnTimer()` sau cổng ưu tiên `QN_UiShouldDefer()` (tạm dừng toàn bộ UI khi có lệnh async đang bay, trong 2s sau hành động/khớp lệnh của EA, khi sắp vào/khớp lệnh hoặc sát Virtual SL, hoặc burst ≥15 ticks/s; có chống treo UI 15s khi rảnh), nhịp 3s khi có vị thế / 1.5s khi flat, gom tối đa 1 `ChartRedraw(0)`. `CHARTEVENT_CHART_CHANGE` chỉ bật cờ `g_fxChartDirty`.
   - `Dash.mqh`: cache toàn bộ nền tĩnh vào `m_bgFull[]`/`m_bgCompact[]` qua `CQNCanvas::ArrayCopy` (~0.05ms), dirty hash FNV-1a (chính xác 0.01% DD), bỏ chấm nhấp nháy 1Hz, đồng hồ phút `HH:MM`. `SignalFx.mqh`: mảng cố định, không `ArrayResize` trong vòng lặp.
@@ -671,3 +675,14 @@ So với v1.08 (bảng trên): Market Maker +96% (2024), +29% (2025), **+558%** 
 | T4b | **Trend DCA v1.14 (Risk 0.5%)** | 08–12/2026 · XAUUSD+ M1 | 86 | +$1,524.43 | **6.21** | 84.88% | 4.54% | **0** |
 | T4c | **Combo All 5 v1.14 (Risk 0.5%)** | 08–12/2026 · XAUUSD+ M1 | 1,172 | +$22,633.35 | **1.36** | 42.32% | 49.96% | **0** (khớp 100% v1.13) |
 | T5b | **H1 Pivot Scalper v1.14 (Fixed 0.01, `MaxSpread=0`)** | 10–12/2026 · **BTCUSD** M5 | 103 | +$26.29 | **1.80** | 60.19% | **0.07%** | **0** |
+
+- **Đối chiếu `InpAllowOverlap = false` (mặc định) vs `true` trên MT5 v1.14 (`Model=4` real ticks, `ExecutionMode=100` ms, Deposit $10,000, Leverage 1:100, XAUUSD+ M1 `08–12/2026` Risk 0.5%; BTCUSD M5 `10–12/2026` Fixed 0.01 `MaxSpread=0`):**
+
+| Chiến lược | `InpAllowOverlap = false` (mặc định) | `InpAllowOverlap = true` (cho phép chồng lệnh) | `QN EXEC fail` (false / true) |
+|---|---|---|---|
+| **H1 Pivot Scalper** (`0`) | 133 lệnh · +$3,184.70 · PF **2.73** · WR 78.20% · EqDD **2.74%** | 337 lệnh · +$22,302.69 · PF **5.67** · WR 86.94% · EqDD **3.57%** | 1 / 1 |
+| **Triple Pivot** (`1`) | 214 lệnh · +$4,572.42 · PF **2.54** · WR 76.64% · EqDD **2.21%** | 472 lệnh · +$13,493.22 · PF **2.63** · WR 77.54% · EqDD **4.69%** | 1 / 5 |
+| **Breakout Matrix** (`2`) | 66 lệnh · −$70.46 · PF 0.95 · WR 63.64% · EqDD 14.27% | 295 lệnh · +$2,131.02 · PF **2.14** · WR 88.81% · EqDD **12.73%** | **0 / 0** |
+| **Combo All 5** (`13`) | 709 lệnh · +$18,638.89 · PF **1.57** · WR 43.44% · EqDD **32.67%** | 1,172 lệnh · +$22,633.35 · PF **1.36** · WR 42.32% · EqDD **49.96%** (khớp 100% baseline) | **0 / 0** |
+| **Trend DCA** (`6`) | 86 lệnh · +$1,524.43 · PF **6.21** · WR 84.88% · EqDD **4.54%** (khớp 100% baseline nhờ `bypassOverlap=true` ở tầng lưới) | — | **0** |
+| **H1 Pivot Scalper — BTCUSD** (`0`) | 103 lệnh · +$26.29 · PF **1.80** · WR 60.19% · EqDD **0.07%** | 293 lệnh · +$71.16 · PF **1.68** · WR 57.68% · EqDD **0.32%** | **0 / 0** |

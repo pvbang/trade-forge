@@ -25,6 +25,7 @@ double g_blFixedLot      = 0.01;
 double g_blRiskPct       = 0.5;
 bool   g_blAllowEntries  = true;
 int    g_blMaxTotalPos   = 0;      // EA-wide total position cap (0 = unlimited)
+bool   g_blAllowOverlap  = false;  // false = block same-side overlapping orders/positions at same price
 #define BL_MARGIN_USE     0.95     // max share of free margin orders may commit
 datetime g_blLastMarginLog = 0;
 
@@ -619,6 +620,13 @@ bool BL_ProtectionOk(bool isBuy, double entry, double sl, double tp, double minD
    return true;
 }
 
+// Symbol-agnostic default overlap tolerance (~$1.00 @ $2500 gold, ~$1.80 @ $4500 gold, ~4.4 pips @ EURUSD 1.10)
+double BL_DefaultOverlapTol(double refPrice)
+{
+   double t = (refPrice > 0.0) ? (refPrice * 0.0004) : 1.0;
+   return MathMax(10.0 * _Point, t);
+}
+
 // Shared same-side pending + open-position counter within tolerance of targetPrice.
 int BL_CountSameSideNearPrice(bool isBuy, double targetPrice, double tol)
 {
@@ -633,7 +641,9 @@ int BL_CountSameSideNearPrice(bool isBuy, double targetPrice, double tol)
       ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
       if(isBuy) { if(ot != ORDER_TYPE_BUY_LIMIT && ot != ORDER_TYPE_BUY_STOP) continue; }
       else      { if(ot != ORDER_TYPE_SELL_LIMIT && ot != ORDER_TYPE_SELL_STOP) continue; }
-      if(MathAbs(OrderGetDouble(ORDER_PRICE_OPEN) - targetPrice) <= tol) cnt++;
+      double op = OrderGetDouble(ORDER_PRICE_OPEN);
+      if(op <= 0.0) op = OrderGetDouble(ORDER_PRICE_CURRENT);
+      if(MathAbs(op - targetPrice) <= tol) cnt++;
    }
    for(int i = PositionsTotal() - 1; i >= 0; i--)
    {
@@ -801,7 +811,7 @@ void BL_TrimExcessPendingMargin(datetime now)
 
 //--- place pending stop order (price/levels normalized by caller)
 bool BL_SendStop(bool isBuy, double lots, double price, double sl, double tp, long magic,
-                 string comment, int expMinutes, ulong &orderOut)
+                 string comment, int expMinutes, ulong &orderOut, double overlapTol = 0.0)
 {
    orderOut = 0;
    if(lots <= 0.0) return false;
@@ -813,6 +823,15 @@ bool BL_SendStop(bool isBuy, double lots, double price, double sl, double tp, lo
    MqlTick tk;
    if(!SymbolInfoTick(_Symbol, tk)) return false;
    double normPx = BL_NormPrice(price);
+   if(!g_blAllowOverlap)
+   {
+      double oTol = (overlapTol > 0.0) ? overlapTol : BL_DefaultOverlapTol(normPx);
+      if(BL_CountSameSideNearPrice(isBuy, normPx, oTol) >= 1)
+      {
+         g_blLastRetcode = TRADE_RETCODE_REJECT;
+         return false;
+      }
+   }
    double normSl = (sl > 0.0) ? BL_NormPrice(sl) : 0.0;
    double normTp = (tp > 0.0) ? BL_NormPrice(tp) : 0.0;
    if(!BL_PendingStopPriceOk(isBuy, normPx, tk))
@@ -868,7 +887,8 @@ bool BL_SendStop(bool isBuy, double lots, double price, double sl, double tp, lo
 }
 
 //--- place market order (one immediate re-quote retry on transient failure)
-bool BL_SendMarket(bool isBuy, double lots, double sl, double tp, long magic, string comment, ulong &posOut)
+bool BL_SendMarket(bool isBuy, double lots, double sl, double tp, long magic, string comment,
+                   ulong &posOut, bool bypassOverlap = false, double overlapTol = 0.0)
 {
    posOut = 0;
    if(lots <= 0.0) return false;
@@ -886,6 +906,15 @@ bool BL_SendMarket(bool isBuy, double lots, double sl, double tp, long magic, st
       if(!SymbolInfoTick(_Symbol, tk)) return false;
       double price = isBuy ? tk.ask : tk.bid;
       if(price <= 0.0) return false;
+      if(!g_blAllowOverlap && !bypassOverlap)
+      {
+         double oTol = (overlapTol > 0.0) ? overlapTol : BL_DefaultOverlapTol(price);
+         if(BL_CountSameSideNearPrice(isBuy, price, oTol) >= 1)
+         {
+            g_blLastRetcode = TRADE_RETCODE_REJECT;
+            return false;
+         }
+      }
       if(!BL_ProtectionOk(isBuy, price, normSl, normTp, minDist))
       {
          g_blLastRetcode = TRADE_RETCODE_INVALID_STOPS;

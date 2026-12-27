@@ -104,9 +104,9 @@ bool BL_UseUbs   = false;
 
 bool BL_HoggySlotEnabled(int s)
 {
-   // Slot 9 (magic+50) is an exact duplicate of slot 6 (only i3 differs); disable for new entries
-   // while keeping g_hslots[9] in the table for legacy open-position trailing & SwingEngine parity.
-   return (s >= 0 && s < SC_HOGGY_SLOTS && s != 9);
+   // Slot 9 (magic+50) duplicates slot 6 (only expiry i3 differs).
+   // Disabled when InpAllowOverlap=false; enabled when InpAllowOverlap=true for full 10-slot stacking.
+   return (s >= 0 && s < SC_HOGGY_SLOTS && (g_blAllowOverlap || s != 9));
 }
 
 int BL_HoggySlotForMagic(long magic)
@@ -723,8 +723,8 @@ void BL_HoggyTick(datetime now)
       double tpDist = g_hslots[s].f2 * scale;
       // Relative spread guard: never enter if spread alone exceeds 30% of SL distance
       if(spreadPx > SC_HOGGY_MAX_SPREAD_FRAC * slDist) { g_hq[k].pendingSend = false; continue; }
-      // Same-price anti-stacking
-      if(BL_CountSameSideNearPrice(isBuy, entry, dedupTol) >= SC_HOGGY_MAX_AT_PRICE)
+      // Same-price anti-stacking (disabled when InpAllowOverlap=true)
+      if(!g_blAllowOverlap && BL_CountSameSideNearPrice(isBuy, entry, dedupTol) >= SC_HOGGY_MAX_AT_PRICE)
       {
          g_hq[k].pendingSend = false;
          continue;
@@ -739,7 +739,7 @@ void BL_HoggyTick(datetime now)
       if(g_blFixedMode && !BL_MoneyOk(isBuy, lots, entry)) { g_hq[k].pendingSend = false; continue; }
 
       ulong ord = 0;
-      if(BL_SendStop(isBuy, lots, entry, sl, tp, g_blMagic + g_hslots[s].magicOff, "BL|HOG" + IntegerToString(s), 0, ord) && ord != 0)
+      if(BL_SendStop(isBuy, lots, entry, sl, tp, g_blMagic + g_hslots[s].magicOff, "BL|HOG" + IntegerToString(s), 0, ord, dedupTol) && ord != 0)
       {
          g_hq[k].ticket      = ord;
          g_hq[k].setupTime   = now;
@@ -1060,6 +1060,7 @@ void BL_UbsTick(datetime now)
             g_ubsPend[slot] = 0;
          }
          if(!BL_TotalPosAllows(isBuy ? 1 : -1)) continue;
+         if(!g_blAllowOverlap && BL_CountSameSideNearPrice(isBuy, entry, BL_DefaultOverlapTol(entry)) >= 1) continue;
          double sl = NormalizeDouble(entry + (isBuy ? -3.0 : 3.0), g_blDigits);
          double tp = NormalizeDouble(entry + (isBuy ? 10.0 : -10.0), g_blDigits);
          double lots = BL_LotForOrder(isBuy ? 1 : -1, entry, sl, g_blFixedMode, g_blFixedLot, g_blRiskPct);
