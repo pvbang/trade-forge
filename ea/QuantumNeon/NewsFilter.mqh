@@ -154,8 +154,10 @@ void BL_NewsRefresh(datetime now, bool force = false)
    if(!force)
    {
       ulong nowUs = GetMicrosecondCount();
+      bool overdue = (g_newsNextRefresh > 0 && (long)(now - g_newsNextRefresh) >= 300);
       if(BL_HasAsyncInFlight(nowUs) || g_blTradeImminent || BL_HasActiveVirt() ||
-         (g_blLastOrderActUs != 0 && (nowUs - g_blLastOrderActUs) < 2000000UL))
+         (g_blLastOrderActUs != 0 && (nowUs - g_blLastOrderActUs) < 2000000UL) ||
+         (!overdue && g_blTickBurst))
          return; // defer calendar refresh until trading hot path is idle
    }
    if(!BL_NewsDiscoverCurrencies())

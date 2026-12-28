@@ -1,5 +1,5 @@
 //+------------------------------------------------------------------+
-//| Quantum Neon v1.15.mq5 - Quantum Neon EA v1.15 (XAUUSD, MT5)     |
+//| Quantum Neon v1.17.mq5 - Quantum Neon EA v1.17 (XAUUSD, MT5)     |
 //| Lightweight multi-strategy EA built from Gold Beaver 5.58 core   |
 //| signals + Forge Trend-Pullback (F1plus) engine:                  |
 //|  - H1 Pivot Scalper (default, best on real ticks + delay)        |
@@ -15,9 +15,9 @@
 //| Neon CCanvas dashboard (live/visual only, ~1 Hz), fast backtest. |
 //+------------------------------------------------------------------+
 #property copyright "TradeForge"
-#property version   "1.15"
+#property version   "1.17"
 #property strict
-#property description "Quantum Neon v1.15 - lightweight multi-strategy EA with native MT5 Economic Calendar news filter, live async execution, and zero-UI OnTick."
+#property description "Quantum Neon v1.17 - lightweight multi-strategy EA with live-scalper execution (350ms server-first trailing, event-driven fill protection, immediate urgent-close retry, deferred GV persistence, zero-stall UI) and native MT5 news filter."
 
 enum ENUM_QN_STRATEGY
 {
@@ -109,6 +109,7 @@ double   g_peakEq = 0.0;
 bool     g_lockedDay = false;
 bool     g_stopped = false;
 bool     g_guardLoaded = false;
+bool     g_guardDirty = false;
 int      g_tradesToday = 0;
 int      g_winsToday = 0, g_lossesToday = 0;
 double   g_acctClosedPnl = 0.0;   // account-wide closed trade P&L (all symbols/EAs)
@@ -117,6 +118,7 @@ double   g_dayMinEq = 0.0;
 double   g_worstDailyDdPct = 0.0;
 double   g_maxPeakDdPct = 0.0;
 bool     g_dashAllowed = false;
+bool     g_dashForceRender = false;
 bool     g_uiTurnDash  = false;
 ulong    g_lastDashUs = 0;   // real-time (microseconds) of last successful HUD repaint
 ulong    g_lastDashTryUs = 0;
@@ -328,7 +330,6 @@ void QN_AccountPnlInit()
    {
       ulong d = HistoryDealGetTicket(i);
       if(d == 0) continue;
-      if(!HistoryDealSelect(d)) continue;
       ENUM_DEAL_TYPE dt = (ENUM_DEAL_TYPE)HistoryDealGetInteger(d, DEAL_TYPE);
       if(dt == DEAL_TYPE_BUY || dt == DEAL_TYPE_SELL)
          g_acctClosedPnl += QN_DealNet(d);
@@ -404,7 +405,7 @@ void QN_GuardUpdate(datetime now, double equity)
       QN_GuardLoad(now, equity);
       if(!g_guardLoaded) return; // wait for broker connection before initializing/overwriting GVs
    }
-   bool dirty = false;
+   bool urgentSave = false;
    datetime dk = (datetime)((long)now / 86400 * 86400);
    if(dk != g_dayKey)
    {
@@ -415,11 +416,11 @@ void QN_GuardUpdate(datetime now, double equity)
       g_tradesToday = 0;
       g_winsToday = 0;
       g_lossesToday = 0;
-      dirty = true;
+      urgentSave = true;
    }
    if(equity > g_peakEq)
    {
-      if(g_peakEq <= 0.0 || (equity - g_peakEq) / g_peakEq >= 0.001) dirty = true;
+      if(g_peakEq <= 0.0 || (equity - g_peakEq) / g_peakEq >= 0.001) g_guardDirty = true;
       g_peakEq = equity;
    }
    if(equity < g_dayMinEq || g_dayMinEq <= 0.0) g_dayMinEq = equity;
@@ -432,17 +433,17 @@ void QN_GuardUpdate(datetime now, double equity)
    {
       g_lockedDay = true;
       g_lastDashUs = 0;
-      dirty = true;
+      urgentSave = true;
       PrintFormat("QN GUARD daily loss %.2f%% >= %.2f%% -> flatten & lock day", dailyLoss, InpDailyLossPct);
    }
    if(InpMaxDrawdownPct > 0.0 && ddPeak >= InpMaxDrawdownPct && !g_stopped)
    {
       g_stopped = true;
       g_lastDashUs = 0;
-      dirty = true;
+      urgentSave = true;
       PrintFormat("QN GUARD max drawdown %.2f%% >= %.2f%% -> flatten & stop", ddPeak, InpMaxDrawdownPct);
    }
-   if(dirty) QN_GuardSave();
+   if(urgentSave) { QN_GuardSave(); g_guardDirty = false; }
    g_blAllowEntries = !(g_lockedDay || g_stopped);
    if(g_blAllowEntries == false && QN_HasExposure()) QN_FlattenAll("guard");
 }
@@ -568,6 +569,8 @@ int OnInit()
    g_lockedDay = false;
    g_stopped = false;
    g_guardLoaded = false;
+   g_guardDirty = false;
+   g_dashForceRender = false;
    QN_GuardLoad(TimeCurrent(), g_peakEq);
    g_tradesToday = 0;
    g_winsToday = 0;
@@ -588,12 +591,13 @@ int OnInit()
    if(InpShowDashboard || InpShowSignals) QN_ApplyChartTheme();
    QN_FxInit(InpShowSignals);
    g_coreHbNext = TimeCurrent() + QN_CORE_HB_SEC;
-   // Live / visual tester: 1 s timer drives the HUD (repaint gated to ~1 Hz real time
-   // in OnTimer; no HUD work in OnTick). Non-visual core backtest keeps the original
-   // 15 s timer for the core heartbeat; non-visual scalper/trend/swing modes have no timer.
-   if(g_dashAllowed || (InpShowSignals && CQNDash::AllowedNow())) EventSetTimer(QN_DASH_TIMER_SEC);
+   // Live: always run lightweight 1 s maintenance timer (even when UI off) so deferred
+   // Virtual-SL/Guard persistence, staleness clears, and idle News refreshes run off OnTick.
+   // Visual tester: 1 s timer drives HUD/Signals. Non-visual tester: 15 s core heartbeat only.
+   if(!MQLInfoInteger(MQL_TESTER)) EventSetTimer(QN_DASH_TIMER_SEC);
+   else if(g_dashAllowed || (InpShowSignals && CQNDash::AllowedNow())) EventSetTimer(QN_DASH_TIMER_SEC);
    else if(g_isCore) EventSetTimer(QN_CORE_HB_SEC);
-   PrintFormat("QN_INIT version=1.15 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% maxSpread=%d magic=%I64d channels=%d allowOverlap=%d hedging=%d news=%d(%d/%dm)",
+   PrintFormat("QN_INIT version=1.17 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% maxSpread=%d magic=%I64d channels=%d allowOverlap=%d hedging=%d news=%d(%d/%dm)",
                EnumToString(InpStrategy), EnumToString(InpLotMode), InpFixedLot, InpRiskPercent,
                InpMaxSpreadPoints, InpMagic, g_chCount, InpAllowOverlap ? 1 : 0, g_blIsHedging ? 1 : 0,
                InpNewsFilter ? 1 : 0, InpNewsBeforeMin, InpNewsAfterMin);
@@ -605,6 +609,8 @@ int OnInit()
 void OnDeinit(const int reason)
 {
    EventKillTimer();
+   BL_VirtFlushPersist();
+   if(g_guardDirty) { QN_GuardSave(); g_guardDirty = false; }
    if(g_isTrend) QN_TrendDeinit();
    if(g_isSwing) QN_SwingDeinit();
    if(g_isDca) QN_DcaDeinit();
@@ -646,6 +652,7 @@ void QN_TickRateUpdate(ulong nowUs, bool isTick)
    {
       g_ticksCurSec++;
    }
+   g_blTickBurst = (g_ticksCurSec >= 10 || g_ticksLastSec >= 15);
 }
 
 // Trading-priority UI gate: skip ALL HUD/SignalFx work in live mode whenever orders are
@@ -674,7 +681,7 @@ void OnTimer()
    datetime now = TimeCurrent();
    if(g_isCore)
    {
-      if(!g_dashAllowed && !g_fxActive) BL_CoreHeartbeat();
+      if(MQLInfoInteger(MQL_TESTER) && !g_dashAllowed && !g_fxActive) BL_CoreHeartbeat();
       else if(now >= g_coreHbNext)
       {
          g_coreHbNext = now + QN_CORE_HB_SEC;
@@ -684,11 +691,30 @@ void OnTimer()
    ulong nowUs = GetMicrosecondCount();
    QN_TickRateUpdate(nowUs, false);
    if(g_lastTickUs != 0 && (nowUs - g_lastTickUs) >= 1500000UL) g_blTradeImminent = false;
+   if(!BL_HasAsyncInFlight(nowUs) && !g_blTradeImminent && !g_blTickBurst)
+   {
+      if(g_virtPersistDirty) BL_VirtFlushPersist();
+      if(g_guardDirty) { QN_GuardSave(); g_guardDirty = false; }
+   }
    if(g_newsEnabled && !g_newsTesterSkipped && now >= g_newsNextRefresh) BL_NewsRefresh(now, false);
    if(!g_dashAllowed && !g_fxActive) return;
    if(QN_UiShouldDefer(nowUs)) return;
 
    if(g_themeApplied) QN_EnforceChartLook();
+
+   if(g_dashForceRender)
+   {
+      g_dashForceRender = false;
+      if(g_dashAllowed)
+      {
+         QN_UpdateDash(now, AccountInfoDouble(ACCOUNT_EQUITY));
+         g_dash.Render(true);
+         g_lastDashUs = nowUs;
+      }
+      if(g_fxActive) { QN_FxRefresh(true); g_lastFxUs = nowUs; }
+      ChartRedraw(0);
+      return;
+   }
 
    bool isLive = !MQLInfoInteger(MQL_TESTER);
    bool hasExp = isLive ? QN_HasExposure() : false;
@@ -738,10 +764,16 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
    if(!g_dash.Enabled() || !CQNDash::AllowedNow()) return;
    if(g_dash.HandleButtonClick(sparam))
    {
+      ulong nowUs = GetMicrosecondCount();
+      if(QN_UiShouldDefer(nowUs))
+      {
+         g_dashForceRender = true;
+         return;
+      }
       QN_UpdateDash(TimeCurrent(), AccountInfoDouble(ACCOUNT_EQUITY));
       g_dash.Render(true);
-      g_lastDashUs = GetMicrosecondCount();
-      if(g_fxActive) { QN_FxRefresh(true); g_lastFxUs = g_lastDashUs; }
+      g_lastDashUs = nowUs;
+      if(g_fxActive) { QN_FxRefresh(true); g_lastFxUs = nowUs; }
       ChartRedraw(0);
    }
 }
@@ -757,7 +789,6 @@ void OnTick()
    double equity = AccountInfoDouble(ACCOUNT_EQUITY);
    QN_GuardUpdate(now, equity);
    BL_VirtManage();
-   BL_TrimExcessPendingMargin(now);
 
    if(g_isCombo)
    {
@@ -811,7 +842,8 @@ void OnTick()
    {
       BL_ScalpTick(now);
    }
-   // Deferred periodic news-calendar refresh AFTER all strategy & Virtual-SL logic finishes
+   // Non-urgent pending-margin trimming & news refresh AFTER all strategy & protection logic
+   BL_TrimExcessPendingMargin(now);
    if(g_newsEnabled && !g_newsTesterSkipped && now >= g_newsNextRefresh)
       BL_NewsRefresh(now, false);
 }
@@ -822,6 +854,7 @@ void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest 
    if(trans.type != TRADE_TRANSACTION_DEAL_ADD) return;
    if(!HistoryDealSelect(trans.deal)) return;
    if(g_dashAllowed) QN_AccountPnlOnDeal(trans.deal);
+   if(HistoryDealGetString(trans.deal, DEAL_SYMBOL) != _Symbol) return;
    long magic = HistoryDealGetInteger(trans.deal, DEAL_MAGIC);
    if(magic < InpMagic || magic > InpMagic + 80) return;
    long entry = HistoryDealGetInteger(trans.deal, DEAL_ENTRY);
@@ -835,5 +868,8 @@ void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest 
       }
    }
    else if(entry == DEAL_ENTRY_IN)
+   {
+      if(BL_UseHoggy) BL_HoggyOnFillDeal(trans.deal);
       QN_FxOnDeal(trans.deal);
+   }
 }
