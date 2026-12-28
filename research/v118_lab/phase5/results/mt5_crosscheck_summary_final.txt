@@ -1,0 +1,11 @@
+=== Phase-5 MT5 Strategy Tester CLI cross-check (final EA build, Vantage real ticks, Model=4, 2026) ===
+IB Breakout XAUUSD+ 2026.06.01..12.21, Deposit 10k, risk unit 0.33%: 78 trades, PF 1.13, Net +103.99 USD, EqDD 2.82%. Python/Exness same window: 80 trades, netR -2.95, PF 0.92 (feed sign difference, trade count aligned).
+UBS-ATR XAUUSD+ 2026.06.01..12.21, Deposit 10k: 116 trades, PF 2.27, Net +353.06 USD, EqDD 1.19%. Python/Exness: 123 trades, netR +22.32, PF 3.78.
+NR4 Daily XAUUSD+ 2026.01.06..12.21, standalone cap-off: 34 trades, PF 0.73, Net -562.48 USD, EqDD 14.38%. With cap 3R: 33 trades, PF 0.80, Net -399.12 USD, EqDD 12.92%. Python/Exness: 40 trades, PF 1.03, netR +0.35. RED FLAG: Vantage feed + min lot 0.01 (~1.4% risk/trade) make EA negative; require demo validation.
+BTC Shock BTCUSD 2026.10.01..12.21, cap-off: 41 trades, PF 1.04, Net +13.36 USD, EqDD 1.87%. Python/Exness: 81 trades, PF 1.04, netR +0.90 (tick-volume source difference).
+XAU Basket XAUUSD+ 2026.06.01..12.21, cap 3R:
+  Deposit 10k: 201 trades, PF 0.84, Net -349.53 USD, EqDD 8.06% (min-lot inflates NR4 risk ~3x).
+  Deposit 100k: same 201 trades, PF 1.07, Net +1188.65 USD, EqDD 4.39% (proper risk sizing).
+Python/Exness XAU-only static-weight portfolio same window: +10.6R; full 3-chart Python portfolio +17.5R.
+Note: USTEC/US100/NAS unavailable in Vantage terminal data -> not cross-checked in MT5 (Python/Exness tick-exact only).
+=== raw run summaries: mt5_crosscheck_full_final.txt (cap3 full suite), mt5_crosscheck.txt (cap0 NR4/Shock) ===

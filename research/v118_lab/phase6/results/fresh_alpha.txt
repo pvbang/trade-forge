@@ -1,0 +1,45 @@
+=== PART 0: MATHEMATICAL MFE/MAE DIAGNOSTIC (XAUUSD, units = ATR_D1) ===
+  H=  1m | Pivot MFE=0.0357 MAE=0.0634 (MFE/MAE=0.56) | Random MFE=0.0081 MAE=0.0081 (MFE/MAE=1.01)
+  H=  5m | Pivot MFE=0.0753 MAE=0.0762 (MFE/MAE=0.99) | Random MFE=0.0216 MAE=0.0206 (MFE/MAE=1.05)
+  H= 15m | Pivot MFE=0.1061 MAE=0.0958 (MFE/MAE=1.11) | Random MFE=0.0363 MAE=0.0353 (MFE/MAE=1.03)
+  H= 60m | Pivot MFE=0.1734 MAE=0.1467 (MFE/MAE=1.18) | Random MFE=0.0754 MAE=0.0735 (MFE/MAE=1.03)
+  H=240m | Pivot MFE=0.2772 MAE=0.2313 (MFE/MAE=1.20) | Random MFE=0.1527 MAE=0.1591 (MFE/MAE=0.96)
+
+=== F1: SESSION LIQUIDITY IMPULSE (ASIA/LONDON/PDH-PDL, XAUUSD BASE + STRESS 2x) ===
+F1_SessLiq_sl30_tp22_tr07_Fav      n=5367 WR=61.8% PF=0.91 Net=  -81.5 Ann=-13.6 DD=115.0 Cal=-0.12 CL=10 tpd=2.45 PosM= 43% m26>=56 SL90= 43.7 PosY=2/6 | 2021:-19 2022:-23 2023:-57 2024:-7 2025:+13 2026:+13 drop5%=-276.6/0.70
+F1_SessLiq_sl35_tp25_tr08_Fav      n=5327 WR=61.9% PF=0.93 Net=  -65.4 Ann=-10.9 DD= 97.6 Cal=-0.11 CL=10 tpd=2.43 PosM= 44% m26>=56 SL90= 51.0 PosY=2/6 | 2021:-25 2022:-21 2023:-35 2024:-6 2025:+14 2026:+8 drop5%=-254.2/0.71
+F1_SessLiq_sl30_tp22_NoFav         n=5312 WR=75.8% PF=0.94 Net=  -67.7 Ann=-11.3 DD=109.4 Cal=-0.10 CL= 6 tpd=2.42 PosM= 49% m26>=54 SL90= 43.7 PosY=2/6 | 2021:-12 2022:-29 2023:-55 2024:-2 2025:+21 2026:+9 drop5%=-260.7/0.76
+F1_SessLiq_NoFR_Fav                n=5355 WR=62.3% PF=0.91 Net=  -84.1 Ann=-14.0 DD=105.8 Cal=-0.13 CL= 7 tpd=2.44 PosM= 46% m26>=54 SL90= 43.7 PosY=2/6 | 2021:-29 2022:-17 2023:-46 2024:-9 2025:+8 2026:+9 drop5%=-278.4/0.71
+
+=== F2: ROUND-NUMBER IMPULSE ($25/$50/$100 XAUUSD BASE + STRESS 2x) ===
+F2_Round25_Fav                     n= 723 WR=63.3% PF=0.95 Net=   -7.1 Ann= -1.2 DD= 18.3 Cal=-0.06 CL= 6 tpd=0.33 PosM= 44% m26>= 4 SL90= 32.7 PosY=2/6 | 2021:-3 2022:-2 2023:-8 2024:-3 2025:+9 2026:+0 drop5%=-33.4/0.75
+F2_Round50_Fav                     n= 486 WR=64.2% PF=1.15 Net=  +12.9 Ann= +2.1 DD=  6.3 Cal=0.34 CL= 5 tpd=0.22 PosM= 60% m26>= 8 SL90= 44.6 PosY=5/6 | 2021:+2 2022:-3 2023:+1 2024:+4 2025:+6 2026:+3 drop5%=-4.7/0.94
+F2_Round50_Fav_S2.0x               n= 486 WR=60.3% PF=1.00 Net=   +0.3 Ann= +0.1 DD= 10.5 Cal=0.01 CL= 5 tpd=0.22 PosM= 51% m26>= 8 SL90= 44.6 PosY=3/6 | 2021:-0 2022:-5 2023:-1 2024:+2 2025:+4 2026:+1
+F2_Round100_Fav                    n= 260 WR=68.5% PF=1.40 Net=  +17.0 Ann= +2.8 DD=  5.5 Cal=0.52 CL= 4 tpd=0.12 PosM= 65% m26>= 4 SL90= 51.1 PosY=5/6 | 2021:+1 2022:+1 2023:-0 2024:+5 2025:+5 2026:+5 drop5%=+7.5/1.18
+F2_Round100_Fav_S2.0x              n= 260 WR=65.4% PF=1.25 Net=  +10.9 Ann= +1.8 DD=  5.8 Cal=0.31 CL= 4 tpd=0.12 PosM= 63% m26>= 4 SL90= 51.1 PosY=4/6 | 2021:-1 2022:+0 2023:-1 2024:+4 2025:+4 2026:+4
+
+=== F3: STRUCTURAL LIQUIDITY IMPULSE (MTF M30+H1+H4, XAUUSD BASE + STRESS 1.5x/2x) ===
+F3_SLI_Core_Fav                    n=1318 WR=68.1% PF=1.05 Net=  +11.2 Ann= +1.9 DD= 21.3 Cal=0.09 CL= 6 tpd=0.60 PosM= 58% m26>=13 SL90= 41.4 PosY=2/6 | 2021:-1 2022:-3 2023:-10 2024:-4 2025:+18 2026:+11 drop5%=-36.1/0.84
+F3_SLI_Core_Fav_S1.5x              n=1318 WR=63.6% PF=0.93 Net=  -17.0 Ann= -2.8 DD= 46.6 Cal=-0.06 CL= 8 tpd=0.60 PosM= 54% m26>=13 SL90= 41.4 PosY=2/6 | 2021:-10 2022:-7 2023:-17 2024:-9 2025:+17 2026:+10 drop5%=-63.8/0.73
+F3_SLI_Core_Fav_S2.0x              n=1318 WR=59.9% PF=0.84 Net=  -40.8 Ann= -6.8 DD= 66.6 Cal=-0.10 CL= 8 tpd=0.60 PosM= 47% m26>=13 SL90= 41.4 PosY=2/6 | 2021:-16 2022:-12 2023:-23 2024:-13 2025:+14 2026:+9 drop5%=-87.0/0.65
+F3_SLI_Core_Fav_Bounce             n=1318 WR=60.8% PF=0.99 Net=   -1.6 Ann= -0.3 DD= 27.0 Cal=-0.01 CL= 6 tpd=0.60 PosM= 54% m26>=13 SL90= 41.4 PosY=2/6 | 2021:-6 2022:-6 2023:-7 2024:-5 2025:+13 2026:+9 drop5%=-48.9/0.77
+F3_SLI_Wide_Fav                    n=1327 WR=67.5% PF=1.12 Net=  +25.1 Ann= +4.2 DD= 15.9 Cal=0.26 CL= 6 tpd=0.61 PosM= 67% m26>=13 SL90= 48.3 PosY=3/6 | 2021:-2 2022:+2 2023:-8 2024:-2 2025:+21 2026:+13 drop5%=-27.3/0.87
+F3_SLI_Wide_Fav_S1.5x              n=1327 WR=64.1% PF=1.02 Net=   +5.3 Ann= +0.9 DD= 31.5 Cal=0.03 CL= 6 tpd=0.61 PosM= 61% m26>=13 SL90= 48.3 PosY=2/6 | 2021:-8 2022:-2 2023:-11 2024:-5 2025:+20 2026:+12 drop5%=-46.6/0.79
+F3_SLI_Wide_Fav_S2.0x              n=1327 WR=60.7% PF=0.92 Net=  -17.9 Ann= -3.0 DD= 51.5 Cal=-0.06 CL= 9 tpd=0.61 PosM= 53% m26>=13 SL90= 48.3 PosY=2/6 | 2021:-16 2022:-7 2023:-15 2024:-9 2025:+18 2026:+11 drop5%=-69.3/0.70
+F3_SLI_ABL_NoFav                   n=1316 WR=76.7% PF=1.07 Net=  +16.2 Ann= +2.7 DD= 23.3 Cal=0.12 CL= 4 tpd=0.60 PosM= 57% m26>=13 SL90= 41.4 PosY=4/6 | 2021:+1 2022:+0 2023:-14 2024:-2 2025:+22 2026:+9 drop5%=-31.1/0.87
+F3_SLI_ABL_NoFrontRun              n=1282 WR=69.1% PF=1.01 Net=   +1.5 Ann= +0.3 DD= 24.2 Cal=0.01 CL= 6 tpd=0.58 PosM= 61% m26>=12 SL90= 41.9 PosY=3/6 | 2021:-10 2022:+2 2023:-13 2024:-0 2025:+14 2026:+9 drop5%=-45.0/0.80
+F3_SLI_ABL_OnlyM15Fav              n=1317 WR=73.0% PF=1.05 Net=  +11.0 Ann= +1.8 DD= 22.2 Cal=0.08 CL= 6 tpd=0.60 PosM= 60% m26>=13 SL90= 41.4 PosY=2/6 | 2021:-1 2022:-3 2023:-15 2024:-1 2025:+20 2026:+10 drop5%=-36.3/0.85
+
+=== F4: KB_SYNTHESIS EXIT-FIRST (ASYMMETRIC HIGH-WR + M15 FAV CUT, XAUUSD) ===
+F4a_KB_NY_OR15_AsymFav             n=2300 WR=66.8% PF=0.91 Net=  -37.2 Ann= -6.2 DD= 43.1 Cal=-0.14 CL= 7 tpd=1.05 PosM= 38% m26>=27 SL90= 51.4 PosY=2/6 | 2021:-21 2022:-2 2023:+2 2024:-16 2025:-3 2026:+3 drop5%=-109.0/0.73
+F4a_KB_NY_OR60_AsymFav             n=1627 WR=68.2% PF=0.95 Net=  -13.4 Ann= -2.2 DD= 19.7 Cal=-0.11 CL= 5 tpd=0.74 PosM= 53% m26>=18 SL90= 66.9 PosY=2/6 | 2021:-7 2022:+2 2023:-1 2024:-4 2025:+1 2026:-5 drop5%=-63.7/0.76
+F4b_KB_H1_NR7_AsymFav              n=6486 WR=61.5% PF=0.76 Net= -295.0 Ann=-49.2 DD=302.0 Cal=-0.16 CL= 8 tpd=2.96 PosM= 22% m26>=87 SL90= 47.8 PosY=1/6 | 2021:-88 2022:-65 2023:-59 2024:-64 2025:-20 2026:+2 drop5%=-530.4/0.57
+F4c_KB_H1_Engulf_AsymFav           n=2792 WR=59.5% PF=0.80 Net=  -96.1 Ann=-16.0 DD=104.4 Cal=-0.15 CL= 8 tpd=1.27 PosM= 30% m26>=35 SL90= 51.4 PosY=1/6 | 2021:-33 2022:-26 2023:-29 2024:-6 2025:+5 2026:-7 drop5%=-194.6/0.59
+
+=== CROSS-ASSET (USTEC, BTCUSD, XAGUSD) FOR F1 & BEST F3 ===
+USTEC_F1_SessLiq                   n=5693 WR=63.0% PF=0.89 Net= -109.7 Ann=-18.3 DD=130.3 Cal=-0.14 CL= 8 tpd=2.60 PosM= 36% m26>=67 SL90=216.3 PosY=1/6 | 2021:-8 2022:-13 2023:-49 2024:-41 2025:-8 2026:+9
+USTEC_F3_SLI_Wide_Fav              n=1315 WR=67.9% PF=1.14 Net=  +28.5 Ann= +4.7 DD= 12.5 Cal=0.38 CL= 7 tpd=0.60 PosM= 58% m26>=12 SL90=252.9 PosY=5/6 | 2021:+2 2022:+8 2023:+5 2024:-6 2025:+11 2026:+9
+BTCUSD_F1_SessLiq                  n=7070 WR=56.1% PF=0.70 Net= -400.5 Ann=-66.7 DD=420.2 Cal=-0.16 CL=12 tpd=3.23 PosM= 21% m26>=86 SL90=1065.5 PosY=1/6 | 2021:-76 2022:-106 2023:-123 2024:-67 2025:-40 2026:+12
+BTCUSD_F3_SLI_Wide_Fav             n=2176 WR=61.8% PF=0.95 Net=  -17.8 Ann= -3.0 DD= 56.6 Cal=-0.05 CL=10 tpd=0.99 PosM= 44% m26>=23 SL90=1221.6 PosY=2/6 | 2021:+4 2022:-6 2023:-19 2024:-9 2025:-14 2026:+26
+XAGUSD_F1_SessLiq                  n=5263 WR=43.7% PF=0.34 Net=-1240.2 Ann=-206.7 DD=1242.2 Cal=-0.17 CL=15 tpd=2.40 PosM=  4% m26>=51 SL90=  1.7 PosY=0/6 | 2021:-294 2022:-210 2023:-328 2024:-201 2025:-176 2026:-31
+XAGUSD_F3_SLI_Wide_Fav             n=1358 WR=49.3% PF=0.47 Net= -214.7 Ann=-35.8 DD=226.5 Cal=-0.16 CL= 9 tpd=0.62 PosM= 22% m26>=12 SL90=  1.9 PosY=1/6 | 2021:-69 2022:-25 2023:-64 2024:-41 2025:-24 2026:+9

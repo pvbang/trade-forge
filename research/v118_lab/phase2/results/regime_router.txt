@@ -1,0 +1,41 @@
+
+## NY-ORE by eff48 terciles/quantiles
+  bin0 [0.000,0.084] n= 215 WR= 65.1% PF=1.16 netR=+7.3
+  bin1 [0.084,0.184] n= 215 WR= 62.8% PF=1.30 netR=+13.2
+  bin2 [0.184,0.579] n= 215 WR= 57.7% PF=0.97 netR=-1.2
+
+## SilverLead by eff48 terciles/quantiles
+  bin0 [0.000,0.096] n= 952 WR= 47.2% PF=1.05 netR=+14.9
+  bin1 [0.096,0.208] n= 952 WR= 47.4% PF=0.91 netR=-28.4
+  bin2 [0.208,0.678] n= 952 WR= 46.0% PF=1.01 netR=+2.0
+
+## NY-ORE by vr12 terciles/quantiles
+  bin0 [0.037,0.632] n= 215 WR= 63.7% PF=1.20 netR=+9.1
+  bin1 [0.632,1.402] n= 215 WR= 58.6% PF=0.89 netR=-5.6
+  bin2 [1.402,10.236] n= 215 WR= 63.3% PF=1.42 netR=+15.9
+
+## SilverLead by vr12 terciles/quantiles
+  bin0 [0.000,0.364] n= 952 WR= 44.2% PF=0.92 netR=-28.9
+  bin1 [0.364,0.827] n= 952 WR= 46.4% PF=0.98 netR=-8.3
+  bin2 [0.827,12.151] n= 952 WR= 49.9% PF=1.10 netR=+25.6
+
+## NY-ORE by atr_ratio terciles/quantiles
+  bin0 [0.397,0.654] n= 215 WR= 63.3% PF=1.13 netR=+5.6
+  bin1 [0.654,0.784] n= 215 WR= 62.3% PF=1.12 netR=+6.0
+  bin2 [0.784,1.353] n= 215 WR= 60.0% PF=1.19 netR=+7.7
+
+## SilverLead by atr_ratio terciles/quantiles
+  bin0 [0.000,0.534] n= 952 WR= 47.5% PF=1.08 netR=+26.7
+  bin1 [0.534,0.683] n= 952 WR= 45.4% PF=0.92 netR=-27.3
+  bin2 [0.683,1.373] n= 952 WR= 47.7% PF=0.96 netR=-11.0
+
+## NY-ORE (base): n=645 WR=61.9% PF=1.14 netR=+19.3 tpd=0.30
+NY-ORE filter eff48>=q30    : ALL n=465 WR=60.6% PF=1.15 netR=+14.5 tpd=0.21 | pre-2024H2 n=236 WR=56.8% PF=1.24 netR=+11.4 tpd=0.11 | post-2024H2 n=229 WR=64.6% PF=1.06 netR=+3.1 tpd=0.10
+NY-ORE filter eff48<=q70    : ALL n=439 WR=64.2% PF=1.22 netR=+20.7 tpd=0.20 | pre-2024H2 n=241 WR=62.2% PF=1.29 netR=+14.5 tpd=0.11 | post-2024H2 n=198 WR=66.7% PF=1.15 netR=+6.2 tpd=0.09
+NY-ORE filter vr12>=1.0     : ALL n=311 WR=60.5% PF=1.15 netR=+9.3 tpd=0.14 | pre-2024H2 n=179 WR=59.8% PF=1.26 netR=+9.0 tpd=0.08 | post-2024H2 n=132 WR=61.4% PF=1.01 netR=+0.3 tpd=0.06
+NY-ORE filter vr12<1.0      : ALL n=334 WR=63.2% PF=1.14 netR=+10.0 tpd=0.15 | pre-2024H2 n=163 WR=58.3% PF=1.15 netR=+5.4 tpd=0.07 | post-2024H2 n=171 WR=67.8% PF=1.13 netR=+4.6 tpd=0.08
+NY-ORE filter atrr>=0.15    : ALL n=645 WR=61.9% PF=1.14 netR=+19.3 tpd=0.30 | pre-2024H2 n=342 WR=59.1% PF=1.21 netR=+14.4 tpd=0.16 | post-2024H2 n=303 WR=65.0% PF=1.08 netR=+4.9 tpd=0.14
+NY-ORE filter atrr<0.15     : ALL n=0 WR=0.0% PF=0.00 netR=+0.0 tpd=0.00 | pre-2024H2 n=0 WR=0.0% PF=0.00 netR=+0.0 tpd=0.00 | post-2024H2 n=0 WR=0.0% PF=0.00 netR=+0.0 tpd=0.00
+ENSEMBLE nyore + s2(all): n=3499 WR=49.6% PF=1.01 netR=+8.4 tpd=1.60
+ENSEMBLE nyore + s2(atrr>=0.15): n=3497 WR=49.6% PF=1.01 netR=+9.8 tpd=1.60
+ENSEMBLE nyore + s2(vr12>=1.0): n=1421 WR=55.0% PF=1.10 netR=+34.8 tpd=0.65

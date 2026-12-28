@@ -1,0 +1,36 @@
+=== qn_p5_nr4 XAUUSD+ M15 2026.01.06..2026.12.21 rc=0 elapsed=64s ===
+init: ER	0	20:49:32.311	Core 01	2026.01.06 00:00:00   QN_INIT version=1.18 strategy=QN_STRAT_NR4_DAILY lotMode=QN_LOT_RISK fixedLot=0.01 risk=0.33% maxSpread=300 magic=909 channels=0 allowOverlap=1 hedging=1 news=0(30/30m)
+signals/log lines for QN|NR4: 34
+  MO	0	20:49:38.414	Core 01	2026.01.07 02:00:00   QN|NR4 BUY lots=0.01 entry=4493.51 sl=4357.47 refClose=4493.40
+  JS	0	20:49:38.414	Core 01	2026.01.08 02:00:00   QN|NR4 BUY lots=0.01 entry=4463.57 sl=4326.62 refClose=4463.49
+  PN	0	20:49:38.414	Core 01	2026.01.15 02:00:00   QN|NR4 BUY lots=0.01 entry=4615.44 sl=4477.05 refClose=4615.38
+  QR	0	20:49:38.414	Core 01	2026.01.16 02:00:00   QN|NR4 BUY lots=0.01 entry=4610.41 sl=4475.59 refClose=4610.32
+  CK	0	20:49:44.518	Core 01	2026.01.20 02:00:00   QN|NR4 BUY lots=0.01 entry=4665.48 sl=4544.46 refClose=4665.39
+  DJ	0	20:49:44.518	Core 01	2026.02.04 02:00:00   QN|NR4 BUY lots=0.01 entry=4947.68 sl=4575.91 refClose=4947.59
+first QN lines: 10
+  Total Net Profit: Total Net Profit: -562.48 Balance Drawdown Absolute: 562.48 Equity Drawdown Absolute: 562.48 Gross Profit: 1 556.86 Balance Drawdown Maximal: 1 528.55 (13.94%) Equity Drawdown Maxi
+  Profit Factor: Profit Factor: 0.73 Expected Payoff: -16.54 Margin Level: 7357.43% Recovery Factor: -0.35 Sharpe Ratio: -1.13 Z-Score: -2.57 (98.98%) AHPR: 0.9984 (-0.16%) LR Correlation: -0.42 On
+  Total Trades: Total Trades: 34 Short Trades (won %): 0 (0.00%) Long Trades (won %): 34 (44.12%) Total Deals: 68 Profit Trades (% of total): 15 (44.12%) Loss Trades (% of total): 19 (55.88%) Larg
+  Balance Drawdown Maximal: Balance Drawdown Maximal: 1 528.55 (13.94%) Equity Drawdown Maximal: 1 584.84 (14.38%) Gross Loss: -2 119.34 Balance Drawdown Relative: 13.94% (1 528.55) Equity Drawdown Relative: 
+  Equity Drawdown Maximal: Equity Drawdown Maximal: 1 584.84 (14.38%) Gross Loss: -2 119.34 Balance Drawdown Relative: 13.94% (1 528.55) Equity Drawdown Relative: 14.38% (1 584.84) Profit Factor: 0.73 Expect
+  Expected Payoff: Expected Payoff: -16.54 Margin Level: 7357.43% Recovery Factor: -0.35 Sharpe Ratio: -1.13 Z-Score: -2.57 (98.98%) AHPR: 0.9984 (-0.16%) LR Correlation: -0.42 OnTester result: 0 GHP
+  Recovery Factor: Recovery Factor: -0.35 Sharpe Ratio: -1.13 Z-Score: -2.57 (98.98%) AHPR: 0.9984 (-0.16%) LR Correlation: -0.42 OnTester result: 0 GHPR: 0.9983 (-0.17%) LR Standard Error: 338.29 To
+  Sharpe Ratio: Sharpe Ratio: -1.13 Z-Score: -2.57 (98.98%) AHPR: 0.9984 (-0.16%) LR Correlation: -0.42 OnTester result: 0 GHPR: 0.9983 (-0.17%) LR Standard Error: 338.29 Total Trades: 34 Short Tr
+=== qn_p5_shock BTCUSD M15 2026.10.01..2026.12.21 rc=0 elapsed=17s ===
+init: QQ	0	20:50:36.386	Core 01	2026.10.01 00:00:00   QN_INIT version=1.18 strategy=QN_STRAT_SHOCK_CONT lotMode=QN_LOT_RISK fixedLot=0.01 risk=0.33% maxSpread=10000 magic=909 channels=0 allowOverlap=1 hedging=1 news=0(30/30m)
+signals/log lines for QN|SHK: 62
+  LK	0	20:50:36.386	Core 01	2026.10.01 10:30:00   QN|SHK scheduled slot=0 side=-1 trig=83295.33 sl=84085.03 tp=81715.93 act=2026.10.01 07:45 exit=2026.10.01 11:30
+  KQ	0	20:50:36.386	Core 01	2026.10.02 07:30:00   QN|SHK scheduled slot=0 side=1 trig=86826.61 sl=85460.04 tp=89559.76 act=2026.10.02 04:45 exit=2026.10.02 08:30
+  LP	0	20:50:36.386	Core 01	2026.10.02 15:45:00   QN|SHK scheduled slot=0 side=-1 trig=86379.65 sl=87230.67 tp=84677.61 act=2026.10.02 13:00 exit=2026.10.02 16:45
+  RS	0	20:50:36.386	Core 01	2026.10.05 01:15:00   QN|SHK scheduled slot=0 side=1 trig=86350.88 sl=85855.42 tp=87341.80 act=2026.10.04 22:30 exit=2026.10.05 02:15
+  IL	0	20:50:36.386	Core 01	2026.10.05 17:00:00   QN|SHK scheduled slot=0 side=1 trig=86504.15 sl=85868.36 tp=87775.74 act=2026.10.05 14:15 exit=2026.10.05 18:00
+  RD	0	20:50:36.386	Core 01	2026.10.05 17:45:00   QN|SHK scheduled slot=0 side=-1 trig=85410.30 sl=86271.21 tp=83688.48 act=2026.10.05 15:00 exit=2026.10.05 18:45
+first QN lines: 10
+  Total Net Profit: Total Net Profit: 13.36 Balance Drawdown Absolute: 128.82 Equity Drawdown Absolute: 138.90 Gross Profit: 354.85 Balance Drawdown Maximal: 158.00 (1.58%) Equity Drawdown Maximal: 18
+  Profit Factor: Profit Factor: 1.04 Expected Payoff: 0.33 Margin Level: 39810.79% Recovery Factor: 0.07 Sharpe Ratio: 0.62 Z-Score: -0.60 (45.15%) AHPR: 1.0000 (0.00%) LR Correlation: 0.22 OnTeste
+  Total Trades: Total Trades: 41 Short Trades (won %): 22 (50.00%) Long Trades (won %): 19 (42.11%) Total Deals: 82 Profit Trades (% of total): 19 (46.34%) Loss Trades (% of total): 22 (53.66%) La
+  Balance Drawdown Maximal: Balance Drawdown Maximal: 158.00 (1.58%) Equity Drawdown Maximal: 188.10 (1.87%) Gross Loss: -341.49 Balance Drawdown Relative: 1.58% (158.00) Equity Drawdown Relative: 1.87% (188.
+  Equity Drawdown Maximal: Equity Drawdown Maximal: 188.10 (1.87%) Gross Loss: -341.49 Balance Drawdown Relative: 1.58% (158.00) Equity Drawdown Relative: 1.87% (188.10) Profit Factor: 1.04 Expected Payoff: 
+  Expected Payoff: Expected Payoff: 0.33 Margin Level: 39810.79% Recovery Factor: 0.07 Sharpe Ratio: 0.62 Z-Score: -0.60 (45.15%) AHPR: 1.0000 (0.00%) LR Correlation: 0.22 OnTester result: 0 GHPR: 1.
+  Recovery Factor: Recovery Factor: 0.07 Sharpe Ratio: 0.62 Z-Score: -0.60 (45.15%) AHPR: 1.0000 (0.00%) LR Correlation: 0.22 OnTester result: 0 GHPR: 1.0000 (0.00%) LR Standard Error: 45.19 Total Tr
+  Sharpe Ratio: Sharpe Ratio: 0.62 Z-Score: -0.60 (45.15%) AHPR: 1.0000 (0.00%) LR Correlation: 0.22 OnTester result: 0 GHPR: 1.0000 (0.00%) LR Standard Error: 45.19 Total Trades: 41 Short Trades 

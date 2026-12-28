@@ -1,0 +1,45 @@
+=== Phase-5 EA bugfix / integration static check ===
+maxPos=0 removed from all QN_SuEntryAllowed call sites:
+ea/QuantumNeon/ShockContEngine.mqh:200:         if(!QN_SuEntryAllowed(magic, 1000000, now, 12)) { g_shk[i].state = 1; continue; } // retry next tick if transient block
+ea/QuantumNeon/UbsAtrEngine.mqh:288:         if(!QN_SuEntryAllowed(magic, 1000000, now, 1)) continue;
+Call sites now:
+ea/QuantumNeon/DemarkEngine.mqh:251:      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now, DM_MAX_POS)) return;
+ea/QuantumNeon/DemarkEngine.mqh:283:      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now, DM_MAX_POS)) return;
+ea/QuantumNeon/DemarkEngine.mqh:315:      if(!QN_SuEntryAllowed(magic, DM_SPREAD_MAX, now, DM_MAX_POS)) return;
+ea/QuantumNeon/FlowDailyEngine.mqh:175:   if(!QN_SuEntryAllowed(magic, FLOWD_SPREAD_MAX, now, FLOWD_MAX_POS)) return;
+ea/QuantumNeon/IbBreakoutEngine.mqh:163:   if(!QN_SuEntryAllowed(magic, IB_SPREAD_MAX, now, IB_MAX_POS)) return;
+ea/QuantumNeon/MakerEngine.mqh:247:   if(!QN_SuEntryAllowed(magic, MM_SPREAD_MAX, now, MM_MAX_POS)) return;
+ea/QuantumNeon/MeanRevEngine.mqh:154:   if(!QN_SuEntryAllowed(magic, MR_SPREAD_MAX, now, MR_MAX_POS)) return;
+ea/QuantumNeon/Nr4DailyEngine.mqh:61:   if(!QN_SuEntryAllowed(magic, 1000000, now, NR4_MAX_POS)) return;
+ea/QuantumNeon/NyOreEngine.mqh:220:   if(!QN_SuEntryAllowed(magic, NYORE_SPREAD_MAX, now, NYORE_MAX_POS)) { g_nyoStage = 2; return; }
+ea/QuantumNeon/OrbEngine.mqh:125:   if(!QN_SuEntryAllowed(magic, ORB_SPREAD_MAX, now, ORB_MAX_POS)) return;
+ea/QuantumNeon/PivotEngine.mqh:256:   if(!QN_SuEntryAllowed(magic, PV_SPREAD_MAX, now, PV_MAX_POS)) return;
+ea/QuantumNeon/ShockContEngine.mqh:200:         if(!QN_SuEntryAllowed(magic, 1000000, now, 12)) { g_shk[i].state = 1; continue; } // retry next tick if transient block
+ea/QuantumNeon/UbsAtrEngine.mqh:288:         if(!QN_SuEntryAllowed(magic, 1000000, now, 1)) continue;
+Iron cap:
+44:#define IRON_MAX_POS          3      // max simultaneous Iron positions (original allows unlimited; observed max 2)
+252:   if(QN_SuPosCount(g_blMagic + IRON_MAGIC_OFF) >= IRON_MAX_POS) return false;
+Shared GMT/DST helpers:
+ea/QuantumNeon/StratUtil.mqh:46:int QN_SuServerBaseOffsetSec()
+ea/QuantumNeon/StratUtil.mqh:81:int QN_SuOffsetFromBaseSec(datetime serverTime, int baseSec)
+ea/QuantumNeon/StratUtil.mqh:89:int QN_SuServerOffsetSec(datetime serverTime)
+ea/QuantumNeon/StratUtil.mqh:94:      int base = QN_SuServerBaseOffsetSec();
+ea/QuantumNeon/StratUtil.mqh:95:      if(base != -999999) return QN_SuOffsetFromBaseSec(serverTime, base);
+ea/QuantumNeon/StratUtil.mqh:98:   int base = QN_SuServerBaseOffsetSec();
+ea/QuantumNeon/StratUtil.mqh:99:   return QN_SuOffsetFromBaseSec(serverTime, base);
+ea/QuantumNeon/StratUtil.mqh:104:   return QN_SuServerOffsetSec(serverTime) / 60;
+ea/QuantumNeon/StratUtil.mqh:108:datetime QN_SuToUtc(datetime serverTime)
+ea/QuantumNeon/StratUtil.mqh:110:   return (datetime)((long)serverTime - (long)QN_SuServerOffsetSec(serverTime));
+ea/QuantumNeon/StratUtil.mqh:116:   TimeToStruct(QN_SuToUtc(serverTime), dt);
+ea/QuantumNeon/TrendEngine.mqh:63://    Kept as a wrapper because DCA engine and chart/context code call QN_ServerToUtc.
+ea/QuantumNeon/TrendEngine.mqh:64:datetime QN_ServerToUtc(datetime serverTime)
+ea/QuantumNeon/TrendEngine.mqh:66:   return QN_SuToUtc(serverTime);
+ea/QuantumNeon/TrendEngine.mqh:147:   g_trCtx.utcHour = QN_HourOfDay(QN_ServerToUtc(serverDecision));
+ea/QuantumNeon/TrendEngine.mqh:310:   TimeToStruct(QN_ServerToUtc(now), ud);
+ea/QuantumNeon/IronEngine.mqh:142:int QN_IronOffsetMin(const MqlDateTime &sv)
+ea/QuantumNeon/IronEngine.mqh:159:   int offMin = QN_IronOffsetMin(sv);
+ea/QuantumNeon/IronEngine.mqh:360:   int offMin = QN_IronOffsetMin(sv);
+ea/QuantumNeon/DcaEngine.mqh:25:#include "TrendEngine.mqh"   // read-only reuse: QN_ServerToUtc / QN_HourOfDay
+ea/QuantumNeon/DcaEngine.mqh:600:      int uh = QN_HourOfDay(QN_ServerToUtc(now));
+warning: in the working copy of '.gitignore', LF will be replaced by CRLF the next time Git touches it
+QUANTUM_NEON.md:899: new blank line at EOF.

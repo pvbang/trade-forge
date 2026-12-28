@@ -1,0 +1,131 @@
+===== ['quote_n', 'w_imb'] =====
+ sl0.50 tp0.0 h12: n=223 WR=50.2 PF=1.20 netR= +14.5 expR=+0.065 mddR=10.3 | OUTL PF=0.85 netR=-10.7
+ sl0.50 tp0.0 h24: n=223 WR=51.6 PF=1.44 netR= +37.0 expR=+0.166 mddR= 9.1 | OUTL PF=0.98 netR= -1.6
+ sl0.50 tp0.5 h12: n=223 WR=53.8 PF=1.22 netR= +15.2 expR=+0.068 mddR= 8.3 | OUTL PF=1.05 netR= +3.3
+ sl0.50 tp0.5 h24: n=223 WR=54.7 PF=1.23 netR= +17.9 expR=+0.080 mddR= 7.5 | OUTL PF=1.08 netR= +6.0
+ sl0.50 tp1.0 h12: n=223 WR=50.2 PF=1.20 netR= +14.4 expR=+0.065 mddR=10.3 | OUTL PF=0.88 netR= -9.0
+ sl0.50 tp1.0 h24: n=223 WR=52.0 PF=1.34 netR= +28.2 expR=+0.127 mddR= 9.0 | OUTL PF=1.05 netR= +4.5
+ sl0.50 tp1.5 h12: n=223 WR=50.2 PF=1.21 netR= +15.1 expR=+0.068 mddR=10.3 | OUTL PF=0.85 netR=-10.7
+ sl0.50 tp1.5 h24: n=223 WR=51.6 PF=1.36 netR= +30.6 expR=+0.137 mddR= 9.1 | OUTL PF=0.98 netR= -1.6
+ sl0.50 tp2.0 h12: n=223 WR=50.2 PF=1.20 netR= +14.5 expR=+0.065 mddR=10.3 | OUTL PF=0.85 netR=-10.7
+ sl0.50 tp2.0 h24: n=223 WR=51.6 PF=1.41 netR= +34.1 expR=+0.153 mddR= 9.1 | OUTL PF=0.98 netR= -1.6
+ sl0.75 tp0.0 h12: n=223 WR=52.9 PF=1.23 netR= +11.4 expR=+0.051 mddR= 6.2 | OUTL PF=0.89 netR= -5.5
+ sl0.75 tp0.0 h24: n=223 WR=56.5 PF=1.61 netR= +31.8 expR=+0.142 mddR= 4.7 | OUTL PF=1.11 netR= +6.0
+ sl0.75 tp0.5 h12: n=223 WR=56.5 PF=1.25 netR= +11.6 expR=+0.052 mddR= 4.9 | OUTL PF=1.08 netR= +3.7
+ sl0.75 tp0.5 h24: n=223 WR=59.2 PF=1.36 netR= +18.2 expR=+0.081 mddR= 5.3 | OUTL PF=1.21 netR=+10.2
+ sl0.75 tp1.0 h12: n=223 WR=52.9 PF=1.23 netR= +11.4 expR=+0.051 mddR= 6.2 | OUTL PF=0.91 netR= -4.4
+ sl0.75 tp1.0 h24: n=223 WR=57.0 PF=1.48 netR= +25.3 expR=+0.113 mddR= 4.7 | OUTL PF=1.18 netR= +9.4
+ sl0.75 tp1.5 h12: n=223 WR=52.9 PF=1.24 netR= +11.8 expR=+0.053 mddR= 6.2 | OUTL PF=0.89 netR= -5.5
+ sl0.75 tp1.5 h24: n=223 WR=56.5 PF=1.53 netR= +27.5 expR=+0.123 mddR= 4.7 | OUTL PF=1.11 netR= +6.0
+ sl0.75 tp2.0 h12: n=223 WR=52.9 PF=1.23 netR= +11.4 expR=+0.051 mddR= 6.2 | OUTL PF=0.89 netR= -5.5
+ sl0.75 tp2.0 h24: n=223 WR=56.5 PF=1.57 netR= +29.9 expR=+0.134 mddR= 4.7 | OUTL PF=1.11 netR= +6.0
+ sl1.00 tp0.0 h12: n=223 WR=53.4 PF=1.36 netR= +12.1 expR=+0.054 mddR= 3.4 | OUTL PF=0.98 netR= -0.6
+ sl1.00 tp0.0 h24: n=223 WR=58.3 PF=1.79 netR= +28.2 expR=+0.127 mddR= 2.5 | OUTL PF=1.25 netR= +8.9
+ sl1.00 tp0.5 h12: n=223 WR=57.0 PF=1.38 netR= +12.2 expR=+0.055 mddR= 2.8 | OUTL PF=1.20 netR= +6.3
+ sl1.00 tp0.5 h24: n=223 WR=60.5 PF=1.47 netR= +16.5 expR=+0.074 mddR= 4.3 | OUTL PF=1.30 netR=+10.6
+ sl1.00 tp1.0 h12: n=223 WR=53.4 PF=1.36 netR= +12.1 expR=+0.054 mddR= 3.4 | OUTL PF=1.01 netR= +0.3
+ sl1.00 tp1.0 h24: n=223 WR=58.7 PF=1.65 netR= +23.3 expR=+0.105 mddR= 3.7 | OUTL PF=1.32 netR=+11.4
+ sl1.00 tp1.5 h12: n=223 WR=53.4 PF=1.37 netR= +12.4 expR=+0.056 mddR= 3.4 | OUTL PF=0.98 netR= -0.6
+ sl1.00 tp1.5 h24: n=223 WR=58.3 PF=1.70 netR= +25.0 expR=+0.112 mddR= 2.7 | OUTL PF=1.25 netR= +8.9
+ sl1.00 tp2.0 h12: n=223 WR=53.4 PF=1.36 netR= +12.1 expR=+0.054 mddR= 3.4 | OUTL PF=0.98 netR= -0.6
+ sl1.00 tp2.0 h24: n=223 WR=58.3 PF=1.75 netR= +26.8 expR=+0.120 mddR= 2.5 | OUTL PF=1.25 netR= +8.9
+ sl1.50 tp0.0 h12: n=223 WR=53.4 PF=1.37 netR=  +8.3 expR=+0.037 mddR= 2.3 | OUTL PF=0.99 netR= -0.2
+ sl1.50 tp0.0 h24: n=223 WR=58.3 PF=1.72 netR= +18.0 expR=+0.081 mddR= 2.0 | OUTL PF=1.20 netR= +5.0
+ sl1.50 tp0.5 h12: n=223 WR=57.0 PF=1.40 netR=  +8.4 expR=+0.038 mddR= 2.0 | OUTL PF=1.21 netR= +4.4
+ sl1.50 tp0.5 h24: n=223 WR=60.5 PF=1.41 netR= +10.1 expR=+0.045 mddR= 3.4 | OUTL PF=1.25 netR= +6.2
+ sl1.50 tp1.0 h12: n=223 WR=53.4 PF=1.37 netR=  +8.3 expR=+0.037 mddR= 2.3 | OUTL PF=1.02 netR= +0.4
+ sl1.50 tp1.0 h24: n=223 WR=58.7 PF=1.59 netR= +14.7 expR=+0.066 mddR= 3.0 | OUTL PF=1.27 netR= +6.8
+ sl1.50 tp1.5 h12: n=223 WR=53.4 PF=1.38 netR=  +8.5 expR=+0.038 mddR= 2.3 | OUTL PF=0.99 netR= -0.2
+ sl1.50 tp1.5 h24: n=223 WR=58.3 PF=1.64 netR= +15.8 expR=+0.071 mddR= 2.3 | OUTL PF=1.20 netR= +5.0
+ sl1.50 tp2.0 h12: n=223 WR=53.4 PF=1.37 netR=  +8.3 expR=+0.037 mddR= 2.3 | OUTL PF=0.99 netR= -0.2
+ sl1.50 tp2.0 h24: n=223 WR=58.3 PF=1.69 netR= +17.0 expR=+0.076 mddR= 2.0 | OUTL PF=1.20 netR= +5.0
+===== ['w_imb'] =====
+ sl0.50 tp0.0 h12: n=211 WR=49.3 PF=1.22 netR= +15.6 expR=+0.074 mddR=10.4 | OUTL PF=0.88 netR= -8.2
+ sl0.50 tp0.0 h24: n=211 WR=50.7 PF=1.34 netR= +27.7 expR=+0.131 mddR=12.5 | OUTL PF=0.91 netR= -7.6
+ sl0.50 tp0.5 h12: n=211 WR=53.1 PF=1.21 netR= +13.8 expR=+0.066 mddR= 8.3 | OUTL PF=1.04 netR= +3.0
+ sl0.50 tp0.5 h24: n=211 WR=54.5 PF=1.20 netR= +15.3 expR=+0.073 mddR= 7.8 | OUTL PF=1.06 netR= +4.5
+ sl0.50 tp1.0 h12: n=211 WR=49.3 PF=1.22 netR= +15.6 expR=+0.074 mddR=10.3 | OUTL PF=0.92 netR= -5.9
+ sl0.50 tp1.0 h24: n=211 WR=51.7 PF=1.30 netR= +23.6 expR=+0.112 mddR=10.8 | OUTL PF=1.02 netR= +1.9
+ sl0.50 tp1.5 h12: n=211 WR=49.3 PF=1.23 netR= +16.2 expR=+0.077 mddR=10.4 | OUTL PF=0.88 netR= -8.2
+ sl0.50 tp1.5 h24: n=211 WR=50.7 PF=1.26 netR= +21.3 expR=+0.101 mddR=12.5 | OUTL PF=0.91 netR= -7.6
+ sl0.50 tp2.0 h12: n=211 WR=49.3 PF=1.22 netR= +15.6 expR=+0.074 mddR=10.4 | OUTL PF=0.88 netR= -8.2
+ sl0.50 tp2.0 h24: n=211 WR=50.7 PF=1.30 netR= +24.8 expR=+0.118 mddR=12.5 | OUTL PF=0.91 netR= -7.6
+ sl0.75 tp0.0 h12: n=211 WR=52.1 PF=1.26 netR= +12.3 expR=+0.058 mddR= 6.5 | OUTL PF=0.92 netR= -3.6
+ sl0.75 tp0.0 h24: n=211 WR=55.9 PF=1.49 netR= +25.3 expR=+0.120 mddR= 5.6 | OUTL PF=1.03 netR= +1.7
+ sl0.75 tp0.5 h12: n=211 WR=55.9 PF=1.25 netR= +10.9 expR=+0.052 mddR= 5.3 | OUTL PF=1.08 netR= +3.6
+ sl0.75 tp0.5 h24: n=211 WR=59.2 PF=1.33 netR= +15.8 expR=+0.075 mddR= 4.3 | OUTL PF=1.18 netR= +8.5
+ sl0.75 tp1.0 h12: n=211 WR=52.1 PF=1.27 netR= +12.3 expR=+0.058 mddR= 6.5 | OUTL PF=0.95 netR= -2.1
+ sl0.75 tp1.0 h24: n=211 WR=56.9 PF=1.42 netR= +21.6 expR=+0.102 mddR= 5.6 | OUTL PF=1.14 netR= +7.0
+ sl0.75 tp1.5 h12: n=211 WR=52.1 PF=1.27 netR= +12.7 expR=+0.060 mddR= 6.5 | OUTL PF=0.92 netR= -3.6
+ sl0.75 tp1.5 h24: n=211 WR=55.9 PF=1.41 netR= +21.0 expR=+0.099 mddR= 5.6 | OUTL PF=1.03 netR= +1.7
+ sl0.75 tp2.0 h12: n=211 WR=52.1 PF=1.26 netR= +12.3 expR=+0.058 mddR= 6.5 | OUTL PF=0.92 netR= -3.6
+ sl0.75 tp2.0 h24: n=211 WR=55.9 PF=1.46 netR= +23.4 expR=+0.111 mddR= 5.6 | OUTL PF=1.03 netR= +1.7
+ sl1.00 tp0.0 h12: n=211 WR=52.6 PF=1.44 netR= +13.5 expR=+0.064 mddR= 3.4 | OUTL PF=1.05 netR= +1.6
+ sl1.00 tp0.0 h24: n=211 WR=58.3 PF=1.76 netR= +25.2 expR=+0.119 mddR= 2.6 | OUTL PF=1.23 netR= +7.5
+ sl1.00 tp0.5 h12: n=211 WR=56.4 PF=1.42 netR= +12.4 expR=+0.059 mddR= 2.6 | OUTL PF=1.24 netR= +7.0
+ sl1.00 tp0.5 h24: n=211 WR=61.1 PF=1.51 netR= +16.6 expR=+0.079 mddR= 3.3 | OUTL PF=1.34 netR=+11.1
+ sl1.00 tp1.0 h12: n=211 WR=52.6 PF=1.44 netR= +13.5 expR=+0.064 mddR= 3.4 | OUTL PF=1.09 netR= +2.7
+ sl1.00 tp1.0 h24: n=211 WR=59.2 PF=1.68 netR= +22.4 expR=+0.106 mddR= 3.1 | OUTL PF=1.35 netR=+11.5
+ sl1.00 tp1.5 h12: n=211 WR=52.6 PF=1.45 netR= +13.8 expR=+0.065 mddR= 3.4 | OUTL PF=1.05 netR= +1.6
+ sl1.00 tp1.5 h24: n=211 WR=58.3 PF=1.66 netR= +22.0 expR=+0.104 mddR= 2.6 | OUTL PF=1.23 netR= +7.5
+ sl1.00 tp2.0 h12: n=211 WR=52.6 PF=1.44 netR= +13.5 expR=+0.064 mddR= 3.4 | OUTL PF=1.05 netR= +1.6
+ sl1.00 tp2.0 h24: n=211 WR=58.3 PF=1.71 netR= +23.8 expR=+0.113 mddR= 2.6 | OUTL PF=1.23 netR= +7.5
+ sl1.50 tp0.0 h12: n=211 WR=52.6 PF=1.43 netR=  +8.9 expR=+0.042 mddR= 2.3 | OUTL PF=1.04 netR= +0.9
+ sl1.50 tp0.0 h24: n=211 WR=58.3 PF=1.71 netR= +16.3 expR=+0.077 mddR= 2.0 | OUTL PF=1.20 netR= +4.4
+ sl1.50 tp0.5 h12: n=211 WR=56.4 PF=1.41 netR=  +8.2 expR=+0.039 mddR= 1.9 | OUTL PF=1.23 netR= +4.5
+ sl1.50 tp0.5 h24: n=211 WR=61.1 PF=1.47 netR= +10.5 expR=+0.050 mddR= 2.5 | OUTL PF=1.31 netR= +6.9
+ sl1.50 tp1.0 h12: n=211 WR=52.6 PF=1.43 netR=  +8.9 expR=+0.042 mddR= 2.3 | OUTL PF=1.08 netR= +1.7
+ sl1.50 tp1.0 h24: n=211 WR=59.2 PF=1.64 netR= +14.4 expR=+0.068 mddR= 2.4 | OUTL PF=1.32 netR= +7.1
+ sl1.50 tp1.5 h12: n=211 WR=52.6 PF=1.44 netR=  +9.1 expR=+0.043 mddR= 2.3 | OUTL PF=1.04 netR= +0.9
+ sl1.50 tp1.5 h24: n=211 WR=58.3 PF=1.62 netR= +14.1 expR=+0.067 mddR= 2.1 | OUTL PF=1.20 netR= +4.4
+ sl1.50 tp2.0 h12: n=211 WR=52.6 PF=1.43 netR=  +8.9 expR=+0.042 mddR= 2.3 | OUTL PF=1.04 netR= +0.9
+ sl1.50 tp2.0 h24: n=211 WR=58.3 PF=1.67 netR= +15.3 expR=+0.073 mddR= 2.0 | OUTL PF=1.20 netR= +4.4
+===== ['quote_n'] =====
+ sl0.50 tp0.0 h12: n=238 WR=49.2 PF=1.11 netR=  +8.4 expR=+0.035 mddR=10.6 | OUTL PF=0.79 netR=-16.9
+ sl0.50 tp0.0 h24: n=238 WR=50.4 PF=1.37 netR= +33.2 expR=+0.140 mddR= 8.9 | OUTL PF=0.94 netR= -5.3
+ sl0.50 tp0.5 h12: n=238 WR=52.9 PF=1.16 netR= +12.1 expR=+0.051 mddR= 7.1 | OUTL PF=1.00 netR= +0.2
+ sl0.50 tp0.5 h24: n=238 WR=54.2 PF=1.20 netR= +17.0 expR=+0.071 mddR= 6.4 | OUTL PF=1.06 netR= +5.1
+ sl0.50 tp1.0 h12: n=238 WR=49.2 PF=1.10 netR=  +8.3 expR=+0.035 mddR=10.6 | OUTL PF=0.81 netR=-15.2
+ sl0.50 tp1.0 h24: n=238 WR=50.8 PF=1.28 netR= +24.8 expR=+0.104 mddR= 8.9 | OUTL PF=1.01 netR= +1.0
+ sl0.50 tp1.5 h12: n=238 WR=49.2 PF=1.11 netR=  +9.0 expR=+0.038 mddR=10.6 | OUTL PF=0.79 netR=-16.9
+ sl0.50 tp1.5 h24: n=238 WR=50.4 PF=1.30 netR= +26.8 expR=+0.113 mddR= 8.9 | OUTL PF=0.94 netR= -5.3
+ sl0.50 tp2.0 h12: n=238 WR=49.2 PF=1.11 netR=  +8.4 expR=+0.035 mddR=10.6 | OUTL PF=0.79 netR=-16.9
+ sl0.50 tp2.0 h24: n=238 WR=50.4 PF=1.34 netR= +30.4 expR=+0.128 mddR= 8.9 | OUTL PF=0.94 netR= -5.3
+ sl0.75 tp0.0 h12: n=238 WR=51.3 PF=1.12 netR=  +6.6 expR=+0.028 mddR= 6.4 | OUTL PF=0.81 netR=-10.3
+ sl0.75 tp0.0 h24: n=238 WR=55.0 PF=1.54 netR= +30.5 expR=+0.128 mddR= 5.2 | OUTL PF=1.08 netR= +4.7
+ sl0.75 tp0.5 h12: n=238 WR=55.0 PF=1.17 netR=  +8.9 expR=+0.037 mddR= 4.2 | OUTL PF=1.02 netR= +1.0
+ sl0.75 tp0.5 h24: n=238 WR=58.4 PF=1.33 netR= +18.0 expR=+0.076 mddR= 5.0 | OUTL PF=1.19 netR=+10.0
+ sl0.75 tp1.0 h12: n=238 WR=51.3 PF=1.12 netR=  +6.6 expR=+0.028 mddR= 6.4 | OUTL PF=0.83 netR= -9.1
+ sl0.75 tp1.0 h24: n=238 WR=55.5 PF=1.43 netR= +24.1 expR=+0.101 mddR= 5.2 | OUTL PF=1.15 netR= +8.2
+ sl0.75 tp1.5 h12: n=238 WR=51.3 PF=1.13 netR=  +7.1 expR=+0.030 mddR= 6.4 | OUTL PF=0.81 netR=-10.3
+ sl0.75 tp1.5 h24: n=238 WR=55.0 PF=1.46 netR= +26.2 expR=+0.110 mddR= 5.2 | OUTL PF=1.08 netR= +4.7
+ sl0.75 tp2.0 h12: n=238 WR=51.3 PF=1.12 netR=  +6.6 expR=+0.028 mddR= 6.4 | OUTL PF=0.81 netR=-10.3
+ sl0.75 tp2.0 h24: n=238 WR=55.0 PF=1.51 netR= +28.5 expR=+0.120 mddR= 5.2 | OUTL PF=1.08 netR= +4.7
+ sl1.00 tp0.0 h12: n=238 WR=51.7 PF=1.20 netR=  +7.5 expR=+0.032 mddR= 3.6 | OUTL PF=0.86 netR= -5.2
+ sl1.00 tp0.0 h24: n=238 WR=56.7 PF=1.68 netR= +26.7 expR=+0.112 mddR= 2.5 | OUTL PF=1.19 netR= +7.3
+ sl1.00 tp0.5 h12: n=238 WR=55.5 PF=1.25 netR=  +9.2 expR=+0.039 mddR= 2.8 | OUTL PF=1.09 netR= +3.3
+ sl1.00 tp0.5 h24: n=238 WR=59.7 PF=1.41 netR= +15.8 expR=+0.066 mddR= 4.1 | OUTL PF=1.25 netR= +9.8
+ sl1.00 tp1.0 h12: n=238 WR=51.7 PF=1.20 netR=  +7.5 expR=+0.032 mddR= 3.6 | OUTL PF=0.89 netR= -4.3
+ sl1.00 tp1.0 h24: n=238 WR=57.1 PF=1.55 netR= +21.9 expR=+0.092 mddR= 3.4 | OUTL PF=1.25 netR=+10.0
+ sl1.00 tp1.5 h12: n=238 WR=51.7 PF=1.21 netR=  +7.9 expR=+0.033 mddR= 3.6 | OUTL PF=0.86 netR= -5.2
+ sl1.00 tp1.5 h24: n=238 WR=56.7 PF=1.59 netR= +23.4 expR=+0.099 mddR= 2.6 | OUTL PF=1.19 netR= +7.3
+ sl1.00 tp2.0 h12: n=238 WR=51.7 PF=1.20 netR=  +7.5 expR=+0.032 mddR= 3.6 | OUTL PF=0.86 netR= -5.2
+ sl1.00 tp2.0 h24: n=238 WR=56.7 PF=1.64 netR= +25.2 expR=+0.106 mddR= 2.5 | OUTL PF=1.19 netR= +7.3
+ sl1.50 tp0.0 h12: n=238 WR=51.7 PF=1.20 netR=  +5.1 expR=+0.021 mddR= 2.4 | OUTL PF=0.87 netR= -3.4
+ sl1.50 tp0.0 h24: n=238 WR=56.7 PF=1.62 netR= +16.9 expR=+0.071 mddR= 2.0 | OUTL PF=1.15 netR= +4.0
+ sl1.50 tp0.5 h12: n=238 WR=55.5 PF=1.26 netR=  +6.2 expR=+0.026 mddR= 2.0 | OUTL PF=1.09 netR= +2.3
+ sl1.50 tp0.5 h24: n=238 WR=59.7 PF=1.36 netR=  +9.6 expR=+0.040 mddR= 3.3 | OUTL PF=1.21 netR= +5.6
+ sl1.50 tp1.0 h12: n=238 WR=51.7 PF=1.20 netR=  +5.1 expR=+0.021 mddR= 2.4 | OUTL PF=0.89 netR= -2.8
+ sl1.50 tp1.0 h24: n=238 WR=57.1 PF=1.50 netR= +13.7 expR=+0.057 mddR= 2.8 | OUTL PF=1.21 netR= +5.7
+ sl1.50 tp1.5 h12: n=238 WR=51.7 PF=1.21 netR=  +5.3 expR=+0.022 mddR= 2.4 | OUTL PF=0.87 netR= -3.4
+ sl1.50 tp1.5 h24: n=238 WR=56.7 PF=1.54 netR= +14.7 expR=+0.062 mddR= 2.2 | OUTL PF=1.15 netR= +4.0
+ sl1.50 tp2.0 h12: n=238 WR=51.7 PF=1.20 netR=  +5.1 expR=+0.021 mddR= 2.4 | OUTL PF=0.87 netR= -3.4
+ sl1.50 tp2.0 h24: n=238 WR=56.7 PF=1.58 netR= +15.9 expR=+0.067 mddR= 2.0 | OUTL PF=1.15 netR= +4.0
+
+-- hold scan (feats combo, sl1.0, tp0) --
+ h 4: n=223 WR=50.7% PF=1.10 netR=+1.6 expR=+0.007 mddR=4.0 | OUTL PF=0.72 netR=-4.5
+ h 8: n=223 WR=55.2% PF=1.25 netR=+5.8 expR=+0.026 mddR=4.0 | OUTL PF=0.92 netR=-2.0
+ h12: n=223 WR=53.4% PF=1.36 netR=+12.1 expR=+0.054 mddR=3.4 | OUTL PF=0.98 netR=-0.6
+ h16: n=223 WR=57.4% PF=1.52 netR=+19.3 expR=+0.086 mddR=3.0 | OUTL PF=1.15 netR=+5.7
+ h24: n=223 WR=58.3% PF=1.79 netR=+28.2 expR=+0.127 mddR=2.5 | OUTL PF=1.25 netR=+8.9
+ h48: n=223 WR=57.8% PF=1.57 netR=+33.1 expR=+0.148 mddR=6.3 | OUTL PF=1.19 netR=+11.0

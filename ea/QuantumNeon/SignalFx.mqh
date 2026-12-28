@@ -2,8 +2,8 @@
 //| SignalFx.mqh — Quantum Neon on-chart signal overlay v1.05        |
 //| Lightweight native-object layer (no per-tick canvas repaint):    |
 //|  - entry arrows from real deals (magic range)                    |
-//|  - strategy signal levels (pivots, breakouts, DCA basket/grid)   |
-//|  - indicator segments (EMA20/50/200, UT trailing stop)           |
+//|  - strategy signal levels (pivots, breakouts, risk cap status)   |
+//|  - indicator segments (EMA20)                                    |
 //|  - compact signal strip docked beside the HUD (left side)        |
 //| Live & visual tester only; skipped in non-visual backtests.      |
 //| All drawing is throttled (>=200 ms real time), runs AFTER the    |
@@ -357,21 +357,19 @@ string FxStratName()
 {
    switch(InpStrategy)
    {
-      case QN_STRAT_BREAKOUT_MATRIX:  return "Breakout Matrix";
-      case QN_STRAT_BREAKOUT_DUO:     return "Breakout Duo";
+      case QN_STRAT_FLAGSHIP_TRIO:    return "Flagship Trio";
+      case QN_STRAT_COMBO_SAFE:       return "ComboSafe Clean";
+      case QN_STRAT_HIWR_V2:          return "HiWR v2";
+      case QN_STRAT_REAPER_SAFE:      return "Reaper Safe";
+      case QN_STRAT_TITAN_H1:         return "Titan H1 Breakout";
+      case QN_STRAT_UBS_STRICT:       return "UBS-ATR Strict";
+      case QN_STRAT_UBS_ACTIVE:       return "UBS-ATR Active";
       case QN_STRAT_H1_PIVOT_SCALPER: return "H1 Pivot Scalper";
       case QN_STRAT_TRIPLE_PIVOT:     return "Triple Pivot Scalper";
+      case QN_STRAT_BREAKOUT_MATRIX:  return "Breakout Matrix";
+      case QN_STRAT_BREAKOUT_DUO:     return "Breakout Duo";
       case QN_STRAT_TREND_PULLBACK:   return "Trend Pullback ATR";
-      case QN_STRAT_PIVOT_SWING:      return "H1 Pivot Swing";
-      case QN_STRAT_TREND_DCA:        return "Trend DCA";
-      case QN_STRAT_UTBOT_DCA:        return "UT Bot DCA";
       case QN_STRAT_IRON_STOPS:       return "Iron Stops";
-      case QN_STRAT_DEMARK_TD:        return "DeMark TD Continuation";
-      case QN_STRAT_MM_SWEEP:         return "Market Maker Sweep";
-      case QN_STRAT_PIVOT_LEVELS:     return "Pivot & Key Levels";
-      case QN_STRAT_MR_PULLBACK:      return "Pullback Mean-Reversion";
-      case QN_STRAT_COMBO:            return "Combo (All 5)";
-      case QN_STRAT_ORB:              return "Opening Range Breakout";
    }
    return "Quantum Neon";
 }
@@ -502,171 +500,120 @@ void FxBuildTrend(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], 
    }
 }
 
-void FxBuildSwing(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], int &nl,
-                  datetime &st1[], double &sp1[], datetime &st2[], double &sp2[], uint &sc[], int &sw[], int &ns,
-                  string &state, uint &clr)
+//--- Reaper Safe overlay: active multi-pivot H1 pendings + open count
+void FxBuildReaper(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], int &nl,
+                   string &state, uint &clr)
 {
+   long mLo = g_blMagic + REAPER_MAGIC_OFF;
+   long mHi = mLo + REAPER_SUBS - 1;
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
-   int total = 0, pend = 0;
-   double cdist[8], cp[8]; string ct[8]; uint cc[8]; int cs[8]; int cn = 0;
-   for(int k = 0; k < SW_MAX_LEVELS; k++)
+   double cdist[8], cp[8]; string ct[8]; uint cc[8]; int cn = 0;
+   int pend = 0, openCnt = 0;
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
    {
-      if(!g_swLv[k].active) continue;
-      if(g_swLv[k].state == 1) pend++;
-      if(g_swLv[k].state != 0 && g_swLv[k].state != 1) continue;
-      total++;
-      double price = g_swLv[k].raw;
+      ulong otk = OrderGetTicket(i);
+      if(otk == 0) continue;
+      if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
+      long mg = OrderGetInteger(ORDER_MAGIC);
+      if(mg < mLo || mg > mHi) continue;
+      ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
+      if(ot != ORDER_TYPE_BUY_STOP && ot != ORDER_TYPE_SELL_STOP) continue;
+      pend++;
+      double price = OrderGetDouble(ORDER_PRICE_OPEN);
       if(price <= 0.0) continue;
-      bool isBuy = (g_swLv[k].dir > 0);
+      bool isBuy = (ot == ORDER_TYPE_BUY_STOP);
       double d = MathAbs(price - bid);
       int pos = -1;
-      for(int i = 0; i < cn; i++) if(d < cdist[i]) { pos = i; break; }
+      for(int j = 0; j < cn; j++) if(d < cdist[j]) { pos = j; break; }
       if(pos < 0 && cn < 8) pos = cn;
       if(pos < 0) continue;
       if(cn < 8) cn++;
       for(int j = cn - 1; j > pos; j--)
-      {
-         cdist[j] = cdist[j - 1]; cp[j] = cp[j - 1]; ct[j] = ct[j - 1];
-         cc[j] = cc[j - 1]; cs[j] = cs[j - 1];
-      }
+      { cdist[j] = cdist[j - 1]; cp[j] = cp[j - 1]; ct[j] = ct[j - 1]; cc[j] = cc[j - 1]; }
       cdist[pos] = d; cp[pos] = price;
-      ct[pos] = (isBuy ? "▲ " : "▼ ") + DoubleToString(price, _Digits);
+      ct[pos] = (isBuy ? "▲ RP " : "▼ RP ") + DoubleToString(price, _Digits);
       cc[pos] = isBuy ? FX_C_UP : FX_C_DN;
-      cs[pos] = (g_swLv[k].state == 1) ? STYLE_SOLID : STYLE_DOT;
+   }
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong ptk = PositionGetTicket(i);
+      if(ptk == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      long mg = PositionGetInteger(POSITION_MAGIC);
+      if(mg >= mLo && mg <= mHi) openCnt++;
    }
    for(int i = 0; i < cn; i++)
-   {
-      int n0 = nl;
-      FxPushLvl(lp, lt, lc, ls, lw, nl, cp[i], ct[i], FX_C_UP_T, STYLE_DOT);
-      if(nl > n0) { lc[nl - 1] = cc[i]; ls[nl - 1] = cs[i]; }
-   }
-   // H1 EMA50 / EMA200 trend context
-   double b50[], b200[];
-   ArraySetAsSeries(b50, true);
-   ArraySetAsSeries(b200, true);
-   bool ok50 = (hSwEmaFast != INVALID_HANDLE && CopyBuffer(hSwEmaFast, 0, 0, 22, b50) >= 22);
-   bool ok200 = (hSwEmaSlow != INVALID_HANDLE && CopyBuffer(hSwEmaSlow, 0, 0, 22, b200) >= 22);
-   for(int s = 20; s >= 1; s--)
-   {
-      datetime a1 = iTime(_Symbol, PERIOD_H1, s + 1);
-      datetime a2 = iTime(_Symbol, PERIOD_H1, s);
-      if(ok50) FxPushSeg(st1, sp1, st2, sp2, sc, sw, ns, a1, b50[s + 1], a2, b50[s], FX_C_EMA50, 1);
-      if(ok200) FxPushSeg(st1, sp1, st2, sp2, sc, sw, ns, a1, b200[s + 1], a2, b200[s], FX_C_EMA200, 1);
-   }
-   int bias = 0;
-   if(g_swCtxOk && g_swEmaF1 > 0.0 && g_swEmaS1 > 0.0 && g_swEmaFH4 > 0.0 && g_swEmaSH4 > 0.0)
-   {
-      if(g_swEmaF1 > g_swEmaS1 && g_swEmaFH4 > g_swEmaSH4) bias = 1;
-      else if(g_swEmaF1 < g_swEmaS1 && g_swEmaFH4 < g_swEmaSH4) bias = -1;
-   }
-   state = "BIAS " + FxArrowTxt(bias) + StringFormat(" · %d LEVELS · %d PEND", total, pend);
-   clr = (pend > 0) ? FX_C_TP : ((bias > 0) ? FX_C_TP : (bias < 0 ? FX_C_SL : FX_C_FAINT));
-   if(pend == 0 && bias == 0) clr = FX_C_FAINT;
+      FxPushLvl(lp, lt, lc, ls, lw, nl, cp[i], ct[i], cc[i], STYLE_SOLID);
+   if(openCnt > 0)      { state = StringFormat("%d OPEN · %d PENDING", openCnt, pend); clr = FX_C_TP; }
+   else if(pend > 0)    { state = StringFormat("%d PIVOT PENDINGS", pend); clr = FX_C_EMA; }
+   else                 { state = g_rpReady ? "SCANNING H1 PIVOTS" : "SYNCING M1 HISTORY"; clr = FX_C_FAINT; }
 }
 
-void FxBuildDca(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], int &nl,
-                datetime &st1[], double &sp1[], datetime &st2[], double &sp2[], uint &sc[], int &sw[], int &ns,
-                string &state, uint &clr)
+//--- Titan H1 Breakout overlay: closest uncrossed H1 pivots + status
+void FxBuildTitan(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], int &nl,
+                  string &state, uint &clr)
 {
-   bool ut = (InpStrategy == QN_STRAT_UTBOT_DCA);
-   // indicator lines
-   if(ut)
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   double cdist[6], cp[6]; string ct[6]; uint cc[6]; int cn = 0;
+   int activeLvls = 0;
+   for(int k = 0; k < TITAN_SLOTS; k++)
    {
-      int n = MathMin(36, g_dcUbHistN);
-      for(int s = n; s >= 2; s--)
-      {
-         double p1 = g_dcUbHist[s], p2 = g_dcUbHist[s - 1];
-         if(p1 <= 0.0 || p2 <= 0.0) continue;
-         datetime a1 = iTime(_Symbol, g_dcSigTf, s);
-         datetime a2 = iTime(_Symbol, g_dcSigTf, s - 1);
-         uint col = (p2 >= p1) ? 0x2DD4A8 : FX_C_SL;
-         FxPushSeg(st1, sp1, st2, sp2, sc, sw, ns, a1, p1, a2, p2, col, 1);
-      }
+      if(!g_titUsed[k] || g_titLvl[k] <= 0.0) continue;
+      activeLvls++;
+      double d = MathAbs(g_titLvl[k] - bid);
+      int pos = -1;
+      for(int j = 0; j < cn; j++) if(d < cdist[j]) { pos = j; break; }
+      if(pos < 0 && cn < 6) pos = cn;
+      if(pos < 0) continue;
+      if(cn < 6) cn++;
+      for(int j = cn - 1; j > pos; j--)
+      { cdist[j] = cdist[j - 1]; cp[j] = cp[j - 1]; ct[j] = ct[j - 1]; cc[j] = cc[j - 1]; }
+      cdist[pos] = d; cp[pos] = g_titLvl[k];
+      ct[pos] = (g_titDir[k] > 0 ? "▲ TIT " : "▼ TIT ") + DoubleToString(g_titLvl[k], _Digits);
+      cc[pos] = (g_titDir[k] > 0) ? FX_C_UP_T : FX_C_DN_T;
    }
+   for(int i = 0; i < cn; i++)
+      FxPushLvl(lp, lt, lc, ls, lw, nl, cp[i], ct[i], cc[i], STYLE_DOT);
+   int openCnt = QN_SuPosCount(g_blMagic + TITAN_MAGIC_OFF);
+   if(openCnt > 0)        { state = StringFormat("IN TRADE · %d PIVOTS", activeLvls); clr = FX_C_TP; }
+   else if(activeLvls > 0){ state = StringFormat("%d H1 PIVOTS ARMED", activeLvls); clr = FX_C_EMA; }
+   else                   { state = "SCANNING H1 PIVOTS"; clr = FX_C_FAINT; }
+}
+
+//--- UBS-ATR Strict / Active overlay: active pendings + daily vol regime
+void FxBuildUbsAtr(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], int &nl,
+                   string &state, uint &clr)
+{
+   int pend = 0;
+   for(int slot = 0; slot < 6; slot++)
+   {
+      if(g_ubsaPend[slot] == 0 || g_ubsaPendPrice[slot] <= 0.0) continue;
+      bool isBuy = ((slot & 1) == 0);
+      string txt = (isBuy ? "▲ " : "▼ ") + DoubleToString(g_ubsaPendPrice[slot], _Digits);
+      FxPushLvl(lp, lt, lc, ls, lw, nl, g_ubsaPendPrice[slot], txt, isBuy ? FX_C_UP : FX_C_DN, STYLE_SOLID);
+      pend++;
+   }
+   bool highVol = (g_ubsaCtxOk && g_ubsaCtxAtr > 0.0 && g_ubsaCtxMed > 0.0 && g_ubsaCtxAtr >= g_ubsaCtxMed - 1e-12);
+   string reg = !g_ubsaCtxOk ? "SYNCING D1" : (highVol ? "HIGH VOL 1.0x" : (g_ubsaActiveMode ? "SOFT250 0.4x" : "VOL PAUSED"));
+   state = (pend > 0) ? StringFormat("%s · %d PEND", reg, pend) : reg;
+   clr = !g_ubsaCtxOk ? FX_C_FAINT : (highVol ? FX_C_TP : (g_ubsaActiveMode ? FX_C_EMA : FX_C_MUTED));
+}
+
+//--- Flagship Trio overlay: Core channels + Reaper pendings + active risk cap readout
+void FxBuildFlagshipTrio(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], int &nl,
+                         string &state, uint &clr)
+{
+   string dummyS = ""; uint dummyC = FX_C_MUTED;
+   FxBuildCore(lp, lt, lc, ls, lw, nl, dummyS, dummyC);
+   FxBuildReaper(lp, lt, lc, ls, lw, nl, dummyS, dummyC);
+   double actR = QN_ActiveRiskR();
+   int openCnt = BL_AllPosCount(0);
+   int pendCnt = BL_AllPendingCount(0);
+   if(g_qnRiskCapR > 0.0)
+      state = StringFormat("RISK %.1f/%.1fR · %d OPEN · %d PEND", actR, g_qnRiskCapR, openCnt, pendCnt);
    else
-   {
-      double buf[];
-      ArraySetAsSeries(buf, true);
-      if(hDcEma20 != INVALID_HANDLE && CopyBuffer(hDcEma20, 0, 0, 26, buf) >= 26)
-      {
-         for(int s = 24; s >= 1; s--)
-         {
-            datetime a1 = iTime(_Symbol, g_dcSigTf, s + 1);
-            datetime a2 = iTime(_Symbol, g_dcSigTf, s);
-            FxPushSeg(st1, sp1, st2, sp2, sc, sw, ns, a1, buf[s + 1], a2, buf[s], FX_C_EMA, 1);
-         }
-      }
-   }
-   // basket levels + DCA ladder
-   SDcaBasket b;
-   QN_DcaScan(b);
-   bool ctxOk = g_dcCtx.ready;
-   double atr = g_dcCtx.atr;
-   int maxL = QN_DcaMaxLayers();
-   if(b.count > 0 && ctxOk && atr > 0.0)
-   {
-      double tp = (g_dcTargetsValid && g_dcTpTarget > 0.0) ? g_dcTpTarget : QN_DcaTpPrice(b.dir, b.avg, atr);
-      double sl = (g_dcTargetsValid && g_dcSlTarget > 0.0) ? g_dcSlTarget : QN_DcaSlPrice(b.dir, b.worst, atr);
-      int n0 = nl;
-      FxPushLvl(lp, lt, lc, ls, lw, nl, b.avg, "AVG " + DoubleToString(b.avg, _Digits), FX_C_AVG, STYLE_SOLID);
-      if(nl > n0) lc[nl - 1] = FX_C_AVG;
-      n0 = nl;
-      FxPushLvl(lp, lt, lc, ls, lw, nl, tp, "TP " + DoubleToString(tp, _Digits), FX_C_TP, STYLE_DASH);
-      if(nl > n0) lc[nl - 1] = FX_C_TP;
-      n0 = nl;
-      FxPushLvl(lp, lt, lc, ls, lw, nl, sl, "SL " + DoubleToString(sl, _Digits), FX_C_SL, STYLE_DASH);
-      if(nl > n0) lc[nl - 1] = FX_C_SL;
-      for(int j = b.count; j < maxL; j++)
-      {
-         int k = j - b.count + 1;
-         double lv = b.lastEntry - (double)b.dir * QN_DcaStepAtr() * atr * (double)k;
-         n0 = nl;
-         FxPushLvl(lp, lt, lc, ls, lw, nl, lv,
-                   "ADD" + IntegerToString(k) + " " + DoubleToString(lv, _Digits), FX_C_ADD_T, STYLE_DOT);
-         if(nl > n0) lc[nl - 1] = FX_C_ADD;
-      }
-   }
-   // state text
-   if(ut)
-   {
-      int ud = g_dcCtx.ubDir, bias = g_dcCtx.bias;
-      if(!ctxOk) { state = "LOADING CONTEXT"; clr = FX_C_FAINT; return; }
-      if(b.count > 0)
-      {
-         state = "UT " + FxArrowTxt(ud) + StringFormat(" · BASKET %d/%d", b.count, maxL);
-         if(b.count < maxL && atr > 0.0)
-         {
-            double nxt = b.lastEntry - (double)b.dir * QN_DcaStepAtr() * atr;
-            state += " · NEXT " + DoubleToString(nxt, _Digits);
-         }
-         clr = (b.dir > 0) ? FX_C_TP : FX_C_SL;
-      }
-      else
-      {
-         state = "UT " + FxArrowTxt(ud) + " · BIAS " + FxArrowTxt(bias) + " · WAIT NEXT BAR";
-         clr = (ud > 0) ? FX_C_TP : (ud < 0 ? FX_C_SL : FX_C_FAINT);
-      }
-   }
-   else
-   {
-      int bias = g_dcCtx.bias;
-      if(!ctxOk) { state = "LOADING CONTEXT"; clr = FX_C_FAINT; return; }
-      if(b.count > 0)
-      {
-         state = "BIAS " + FxArrowTxt(bias) + StringFormat(" · BASKET %d/%d", b.count, maxL);
-         if(b.count < maxL && atr > 0.0)
-         {
-            double nxt = b.lastEntry - (double)b.dir * QN_DcaStepAtr() * atr;
-            state += " · NEXT " + DoubleToString(nxt, _Digits);
-         }
-         clr = (b.dir > 0) ? FX_C_TP : FX_C_SL;
-      }
-      else
-      {
-         state = "BIAS " + FxArrowTxt(bias) + " · WAIT M15 PULLBACK";
-         clr = (bias > 0) ? FX_C_TP : (bias < 0 ? FX_C_SL : FX_C_FAINT);
-      }
-   }
+      state = StringFormat("%d OPEN · %d PENDING", openCnt, pendCnt);
+   clr = (g_qnRiskCapR > 0.0 && actR >= g_qnRiskCapR - 1e-9) ? FX_C_ADD : (openCnt > 0 ? FX_C_TP : FX_C_EMA);
 }
 
 //--- Iron Stops overlay: open position bracket levels + last signal bracket + state chip
@@ -746,131 +693,6 @@ void FxBuildIron(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], i
    {
       state = g_irCtxReady ? "WAITING SCHEDULE" : "LOADING";
       clr = FX_C_FAINT;
-   }
-}
-
-//--- v1.08 indicator-derived strategies overlay: open bracket + last signal bracket + state chip
-void FxBuildPack(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], int &nl,
-                 string &state, uint &clr)
-{
-   long magic = 0;
-   datetime sigBar = 0;
-   double sigSl = 0.0, sigTp = 0.0;
-   int evalSide = 0, trend = 0, sideShown = 0;
-   string sigTag = "", trendLabel = "D1";
-   bool ready = false;
-   if(InpStrategy == QN_STRAT_DEMARK_TD)
-   {
-      magic = g_blMagic + DM_MAGIC_OFF;
-      sigBar = g_dmSigBar; sigSl = g_dmSigSl; sigTp = g_dmSigTp;
-      trend = g_dmTrend; trendLabel = "H4";
-      if(g_dmEvalSide != 0) { evalSide = 1; sideShown = g_dmEvalSide; }
-      sigTag = "TD13";
-      ready = g_dmReady;
-   }
-   else if(InpStrategy == QN_STRAT_MM_SWEEP)
-   {
-      magic = g_blMagic + MM_MAGIC_OFF;
-      sigBar = g_mmSigBar; sigSl = g_mmSigSl; sigTp = g_mmSigTp;
-      trend = g_mmTrend; trendLabel = "H4/H1";
-      if(g_mmEvalSide != 0) { evalSide = 1; sideShown = g_mmEvalSide; }
-      sigTag = "SWEEP";
-      ready = g_mmReady;
-   }
-   else if(InpStrategy == QN_STRAT_PIVOT_LEVELS)
-   {
-      magic = g_blMagic + PV_MAGIC_OFF;
-      sigBar = g_pvSigBar; sigSl = g_pvSigSl; sigTp = g_pvSigTp;
-      trend = g_pvTrend; trendLabel = "ALL TF";
-      if(g_pvEvalSide != 0) { evalSide = 1; sideShown = g_pvEvalSide; }
-      sigTag = (g_pvEvalName != "") ? g_pvEvalName : "LEVEL";
-      ready = g_pvReady;
-   }
-   else if(InpStrategy == QN_STRAT_MR_PULLBACK)
-   {
-      magic = g_blMagic + MR_MAGIC_OFF;
-      sigBar = g_mrSigBar; sigSl = g_mrSigSl; sigTp = g_mrSigTp;
-      trend = g_mrTrend; trendLabel = "H4";
-      if(g_mrEvalSide != 0) { evalSide = 1; sideShown = g_mrEvalSide; }
-      sigTag = "PULLBACK";
-      ready = g_mrReady;
-   }
-   else if(InpStrategy == QN_STRAT_ORB)
-   {
-      magic = g_blMagic + ORB_MAGIC_OFF;
-      sigBar = g_orbSigBar; sigSl = g_orbSigSl; sigTp = g_orbSigTp;
-      trend = g_orbTrend; trendLabel = "H4";
-      if(g_orbEvalSide != 0) { evalSide = 1; sideShown = g_orbEvalSide; }
-      sigTag = "ORB";
-      ready = g_orbReady;
-   }
-   int shown = 0, dir = 0;
-   double lots0 = 0.0, entry0 = 0.0, sl0 = 0.0, tp0 = 0.0;
-   for(int i = PositionsTotal() - 1; i >= 0 && shown < 4; i--)
-   {
-      ulong tk = PositionGetTicket(i);
-      if(tk == 0) continue;
-      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
-      if(PositionGetInteger(POSITION_MAGIC) != magic) continue;
-      bool isBuy = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
-      double op = PositionGetDouble(POSITION_PRICE_OPEN);
-      double psl = PositionGetDouble(POSITION_SL);
-      double ptp = PositionGetDouble(POSITION_TP);
-      double vl = PositionGetDouble(POSITION_VOLUME);
-      int n0;
-      if(op > 0.0)
-      {
-         n0 = nl;
-         FxPushLvl(lp, lt, lc, ls, lw, nl, op, (isBuy ? "BUY " : "SELL ") + DoubleToString(vl, 2),
-                   isBuy ? FX_C_UP : FX_C_DN, STYLE_SOLID, 1);
-         if(nl > n0) lc[nl - 1] = isBuy ? FX_C_UP : FX_C_DN;
-      }
-      if(psl > 0.0)
-      {
-         n0 = nl;
-         FxPushLvl(lp, lt, lc, ls, lw, nl, psl, "SL " + DoubleToString(psl, _Digits), FX_C_SL, STYLE_DASH, 1);
-         if(nl > n0) lc[nl - 1] = FX_C_SL;
-      }
-      if(ptp > 0.0)
-      {
-         n0 = nl;
-         FxPushLvl(lp, lt, lc, ls, lw, nl, ptp, "TP " + DoubleToString(ptp, _Digits), FX_C_TP, STYLE_DASH, 1);
-         if(nl > n0) lc[nl - 1] = FX_C_TP;
-      }
-      if(shown == 0) { dir = isBuy ? 1 : -1; lots0 = vl; entry0 = op; sl0 = psl; tp0 = ptp; }
-      shown++;
-   }
-   if(shown == 0 && sigBar > 0 && sigSl > 0.0 && sigTp > 0.0)
-   {
-      datetime tnow = TimeCurrent();
-      if((long)(tnow - sigBar) <= 12 * 3600)
-      {
-         int n0 = nl;
-         FxPushLvl(lp, lt, lc, ls, lw, nl, sigTp, "SIG TP " + DoubleToString(sigTp, _Digits), FX_C_TP, STYLE_DOT, 1);
-         if(nl > n0) lc[nl - 1] = FX_C_TP;
-         n0 = nl;
-         FxPushLvl(lp, lt, lc, ls, lw, nl, sigSl, "SIG SL " + DoubleToString(sigSl, _Digits), FX_C_SL, STYLE_DOT, 1);
-         if(nl > n0) lc[nl - 1] = FX_C_SL;
-      }
-   }
-   if(shown > 0)
-   {
-      double risk = MathAbs(entry0 - sl0);
-      double rr = (risk > 0.0 && tp0 > 0.0) ? MathAbs(tp0 - entry0) / risk : 0.0;
-      string tail = (tp0 <= 0.0) ? " · TRAIL" : StringFormat(" · RR %.2f", rr);
-      state = (dir > 0 ? "LONG " : "SHORT ") + DoubleToString(lots0, 2) + tail;
-      clr = (dir > 0) ? FX_C_TP : FX_C_SL;
-   }
-   else if(evalSide && sideShown != 0)
-   {
-      state = "SIGNAL " + FxArrowTxt(sideShown) + " · " + sigTag;
-      clr = (sideShown > 0) ? FX_C_TP : FX_C_SL;
-   }
-   else
-   {
-      string tv = (trend > 0) ? "UP" : (trend < 0 ? "DN" : "—");
-      state = ready ? ("SCAN H1 · " + trendLabel + " " + tv) : "LOADING";
-      clr = FX_C_MUTED;
    }
 }
 
@@ -986,24 +808,21 @@ bool QN_FxRefresh(bool force = false)
    string state = ""; uint clr = FX_C_MUTED;
    switch(InpStrategy)
    {
-      case QN_STRAT_H1_PIVOT_SCALPER: FxBuildHoggy(lp, lt, lc, ls, lw, nl, state, clr); break;
-      case QN_STRAT_TRIPLE_PIVOT:     FxBuildUbs(lp, lt, lc, ls, lw, nl, state, clr); break;
+      case QN_STRAT_FLAGSHIP_TRIO:    FxBuildFlagshipTrio(lp, lt, lc, ls, lw, nl, state, clr); break;
+      case QN_STRAT_COMBO_SAFE:
+      case QN_STRAT_HIWR_V2:
       case QN_STRAT_BREAKOUT_MATRIX:
       case QN_STRAT_BREAKOUT_DUO:     FxBuildCore(lp, lt, lc, ls, lw, nl, state, clr); break;
+      case QN_STRAT_REAPER_SAFE:      FxBuildReaper(lp, lt, lc, ls, lw, nl, state, clr); break;
+      case QN_STRAT_TITAN_H1:         FxBuildTitan(lp, lt, lc, ls, lw, nl, state, clr); break;
+      case QN_STRAT_UBS_STRICT:
+      case QN_STRAT_UBS_ACTIVE:       FxBuildUbsAtr(lp, lt, lc, ls, lw, nl, state, clr); break;
+      case QN_STRAT_H1_PIVOT_SCALPER: FxBuildHoggy(lp, lt, lc, ls, lw, nl, state, clr); break;
+      case QN_STRAT_TRIPLE_PIVOT:     FxBuildUbs(lp, lt, lc, ls, lw, nl, state, clr); break;
       case QN_STRAT_TREND_PULLBACK:   FxBuildTrend(lp, lt, lc, ls, lw, nl, st1, sp1, st2, sp2, sc, sw, ns, state, clr); break;
-      case QN_STRAT_PIVOT_SWING:      FxBuildSwing(lp, lt, lc, ls, lw, nl, st1, sp1, st2, sp2, sc, sw, ns, state, clr); break;
-      case QN_STRAT_TREND_DCA:
-      case QN_STRAT_UTBOT_DCA:        FxBuildDca(lp, lt, lc, ls, lw, nl, st1, sp1, st2, sp2, sc, sw, ns, state, clr); break;
       case QN_STRAT_IRON_STOPS:       FxBuildIron(lp, lt, lc, ls, lw, nl, state, clr); break;
-      case QN_STRAT_DEMARK_TD:
-      case QN_STRAT_MM_SWEEP:
-      case QN_STRAT_PIVOT_LEVELS:
-      case QN_STRAT_MR_PULLBACK:
-      case QN_STRAT_ORB:
-      case QN_STRAT_COMBO:            FxBuildPack(lp, lt, lc, ls, lw, nl, state, clr); break;
    }
-   bool dcaMode = (InpStrategy == QN_STRAT_TREND_DCA || InpStrategy == QN_STRAT_UTBOT_DCA);
-   FxAddTradeLevels(lp, lt, lc, ls, lw, nl, dcaMode);
+   FxAddTradeLevels(lp, lt, lc, ls, lw, nl, false);
 
    int cw = (int)ChartGetInteger(0, CHART_WIDTH_IN_PIXELS);
    int ch = (int)ChartGetInteger(0, CHART_HEIGHT_IN_PIXELS);

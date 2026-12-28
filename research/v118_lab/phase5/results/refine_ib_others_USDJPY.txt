@@ -1,0 +1,26 @@
+== USDJPY IB refinement grid (12 configs, tick-exact, base cost) ==
+sl1.0 tp3.0 tr=with dir=both off=0.05 exp=36 n= 830 net=  -60.9 seg[IS -12.7/0.93 VAL -14.8/0.77 OOS -33.5/0.61] sh=inf% w99=-61 d1=-87 ci[-0.135,-0.013] Q11/24 Y2/6
+sl1.0 tp1.5 tr=with dir=both off=0.05 exp=36 n= 830 net=  -67.8 seg[IS -25.0/0.85 VAL -12.7/0.80 OOS -30.0/0.63] sh=inf% w99=-68 d1=-81 ci[-0.138,-0.028] Q9/24 Y2/6
+sl0.75 tp2.0 tr=with dir=both off=0.05 exp=36 n= 830 net=  -67.9 seg[IS -19.8/0.91 VAL -11.8/0.85 OOS -36.4/0.63] sh=inf% w99=-68 d1=-85 ci[-0.150,-0.016] Q9/24 Y1/6
+sl0.75 tp1.5 tr=with dir=both off=0.05 exp=36 n= 830 net=  -68.7 seg[IS -26.3/0.87 VAL -12.8/0.83 OOS -29.6/0.69] sh=inf% w99=-69 d1=-82 ci[-0.148,-0.019] Q9/24 Y1/6
+sl0.75 tp3.0 tr=with dir=both off=0.05 exp=36 n= 830 net=  -70.7 seg[IS -11.6/0.95 VAL -17.4/0.78 OOS -41.7/0.60] sh=inf% w99=-71 d1=-97 ci[-0.157,-0.015] Q8/24 Y1/6
+sl1.0 tp2.0 tr=with dir=both off=0.05 exp=36 n= 830 net=  -71.7 seg[IS -24.5/0.86 VAL -13.8/0.79 OOS -33.4/0.61] sh=inf% w99=-72 d1=-89 ci[-0.144,-0.029] Q10/24 Y1/6
+sl1.0 tp1.5 tr=none dir=both off=0.05 exp=36 n=1657 net= -211.7 seg[IS -117.3/0.69 VAL -23.9/0.81 OOS -70.5/0.59] sh=inf% w99=-212 d1=-237 ci[-0.167,-0.090] Q3/24 Y0/6
+sl1.0 tp3.0 tr=none dir=both off=0.05 exp=36 n=1657 net= -227.3 seg[IS -121.2/0.69 VAL -24.2/0.81 OOS -82.0/0.55] sh=inf% w99=-228 d1=-277 ci[-0.179,-0.095] Q3/24 Y0/6
+sl1.0 tp2.0 tr=none dir=both off=0.05 exp=36 n=1657 net= -234.7 seg[IS -131.9/0.66 VAL -26.6/0.79 OOS -76.2/0.58] sh=inf% w99=-235 d1=-268 ci[-0.182,-0.101] Q2/24 Y0/6
+sl0.75 tp2.0 tr=none dir=both off=0.05 exp=36 n=1657 net= -235.8 seg[IS -125.5/0.73 VAL -30.1/0.81 OOS -80.3/0.62] sh=inf% w99=-236 d1=-269 ci[-0.191,-0.096] Q5/24 Y0/6
+sl0.75 tp1.5 tr=none dir=both off=0.05 exp=36 n=1657 net= -240.3 seg[IS -134.1/0.71 VAL -38.3/0.75 OOS -68.0/0.67] sh=inf% w99=-241 d1=-265 ci[-0.189,-0.100] Q4/24 Y0/6
+sl0.75 tp3.0 tr=none dir=both off=0.05 exp=36 n=1657 net= -266.6 seg[IS -135.7/0.72 VAL -37.2/0.76 OOS -93.7/0.57] sh=inf% w99=-267 d1=-316 ci[-0.211,-0.112] Q4/24 Y0/6
+-- stress wrappers on top candidates --
+  STRESS 1.5x {'sl_frac': 1.0, 'tp_r': 3.0, 'trend': 'with', 'direction': 'both'}: n=830 Net=-101.9 PF=0.71 DD=102.2 seg[IS -37.3 VAL -20.2 OOS -44.4]
+  STRESS 2.0x {'sl_frac': 1.0, 'tp_r': 3.0, 'trend': 'with', 'direction': 'both'}: n=830 Net=-142.1 PF=0.62 DD=142.4 seg[IS -61.4 VAL -25.5 OOS -55.2]
+  STRESS 1.5x {'sl_frac': 1.0, 'tp_r': 1.5, 'trend': 'with', 'direction': 'both'}: n=830 Net=-108.2 PF=0.68 DD=108.6 seg[IS -49.3 VAL -18.0 OOS -40.9]
+  STRESS 2.0x {'sl_frac': 1.0, 'tp_r': 1.5, 'trend': 'with', 'direction': 'both'}: n=830 Net=-148.0 PF=0.59 DD=148.3 seg[IS -73.1 VAL -23.3 OOS -51.5]
+  STRESS 1.5x {'sl_frac': 0.75, 'tp_r': 2.0, 'trend': 'with', 'direction': 'both'}: n=830 Net=-121.2 PF=0.71 DD=121.7 seg[IS -51.7 VAL -18.8 OOS -50.7]
+  STRESS 2.0x {'sl_frac': 0.75, 'tp_r': 2.0, 'trend': 'with', 'direction': 'both'}: n=830 Net=-173.4 PF=0.61 DD=173.8 seg[IS -82.9 VAL -25.8 OOS -64.7]
+  STRESS 1.5x {'sl_frac': 0.75, 'tp_r': 1.5, 'trend': 'with', 'direction': 'both'}: n=830 Net=-121.5 PF=0.70 DD=122.7 seg[IS -58.0 VAL -19.8 OOS -43.7]
+  STRESS 2.0x {'sl_frac': 0.75, 'tp_r': 1.5, 'trend': 'with', 'direction': 'both'}: n=830 Net=-173.2 PF=0.61 DD=174.3 seg[IS -88.9 VAL -26.7 OOS -57.6]
+  STRESS 1.5x {'sl_frac': 0.75, 'tp_r': 3.0, 'trend': 'with', 'direction': 'both'}: n=830 Net=-124.4 PF=0.71 DD=124.9 seg[IS -43.9 VAL -24.5 OOS -56.0]
+  STRESS 2.0x {'sl_frac': 0.75, 'tp_r': 3.0, 'trend': 'with', 'direction': 'both'}: n=830 Net=-177.0 PF=0.61 DD=177.4 seg[IS -75.5 VAL -31.5 OOS -70.1]
+  STRESS 1.5x {'sl_frac': 1.0, 'tp_r': 2.0, 'trend': 'with', 'direction': 'both'}: n=830 Net=-112.3 PF=0.68 DD=112.7 seg[IS -48.9 VAL -19.1 OOS -44.3]
+  STRESS 2.0x {'sl_frac': 1.0, 'tp_r': 2.0, 'trend': 'with', 'direction': 'both'}: n=830 Net=-152.3 PF=0.59 DD=152.6 seg[IS -72.9 VAL -24.4 OOS -55.0]

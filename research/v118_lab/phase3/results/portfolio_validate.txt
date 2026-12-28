@@ -1,0 +1,39 @@
+=== P3_all8 ===
+P3_all8 full                               n=1561 WR= 57.7% PF=1.35 expR=+0.070 netR= +109.7 mddR= 12.1 mdd%=11.6 CL= 8 tpd=0.71 yrs={2021: 27.7, 2022: 13.4, 2023: 19.5, 2024: 24.8, 2025: 23.6, 2026: 0.7}
+  stitched 2023-26                         n=1069 WR= 58.0% PF=1.31 expR=+0.064 netR=  +68.7 mddR= 12.1 mdd%=11.6 CL= 8 tpd=0.73 yrs={2021: 0.0, 2022: 0.0, 2023: 19.5, 2024: 24.8, 2025: 23.6, 2026: 0.7}
+  OUTLIER top5% wins: n=1482 PF=0.99 netR=-3.4 expR=-0.002
+  wins n=901 avg=+0.47 top5%(79) sum=113.1R gross=420.9R share=26.9%
+    recent 12M                               n= 289 WR= 55.0% PF=1.02 expR=+0.005 netR=   +1.4 mddR= 12.1 mdd%=11.6 CL= 5 tpd=0.79 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.7, 2026: 0.7}
+    recent 6M                                n= 140 WR= 51.4% PF=0.91 expR=-0.020 netR=   -2.8 mddR=  8.8 mdd%= 8.5 CL= 5 tpd=0.77 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.0, 2026: -2.8}
+  2021: n=218 PF=1.87 netR=+27.7 mddR=3.2 | 2022: n=274 PF=1.24 netR=+13.4 mddR=8.5 | 2023: n=253 PF=1.36 netR=+19.5 mddR=6.9 | 2024: n=269 PF=1.52 netR=+24.8 mddR=4.3 | 2025: n=262 PF=1.46 netR=+23.6 mddR=3.7 | 2026: n=285 PF=1.01 netR=+0.7 mddR=12.1
+  -- ablation (remove component) --
+    without XAU_H04_flow    : full n=1497 PF=1.29 netR=+89.2 tpd=0.68 | stitch PF=1.24 netR=+52.6
+    without XAU_H00_skew    : full n=1506 PF=1.33 netR=+99.1 tpd=0.69 | stitch PF=1.27 netR=+59.2
+    without XAU_H16_skew    : full n=1514 PF=1.33 netR=+100.8 tpd=0.69 | stitch PF=1.27 netR=+58.2
+    without XAU_H20_skew    : full n=1515 PF=1.36 netR=+107.0 tpd=0.69 | stitch PF=1.32 netR=+68.3
+    without NY_ORE          : full n=1169 PF=1.45 netR=+103.1 tpd=0.53 | stitch PF=1.45 netR=+71.4
+    without US500_H16_disp  : full n=1350 PF=1.33 netR=+89.6 tpd=0.62 | stitch PF=1.28 netR=+55.2
+    without USDJPY_H16_disp : full n=1348 PF=1.34 netR=+92.4 tpd=0.62 | stitch PF=1.32 netR=+62.9
+    without EURUSD_H20_rimb : full n=1361 PF=1.39 netR=+104.1 tpd=0.62 | stitch PF=1.33 netR=+63.9
+  max concurrent positions: 4
+  -- cost stress --
+    1.5x: full n=1561 PF=1.30 netR=+93.9 expR=+0.060 mddR=13.2 | stitch PF=1.26 netR=+58.7
+    2.0x: full n=1561 PF=1.24 netR=+78.1 expR=+0.050 mddR=14.4 | stitch PF=1.21 netR=+48.8
+=== P4_core ===
+P4_core full                               n=1389 WR= 58.1% PF=1.30 expR=+0.060 netR=  +83.3 mddR= 11.4 mdd%=10.9 CL= 6 tpd=0.63 yrs={2021: 21.8, 2022: 11.2, 2023: 16.3, 2024: 23.0, 2025: 6.2, 2026: 4.7}
+  stitched 2023-26                         n= 956 WR= 58.7% PF=1.25 expR=+0.053 netR=  +50.3 mddR=  9.2 mdd%= 8.9 CL= 6 tpd=0.65 yrs={2021: 0.0, 2022: 0.0, 2023: 16.3, 2024: 23.0, 2025: 6.2, 2026: 4.7}
+  OUTLIER top5% wins: n=1319 PF=0.95 netR=-14.2 expR=-0.011
+  wins n=807 avg=+0.45 top5%(70) sum=97.4R gross=359.2R share=27.1%
+    recent 12M                               n= 260 WR= 57.3% PF=1.09 expR=+0.021 netR=   +5.4 mddR=  9.2 mdd%= 8.9 CL= 5 tpd=0.71 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.7, 2026: 4.7}
+    recent 6M                                n= 126 WR= 51.6% PF=0.86 expR=-0.033 netR=   -4.2 mddR=  9.2 mdd%= 8.9 CL= 5 tpd=0.69 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.0, 2026: -4.2}
+  2021: n=193 PF=1.74 netR=+21.8 mddR=4.5 | 2022: n=240 PF=1.23 netR=+11.2 mddR=11.4 | 2023: n=217 PF=1.36 netR=+16.3 mddR=4.1 | 2024: n=240 PF=1.59 netR=+23.0 mddR=4.1 | 2025: n=241 PF=1.11 netR=+6.2 mddR=5.2 | 2026: n=258 PF=1.08 netR=+4.7 mddR=9.2
+  -- ablation (remove component) --
+    without XAU_H04_flow    : full n=1269 PF=1.23 netR=+60.7 tpd=0.58 | stitch PF=1.18 netR=+34.6
+    without NY_ORE          : full n=822 PF=1.42 netR=+65.6 tpd=0.38 | stitch PF=1.38 netR=+40.8
+    without USDJPY_H16_disp : full n=1176 PF=1.28 netR=+66.0 tpd=0.54 | stitch PF=1.26 netR=+44.5
+    without EURUSD_H20_rimb : full n=1189 PF=1.33 netR=+77.6 tpd=0.54 | stitch PF=1.27 netR=+45.5
+    without US500_H16_disp  : full n=1178 PF=1.27 netR=+63.1 tpd=0.54 | stitch PF=1.22 netR=+36.8
+  max concurrent positions: 4
+  -- cost stress --
+    1.5x: full n=1389 PF=1.25 netR=+70.4 expR=+0.051 mddR=12.1 | stitch PF=1.21 netR=+42.2
+    2.0x: full n=1389 PF=1.20 netR=+57.5 expR=+0.041 mddR=12.9 | stitch PF=1.17 netR=+34.1

@@ -1,0 +1,26 @@
+== US500 IB refinement grid (12 configs, tick-exact, base cost) ==
+sl0.75 tp3.0 tr=with dir=both off=0.05 exp=36 n= 878 net=  +17.6 seg[IS +9.8/1.04 VAL +17.5/1.26 OOS -9.8/0.88] sh=22.9% w99=+16 d1=-11 ci[-0.055,+0.094] Q15/24 Y4/6
+sl1.0 tp3.0 tr=with dir=both off=0.05 exp=36 n= 878 net=   +2.8 seg[IS +10.1/1.05 VAL +8.2/1.14 OOS -15.6/0.78] sh=109.1% w99=+2 d1=-24 ci[-0.061,+0.067] Q11/24 Y4/6
+sl0.75 tp2.0 tr=with dir=both off=0.05 exp=36 n= 878 net=   +1.5 seg[IS -4.7/0.98 VAL +15.4/1.23 OOS -9.2/0.89] sh=263.5% w99=-2 d1=-20 ci[-0.068,+0.072] Q13/24 Y3/6
+sl1.0 tp2.0 tr=with dir=both off=0.05 exp=36 n= 878 net=   -1.8 seg[IS +5.7/1.03 VAL +7.6/1.13 OOS -15.2/0.78] sh=inf% w99=-4 d1=-22 ci[-0.062,+0.060] Q11/24 Y4/6
+sl0.75 tp1.5 tr=with dir=both off=0.05 exp=36 n= 878 net=   -3.4 seg[IS -7.6/0.97 VAL +14.7/1.22 OOS -10.5/0.87] sh=inf% w99=-9 d1=-22 ci[-0.069,+0.060] Q12/24 Y3/6
+sl1.0 tp1.5 tr=with dir=both off=0.05 exp=36 n= 878 net=   -8.9 seg[IS -1.7/0.99 VAL +6.5/1.11 OOS -13.7/0.80] sh=inf% w99=-12 d1=-25 ci[-0.068,+0.050] Q12/24 Y3/6
+sl0.75 tp3.0 tr=none dir=both off=0.05 exp=36 n=1691 net=  -19.1 seg[IS -58.3/0.89 VAL +33.3/1.24 OOS +6.0/1.04] sh=inf% w99=-22 d1=-72 ci[-0.067,+0.044] Q10/24 Y4/6
+sl1.0 tp3.0 tr=none dir=both off=0.05 exp=36 n=1691 net=  -41.3 seg[IS -58.9/0.87 VAL +22.2/1.19 OOS -4.6/0.96] sh=inf% w99=-47 d1=-96 ci[-0.073,+0.022] Q10/24 Y2/6
+sl0.75 tp2.0 tr=none dir=both off=0.05 exp=36 n=1691 net=  -49.8 seg[IS -84.8/0.84 VAL +29.4/1.21 OOS +5.6/1.04] sh=inf% w99=-54 d1=-87 ci[-0.081,+0.022] Q11/24 Y3/6
+sl0.75 tp1.5 tr=none dir=both off=0.05 exp=36 n=1691 net=  -51.3 seg[IS -81.1/0.85 VAL +27.0/1.20 OOS +2.8/1.02] sh=inf% w99=-57 d1=-83 ci[-0.078,+0.017] Q10/24 Y3/6
+sl1.0 tp2.0 tr=none dir=both off=0.05 exp=36 n=1691 net=  -52.1 seg[IS -62.8/0.86 VAL +15.1/1.13 OOS -4.4/0.96] sh=inf% w99=-56 d1=-89 ci[-0.076,+0.013] Q9/24 Y2/6
+sl1.0 tp1.5 tr=none dir=both off=0.05 exp=36 n=1691 net=  -63.0 seg[IS -75.0/0.83 VAL +15.6/1.14 OOS -3.6/0.97] sh=inf% w99=-66 d1=-91 ci[-0.079,+0.005] Q10/24 Y2/6
+-- stress wrappers on top candidates --
+  STRESS 1.5x {'sl_frac': 0.75, 'tp_r': 3.0, 'trend': 'with', 'direction': 'both'}: n=878 Net=-26.9 PF=0.94 DD=39.1 seg[IS -21.8 VAL +10.4 OOS -15.4]
+  STRESS 2.0x {'sl_frac': 0.75, 'tp_r': 3.0, 'trend': 'with', 'direction': 'both'}: n=878 Net=-70.3 PF=0.85 DD=78.7 seg[IS -52.7 VAL +3.3 OOS -20.9]
+  STRESS 1.5x {'sl_frac': 1.0, 'tp_r': 3.0, 'trend': 'with', 'direction': 'both'}: n=878 Net=-32.5 PF=0.91 DD=44.5 seg[IS -15.5 VAL +2.8 OOS -19.8]
+  STRESS 2.0x {'sl_frac': 1.0, 'tp_r': 3.0, 'trend': 'with', 'direction': 'both'}: n=878 Net=-67.2 PF=0.82 DD=71.7 seg[IS -40.6 VAL -2.6 OOS -24.1]
+  STRESS 1.5x {'sl_frac': 0.75, 'tp_r': 2.0, 'trend': 'with', 'direction': 'both'}: n=878 Net=-41.4 PF=0.91 DD=50.1 seg[IS -35.1 VAL +8.4 OOS -14.8]
+  STRESS 2.0x {'sl_frac': 0.75, 'tp_r': 2.0, 'trend': 'with', 'direction': 'both'}: n=878 Net=-83.4 PF=0.82 DD=91.5 seg[IS -64.7 VAL +1.5 OOS -20.3]
+  STRESS 1.5x {'sl_frac': 1.0, 'tp_r': 2.0, 'trend': 'with', 'direction': 'both'}: n=878 Net=-36.3 PF=0.90 DD=47.8 seg[IS -19.1 VAL +2.3 OOS -19.4]
+  STRESS 2.0x {'sl_frac': 1.0, 'tp_r': 2.0, 'trend': 'with', 'direction': 'both'}: n=878 Net=-70.1 PF=0.81 DD=75.9 seg[IS -43.5 VAL -3.0 OOS -23.7]
+  STRESS 1.5x {'sl_frac': 0.75, 'tp_r': 1.5, 'trend': 'with', 'direction': 'both'}: n=878 Net=-44.4 PF=0.90 DD=50.1 seg[IS -36.3 VAL +7.8 OOS -15.9]
+  STRESS 2.0x {'sl_frac': 0.75, 'tp_r': 1.5, 'trend': 'with', 'direction': 'both'}: n=878 Net=-84.4 PF=0.81 DD=89.7 seg[IS -64.2 VAL +1.1 OOS -21.3]
+  STRESS 1.5x {'sl_frac': 1.0, 'tp_r': 1.5, 'trend': 'with', 'direction': 'both'}: n=878 Net=-42.5 PF=0.88 DD=50.6 seg[IS -25.7 VAL +1.2 OOS -18.0]
+  STRESS 2.0x {'sl_frac': 1.0, 'tp_r': 1.5, 'trend': 'with', 'direction': 'both'}: n=878 Net=-75.4 PF=0.80 DD=81.5 seg[IS -49.3 VAL -4.0 OOS -22.1]

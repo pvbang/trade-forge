@@ -1,0 +1,9 @@
+=== 1. REAPER MECHANICAL LOOKAHEAD AUDIT ===
+  Reaper_Safe2347_Clean    LOOKAHEAD TRUNCATION=PASS CORRUPTION=PASS (checked=374 trades < 2024-06-01)
+
+=== 2. REAPER 4x4 PARAMETER PLATEAU ===
+  Reaper_Safe2347 Plateau (4x4 sl_scale x s1_scale): 16/16 positive, min=+137.2R, max=+327.7R
+  sl=0.75:  +219.2R  +241.4R  +304.9R  +327.7R
+  sl=0.90:  +189.1R  +211.9R  +258.9R  +273.8R
+  sl=1.00:  +166.7R  +187.1R  +225.9R  +248.9R
+  sl=1.25:  +137.2R  +159.9R  +195.3R  +209.5R

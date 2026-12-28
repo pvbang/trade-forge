@@ -9,6 +9,7 @@
 #define BL_SCALP_MQH
 
 #include "Exec.mqh"
+#include "StratUtil.mqh"
 
 #define SC_HOGGY_SLOTS           10
 #define SC_HOGGY_QUEUE           600
@@ -769,9 +770,11 @@ void BL_HoggyTick(datetime now)
    TimeToStruct(now, dt);
    int  friCut      = BL_FridayCutoffSec();
    int  curSecOfDay = dt.hour * 3600 + dt.min * 60 + dt.sec;
-   bool nearRoll = BL_NearSessionBoundary(now, 300, 300);
-   bool newsBlk  = BL_NewsBlocked(now);
-   bool canPlace = (g_blAllowEntries && !nearRoll && !newsBlk && BL_TradeSessionOpen(now) && BL_SpreadOk() && !BL_InMarketClosedCooldown(now));
+   bool nearRoll   = BL_NearSessionBoundary(now, 300, 300);
+   bool newsBlk    = BL_NewsBlocked(now);
+   bool riskCapBlk = QN_RiskCapReached();
+   bool canPlace   = (g_blAllowEntries && !nearRoll && !newsBlk && !riskCapBlk && QN_RiskCapAllows(1.0) &&
+                      BL_TradeSessionOpen(now) && BL_SpreadOk() && !BL_InMarketClosedCooldown(now));
    bool isTester = (MQLInfoInteger(MQL_TESTER) != 0);
    ulong nowUs   = GetMicrosecondCount();
    int  sentStopsThisTick = 0;
@@ -880,11 +883,11 @@ void BL_HoggyTick(datetime now)
                                 ((spreadPx > 0.65 * g_hq[k].slDist) ||
                                  (spreadPx > 0.40 * g_hq[k].slDist &&
                                   distToEntry <= MathMax(4.0 * spreadPx, 1.5 * g_hq[k].slDist))));
-            if(expTimeHit || friLate || nearRoll || spreadSpike || newsBlk)
+            if(expTimeHit || friLate || nearRoll || spreadSpike || newsBlk || riskCapBlk)
             {
                datetime targetCd = alignedCd;
                if(newsBlk) targetCd = MathMax(BL_NewsBlockUntil(now), alignedCd);
-               else if(nearRoll || spreadSpike) targetCd = MathMax(now + 300, alignedCd);
+               else if(nearRoll || spreadSpike || riskCapBlk) targetCd = MathMax(now + 300, alignedCd);
                // Preserve target cooldown BEFORE async delete so live tick-2 transition honors it
                if(targetCd > g_hq[k].cooldownUntil) g_hq[k].cooldownUntil = targetCd;
                if(BL_TradeSessionOpen(now) && BL_DeleteOrder(ordTk, true))
@@ -1479,12 +1482,13 @@ void BL_UbsTick(datetime now)
    BL_UbsManagePositions(bid, ask);
 
    bool ubsNewsBlk = BL_NewsBlocked(now);
+   bool ubsCapBlk  = QN_RiskCapReached();
    for(int slot = 0; slot < 6; slot++)
    {
       ulong tk = g_ubsPend[slot];
       if(tk == 0) continue;
       if(!OrderSelect(tk)) { g_ubsPend[slot] = 0; continue; }
-      if(ubsNewsBlk || (long)(now - g_ubsPendSetup[slot]) >= 738000)
+      if(ubsNewsBlk || ubsCapBlk || (long)(now - g_ubsPendSetup[slot]) >= 738000)
       {
          if(BL_DeleteOrder(tk, true)) g_ubsPend[slot] = 0;
       }
@@ -1496,7 +1500,7 @@ void BL_UbsTick(datetime now)
    if(!m5Due) return;
    g_ubsForceRescan = false;
 
-   if(!g_blAllowEntries || ubsNewsBlk || !BL_TradeSessionOpen(now) || !BL_SpreadOk()) return;
+   if(!g_blAllowEntries || ubsNewsBlk || ubsCapBlk || !QN_RiskCapAllows(1.0) || !BL_TradeSessionOpen(now) || !BL_SpreadOk()) return;
 
    bool grpHasOpen[SC_UBS_GROUPS];
    for(int g = 0; g < SC_UBS_GROUPS; g++) grpHasOpen[g] = false;

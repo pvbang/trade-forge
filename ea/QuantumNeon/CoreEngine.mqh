@@ -7,7 +7,7 @@
 #ifndef BL_CORE_MQH
 #define BL_CORE_MQH
 
-#include "Exec.mqh"
+#include "StratUtil.mqh"
 
 #define BL_MAX_CHANNELS  8
 #define BL_HILO_CACHE    32
@@ -296,10 +296,9 @@ void BL_CoreTrailBuy(const BlChanCfg &cfg, ulong ticket)
    if(curSL > 0.0 && curSL >= openPrice - 1e-9) return;
    if(openPrice >= tk.bid * (1.0 - 5.0 * g_blSmoothCoeff / 100.0)) return;
    double lockPct = MathMax(g_blSmoothCoeff, 0.02);
-   double candSL = NormalizeDouble(openPrice * (1.0 + lockPct / 100.0), g_blDigits);
-   if(candSL >= tk.bid) return;
+   double candSL = BL_NormPrice(openPrice * (1.0 + lockPct / 100.0));
    if(curSL > 0.0 && candSL <= curSL + 1e-9) return;
-   BL_ModifySLTP(ticket, candSL, curTP, false, true);
+   BL_ModifySLTP(ticket, candSL, curTP, false, true, true);
 }
 
 void BL_CoreTrailSell(const BlChanCfg &cfg, ulong ticket)
@@ -316,10 +315,9 @@ void BL_CoreTrailSell(const BlChanCfg &cfg, ulong ticket)
    if(curSL > 0.0 && curSL <= openPrice + 1e-9) return;
    if(openPrice <= tk.ask * (1.0 + 5.0 * g_blSmoothCoeff / 100.0)) return;
    double lockPct = MathMax(g_blSmoothCoeff, 0.02);
-   double candSL = NormalizeDouble(openPrice * (1.0 - lockPct / 100.0), g_blDigits);
-   if(candSL <= tk.ask) return;
+   double candSL = BL_NormPrice(openPrice * (1.0 - lockPct / 100.0));
    if(curSL > 0.0 && candSL >= curSL - 1e-9) return;
-   BL_ModifySLTP(ticket, candSL, curTP, false, true);
+   BL_ModifySLTP(ticket, candSL, curTP, false, true, true);
 }
 
 //--- place a core stop order (reference CorePlaceStopOrder)
@@ -329,6 +327,8 @@ bool BL_CorePlaceStop(int ci, bool isBuy, double entryPrice, int cntPendingStop,
    datetime now = TimeCurrent();
    if(!BL_TradeSessionOpen(now)) return false;
    if(BL_InMarketClosedCooldown(now)) return false;
+   if(!BL_TotalPosAllows(0)) return false;
+   if(!QN_RiskCapAllows(1.0)) return false;
    double normEntry = BL_NormPrice(entryPrice);
    if(!g_blAllowOverlap && BL_CountSameSideNearPrice(isBuy, normEntry, BL_DefaultOverlapTol(normEntry)) >= 1)
    {
@@ -358,13 +358,13 @@ bool BL_CorePlaceStop(int ci, bool isBuy, double entryPrice, int cntPendingStop,
    double sl = 0.0, tp = 0.0;
    if(isBuy)
    {
-      if(effSlPct > 0.0) sl = NormalizeDouble(entryPrice - spread - entryPrice * effSlPct / 100.0, g_blDigits);
-      if(cfg.tpPct > 0.0) tp = NormalizeDouble(entryPrice + entryPrice * cfg.tpPct / 100.0, g_blDigits);
+      if(effSlPct > 0.0) sl = BL_NormPrice(entryPrice - spread - entryPrice * effSlPct / 100.0);
+      if(cfg.tpPct > 0.0) tp = BL_NormPrice(entryPrice + entryPrice * cfg.tpPct / 100.0);
    }
    else
    {
-      if(effSlPct > 0.0) sl = NormalizeDouble(entryPrice + spread + entryPrice * effSlPct / 100.0, g_blDigits);
-      if(cfg.tpPct > 0.0) tp = NormalizeDouble(entryPrice - entryPrice * cfg.tpPct / 100.0, g_blDigits);
+      if(effSlPct > 0.0) sl = BL_NormPrice(entryPrice + spread + entryPrice * effSlPct / 100.0);
+      if(cfg.tpPct > 0.0) tp = BL_NormPrice(entryPrice - entryPrice * cfg.tpPct / 100.0);
    }
    string comment = "BL|C" + IntegerToString(ci);
    ulong ord = 0;
@@ -419,9 +419,10 @@ void BL_ExecChannel(int ci, bool condEntry, const MqlTick &tk, int retrySide = -
       else if(pt == POSITION_TYPE_SELL) { cntSellPos++; BL_CoreTrailSell(cfg, ticket); }
    }
 
-   // 2. pending sweep + counts (also cancel resting pendings during high-impact news)
+   // 2. pending sweep + counts (also cancel resting pendings during high-impact news or risk-cap)
    datetime now = TimeCurrent();
    bool newsBlk = BL_NewsBlocked(now);
+   bool riskBlk = QN_RiskCapReached();
    long expDurSec = (long)cfg.expMinutes * 60 + 60;
    for(int i = OrdersTotal() - 1; i >= 0; i--)
    {
@@ -435,7 +436,7 @@ void BL_ExecChannel(int ci, bool condEntry, const MqlTick &tk, int retrySide = -
       {
          datetime tExp = (datetime)OrderGetInteger(ORDER_TIME_EXPIRATION);
          bool expired = (tExp > 0) ? (now >= tExp + 60) : (tExp == 0 && now >= tSetup + expDurSec);
-         if((expired || newsBlk) && !BL_InMarketClosedCooldown(now))
+         if((expired || newsBlk || riskBlk) && !BL_InMarketClosedCooldown(now))
          {
             if(BL_DeleteOrder(ticket, true)) continue;
          }
@@ -444,7 +445,7 @@ void BL_ExecChannel(int ci, bool condEntry, const MqlTick &tk, int retrySide = -
       else if(ot == ORDER_TYPE_SELL_STOP) cntSellStop++;
    }
 
-   if(!condEntry || newsBlk) return;
+   if(!condEntry || newsBlk || riskBlk) return;
    double buyLevel = g_chBuyLvl[ci];
    double sellLevel = g_chSellLvl[ci];
    if(buyLevel <= 0.0 || sellLevel <= 0.0) return;
@@ -557,7 +558,6 @@ void BL_CoreTickProtect()
    MqlTick tick;
    if(!SymbolInfoTick(_Symbol, tick)) return;
    if(tick.bid <= 0.0 || tick.ask <= 0.0) return;
-   double minStopDist = (double)SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL) * _Point;
    double lockPct     = MathMax(g_blSmoothCoeff, 0.02);
    double armBuy      = tick.bid * (1.0 - 5.0 * g_blSmoothCoeff / 100.0);
    double armSell     = tick.ask * (1.0 + 5.0 * g_blSmoothCoeff / 100.0);
@@ -579,18 +579,18 @@ void BL_CoreTickProtect()
       {
          if((curSL <= 0.0 || curSL < openPr - 1e-9) && openPr < armBuy)
          {
-            double desiredSL = NormalizeDouble(openPr * (1.0 + lockPct / 100.0), g_blDigits);
-            if(desiredSL <= tick.bid - minStopDist + 1e-9 && (curSL <= 0.0 || desiredSL > curSL + 1e-9))
-               BL_ModifySLTP(tk, desiredSL, curTP, false, true);
+            double desiredSL = BL_NormPrice(openPr * (1.0 + lockPct / 100.0));
+            if(curSL <= 0.0 || desiredSL > curSL + 1e-9)
+               BL_ModifySLTP(tk, desiredSL, curTP, false, true, true);
          }
       }
       else if(ptype == POSITION_TYPE_SELL)
       {
          if((curSL <= 0.0 || curSL > openPr + 1e-9) && openPr > armSell)
          {
-            double desiredSL = NormalizeDouble(openPr * (1.0 - lockPct / 100.0), g_blDigits);
-            if(desiredSL >= tick.ask + minStopDist - 1e-9 && (curSL <= 0.0 || desiredSL < curSL - 1e-9))
-               BL_ModifySLTP(tk, desiredSL, curTP, false, true);
+            double desiredSL = BL_NormPrice(openPr * (1.0 - lockPct / 100.0));
+            if(curSL <= 0.0 || desiredSL < curSL - 1e-9)
+               BL_ModifySLTP(tk, desiredSL, curTP, false, true, true);
          }
       }
    }
@@ -639,7 +639,7 @@ void BL_SetupReset()
    g_blDeOverlap = false; g_blDeOverlap27 = false; g_blSpreadInCond = true;
 }
 
-// Mode 15 "Combo Safe"
+// Mode 15 "Combo Safe" (legacy Enum 3)
 void BL_SetupComboSafe()
 {
    BL_SetupReset();
@@ -648,6 +648,25 @@ void BL_SetupComboSafe()
    BL_AddChannel(4, 1500, 1600, 0.85, 4.00, 15000, 1, 0, 0.005, 0.30, 0.005, 0.30);
    BL_AddChannel(10, 1500, 1500, 0.90, 0.50, 10000, 2, 1, 0.005, 0.30, 0.005, 0.30);
    BL_AddChannel(11, 1500, 1500, 0.90, 0.50, 10000, 2, 2, 0.005, 0.30, 0.005, 0.30);
+}
+
+// ComboSafe Clean (drops dead F90H4 channel 11; 6/6 yrs pos at Stress 2.0x)
+void BL_SetupComboSafeClean()
+{
+   BL_SetupReset();
+   g_blSmoothBit = true; g_blSmoothGe2 = true; g_blDeOverlap = true;
+   BL_AddChannel(3, 1500, 1100, 0.50, 0.40, 10000, 2, 0, 0.005, 0.30, 0.005, 0.30);
+   BL_AddChannel(4, 1500, 1600, 0.85, 4.00, 15000, 1, 0, 0.005, 0.30, 0.005, 0.30);
+   BL_AddChannel(10, 1500, 1500, 0.90, 0.50, 10000, 2, 1, 0.005, 0.30, 0.005, 0.30);
+}
+
+// HiWR v2 (2 channels, SL90 $24.8, MaxDD 8.9R, MaxCL 4)
+void BL_SetupHiWRv2()
+{
+   BL_SetupReset();
+   g_blSmoothCoeff = 0.0225;
+   BL_AddChannel(12, 1500, 1500, 0.50, 1.50, 5000, 1, 0,  0.005, 0.30,  0.005, 0.30);
+   BL_AddChannel(13,  500,  500, 0.50, 0.40, 5000, 1, 0, -0.006, 0.20, -0.006, 0.20);
 }
 
 // Mode 13 "GOLD ALL"

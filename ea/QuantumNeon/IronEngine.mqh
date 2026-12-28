@@ -137,26 +137,11 @@ bool QN_IronH4TrendOk(int side)
    return true;
 }
 
-//--- US DST (2nd Sunday of March 02:00 -> 1st Sunday of November 02:00), server GMT offset rule
-bool QN_IronIsUSDST(const MqlDateTime &dt)
-{
-   if(dt.mon > 3 && dt.mon < 11) return true;
-   if(dt.mon < 3 || dt.mon > 11) return false;
-   int y = dt.year, m = dt.mon;
-   MqlDateTime first;
-   first.year = y; first.mon = m; first.day = 1; first.hour = 0; first.min = 0; first.sec = 0;
-   first.day_of_week = 0;
-   datetime f = StructToTime(first);
-   TimeToStruct(f, first);
-   int sun1 = 1 + ((7 - first.day_of_week) % 7);
-   int sun = (m == 3) ? (sun1 + 7) : sun1;
-   if(dt.day == sun) return (m == 3) ? (dt.hour >= 2) : (dt.hour < 2);
-   return (m == 3) ? (dt.day > sun) : (dt.day < sun);
-}
-
+//--- Server clock offset delegates to the shared auto-GMT helper in StratUtil.mqh
+//    (works for Exness GMT+0, Vantage UTC+2/+3, and tracks server DST automatically).
 int QN_IronOffsetMin(const MqlDateTime &sv)
 {
-   return QN_IronIsUSDST(sv) ? 180 : 120;
+   return QN_SuServerOffsetMin(StructToTime(sv));
 }
 
 int QN_IronTargetMin(const MqlDateTime &dc)
@@ -264,6 +249,8 @@ bool QN_IronEntryAllowed(datetime now)
    if(!BL_SpreadOk()) return false;
    if(SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) > IRON_SPREAD_MAX) return false;
    if(!QN_SuTotalPosAllows()) return false;
+   if(QN_SuPosCount(g_blMagic + IRON_MAGIC_OFF) >= IRON_MAX_POS) return false;
+   if(!QN_RiskCapAllows(1.0)) return false;
    if(!QN_IronGapAllowed()) return false;
    return true;
 }
@@ -318,8 +305,8 @@ bool QN_IronOpen(int side, int slm, int tpm, double span, datetime now, datetime
    if(!BL_SendMarket(side > 0, lots, sl, tp, g_blMagic + IRON_MAGIC_OFF, "QN|IRON", pos)) return false;
    g_irSigBar = bar0;
    g_irSigDir = side; g_irSigSlm = 3; g_irSigTpm = 12; g_irSigVotes = 0;   // display RR 4.00
-   g_irSigSl = NormalizeDouble(sl, g_blDigits);
-   g_irSigTp = NormalizeDouble(tp, g_blDigits);
+   g_irSigSl = BL_NormPrice(sl);
+   g_irSigTp = BL_NormPrice(tp);
    g_irSigFallback = false;
    return true;
 }

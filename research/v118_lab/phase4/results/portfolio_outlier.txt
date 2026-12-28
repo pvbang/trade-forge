@@ -1,0 +1,8 @@
+EW6                          n=5105 netR=+637.1 PF=1.42 top5%(256) sum=612.1R share=28.3% | dropTop5%: netR=+24.9 PF=1.02
+EW6 UBSx0.5                  n=5105 netR=+448.7 PF=1.36 top5%(256) sum=585.9R share=34.2% | dropTop5%: netR=-137.2 PF=0.89
+EW5 exUBS                    n=2829 netR=+260.4 PF=1.26 top5%(142) sum=367.7R share=29.2% | dropTop5%: netR=-107.3 PF=0.89
+EW7+Trend                    n=6522 netR=+821.2 PF=1.36 top5%(327) sum=1054.9R share=34.3% | dropTop5%: netR=-233.8 PF=0.90
+EW7 UBSx0.5                  n=6522 netR=+632.8 PF=1.32 top5%(327) sum=1033.6R share=39.3% | dropTop5%: netR=-400.8 PF=0.80
+EW6 max concurrent open positions = 8
+EW7 max concurrent open positions = 9
+EW5 max concurrent open positions = 7

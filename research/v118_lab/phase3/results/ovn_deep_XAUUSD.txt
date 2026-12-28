@@ -1,0 +1,37 @@
+===== XAUUSD overnight deep-dive cost={'slip_entry': 0.05, 'slip_exit': 0.05, 'comm_round_turn': 0.07, 'swap_night': 0.2, 'extra_spread': 0.0, 'triple_swap': 1, 'limit_buf': 0.03} =====
+base e21.0 x13.0 sl0.75d1 tp0.0 dir1 sess(0, 1, 2, 3) n= 390 WR= 56.2% PF=1.30 expR=+0.051 netR=  +20.1 mddR=  5.4 CL= 6 avgn=1.52 tpd=0.18 | 2021:56t/50%/1.01/+0.1 2022:68t/51%/1.09/+1.2 2023:67t/57%/1.08/+0.9 2024:68t/68%/1.87/+6.9 2025:67t/58%/1.59/+6.3 2026:64t/52%/1.31/+4.6
+STITCHED 2023-26: stitched                                       n= 266 WR= 58.6% PF=1.43 expR=+0.070 netR=  +18.7 mddR=  5.4 CL= 5 avgn=1.52 tpd=0.18
+SEG IS                                         n= 228 WR= 55.7% PF=1.22 expR=+0.036 netR=   +8.1 mddR=  5.3 CL= 6 avgn=1.53 tpd=0.17
+SEG VAL                                        n=  66 WR= 63.6% PF=1.45 expR=+0.075 netR=   +4.9 mddR=  2.9 CL= 4 avgn=1.48 tpd=0.15
+SEG OOS                                        n=  96 WR= 52.1% PF=1.36 expR=+0.073 netR=   +7.0 mddR=  5.4 CL= 4 avgn=1.52 tpd=0.22
+OUTLIER drop top 5% wins: n=370 PF=0.90 netR=-6.9 expR=-0.019
+wins: n=219 avg=+0.40R top5%(20) avg=+1.35R sum=26.9R share_of_gross=30.7%
+RECENT 12M                                     n=  67 WR= 52.2% PF=1.32 expR=+0.076 netR=   +5.1 mddR=  5.4 CL= 4 avgn=1.54
+RECENT 6M                                      n=  30 WR= 46.7% PF=0.77 expR=-0.072 netR=   -2.2 mddR=  5.4 CL= 3 avgn=1.53
+STRESS 1.5x: n=390 PF=1.22 netR=+15.5 expR=+0.040 WR=54.9%
+STRESS 2.0x: n=390 PF=1.15 netR=+11.0 expR=+0.028 WR=54.6%
+
+-- plateau entry_h x exit_h (sl 0.75 D1) netR / PF --
+  e20.0:  +43.3/1.20  +44.9/1.20  +47.9/1.20  +46.4/1.18  +50.8/1.18
+  e20.5:  +43.2/1.20  +45.5/1.21  +47.1/1.20  +46.1/1.18  +49.9/1.18
+  e21.0:  +20.1/1.30  +19.6/1.29  +20.1/1.30  +22.2/1.31  +26.1/1.32
+  e21.5:  +37.3/1.17  +39.7/1.18  +42.4/1.18  +43.0/1.17  +46.8/1.17
+  e22.0:  +15.4/1.10  +18.0/1.11  +20.6/1.12  +18.4/1.10  +19.4/1.10
+
+-- plateau SL mult x hold (entry21 exit13) netR/PF --
+  slD1 0.500: n=390 netR= +24.1 PF=1.23 WR=54.6% CL=6
+  slD1 0.625: n=390 netR= +21.7 PF=1.26 WR=55.9% CL=6
+  slD1 0.750: n=390 netR= +20.1 PF=1.30 WR=56.2% CL=6
+  slD1 0.875: n=390 netR= +17.3 PF=1.30 WR=56.2% CL=6
+  slD1 1.000: n=390 netR= +14.8 PF=1.29 WR=56.2% CL=6
+  slD1 1.250: n=390 netR= +10.8 PF=1.26 WR=56.2% CL=6
+  slD1 1.500: n=390 netR=  +8.9 PF=1.25 WR=56.2% CL=6
+
+-- tp_r variants (SL 0.75 D1) --
+  tp 0.5: n=390 netR= +19.1 PF=1.31 WR=60.0% CL=6
+  tp 1.0: n=390 netR= +17.3 PF=1.26 WR=56.7% CL=6
+  tp 1.5: n=390 netR= +18.1 PF=1.27 WR=56.2% CL=6
+  tp 2.0: n=390 netR= +18.9 PF=1.28 WR=56.2% CL=6
+
+MC random side Bernoulli(0.5) n=1000: observed=+20.1R MC mean=-18397.6R sd=993.9 p=0.0010
+bootstrap netR: mean=+19.9 5%=+1.9 95%=+37.3 P(netR<=0)=0.0350

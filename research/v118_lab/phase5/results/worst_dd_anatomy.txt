@@ -1,0 +1,3 @@
+worst_dd=17.94R peak_ts=1727692611776 trough_ts=1730996813552
+component_R_inside={'XAU IB': -7.47, 'USTEC IB': 0.25, 'BTC Shock': -2.8, 'XAU Flow': 0.52, 'XAU NR4': -1.29, 'XAU UBS-ATR': -7.16}
+trades_inside=72

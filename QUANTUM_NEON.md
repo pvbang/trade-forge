@@ -1,90 +1,85 @@
-# Quantum Neon v1.17 — EA đa chiến lược nhẹ (XAUUSD, MT5)
+# Quantum Neon v1.19 — EA đa chiến lược chuẩn Production (XAUUSD, MT5)
 
-> EA: **Quantum Neon** — file chính `ea/QuantumNeon/Quantum Neon v1.17.mq5` (tên file mang số phiên bản, không nhúng version vào input; 15 chiến lược enum, 17 input; giữ `versions/Quantum Neon v1.15.ex5`).
-> Xây từ **code gốc Gold Beaver 5.58** (giải nén từ `ea/Gold_Beaver_5.58 source.zip`, bản gốc trong `ea/Gold Beaver 5.58 HandMapped/`) + engine **Trend Pullback ATR** của Forge (F1plus) đã tối ưu lại + strategy **H1 Pivot Swing** (v1.02) + **Trend DCA** (v1.03) + **UT Bot DCA** (v1.04) + **Iron Stops** (v1.06, port đúng logic live của EA `Iron Stops v1.18` từ 08/2026: lịch vào lệnh theo ngày + multiplier seed theo ngày + hướng M15 MACD/SAR + bracket SL/TP theo span) + **DeMark TD Continuation**, **Market Maker Sweep**, **Pivot & Key Levels** (v1.07, dựng từ 3 indicator EAFree trong `ea/indicators/`: đã kiểm tra dependency DLL/an toàn, soi logic từ tài liệu + test thực tế, rồi cài đặt native MQL5 và backtest độ bền — xem §9). **v1.08: viết lại 3 chiến lược trên theo nghiên cứu đa khung/multi-pool/multi-level (M30+H1, H4/hệ EMA đa khung, London + prev-day sweep, toàn bộ key level + breakout/rejection, SL/TP theo R cấu trúc 3R/4R/5R) sau khi bản v1.07 cho kết quả yếu/ít lệnh ở 08–12/2026 — xem §9.3–9.5.** **v1.09: nghiên cứu quản lý lệnh (trailing stop, breakeven, partial, giảm/tăng tỉ lệ TP/SL) cho cả 4 chiến lược và mở khóa bộ lọc Iron Stops — Market Maker thêm chandelier trail 3.75×ATR từ +2R (TP cap 12R), Pivot đổi SL 1.25ATR / TP 3.5R breakout – 5.5R rejection, Iron Stops bỏ skip-hours & vol floor, thay seed SL/TP bằng SL 1.5×span / TP 4R + BE +2R; DeMark giữ nguyên SL 2ATR / TP 4R vì trailing/BE/TP thấp đều kém hơn (xem §8.5, §9.6).** **v1.10: sửa các lỗi quan sát trực tiếp khi live (trail MM nằm dưới entry, TP vẫn cản khi trail active, Iron/DeMark/Pivot thiếu trail gần TP, SL Iron quá ngắn) — thêm lock floor, ratchet tiers thu hẹp khi lãi tăng, tự bỏ TP khi trail active, late trail Iron +3.5R, cho phép tối đa 3 vị thế đồng thời; kết quả MT5 2025–2026 tăng mạnh, WR tăng ~10–15pp, DD cao hơn (chấp nhận theo yêu cầu) — xem §9.7.** **v1.11: siết trailing stop theo đơn vị R (MM 1.75R từ +2R lock 0.4R; DM/PV 2.0R từ +1.5R lock 0.2R; bỏ giới hạn 3 vị thế → MM/DM 5, PV 8), thêm mô hình xác suất trúng đích P(hit +2R trước SL, 48h) theo từng lệnh entry (logistic 5–9 feature khung tín hiệu, walk-forward OOS) nhân risk/lot 0.5×/1×/2× theo tam phân vị; nghiên cứu vùng thanh khoản/TP-SL cấu trúc & SL rộng hơn TP không vượt baseline nên giữ SL/TP cấu trúc hiện tại — xem §9.8.** **v1.13: mở rộng DeMark thêm M15 (H4 trend) và M30 đổi sang D1 trend, Pivot thêm M30 signals, thêm engine Opening Range Breakout (từ knowledge_base: range giờ mở NY, TP 3R, 8/8 năm dương fixed-lot), đưa toàn bộ giới hạn vị thế ra input (default nới theo lợi nhuận: DM 12, MM 8, Pivot 16, Iron 3, MR 6, ORB 3, Combo 20, ComboMaxDir 0 tắt) — xem §9.10–9.11.** **v1.12: thêm chiến lược Pullback Mean-Reversion (M15 RSI dip/rally theo H4 trend, TP 3R, sizing xác suất) để bù các tháng sideway/trend yếu, và thêm chế độ Combo chạy đồng thời 5 chiến lược trong một instance với trần tổng 10 vị thế mở + trail theo từng magic; nghiên cứu thêm range fade/failed breakout/BB fade đều thua lỗ trên vàng 2019–2026 nên loại — xem §9.9.** v1.05: làm mới HUD + chart theme + lớp vẽ tín hiệu lên chart (`SignalFx.mqh`), giữ H1 Pivot Scalper là chiến lược chủ lực; trend-aligned DCA add cho UT Bot DCA. v1.06: thêm strategy **Iron Stops** (daily schedule seed theo ngày + hướng M15 MACD/SAR + bracket SL/TP theo span) + overlay tín hiệu riêng (`IronEngine.mqh`). v1.07: thêm 3 chiến lược từ bộ indicator EAFree (DeMark TD, Market Maker, Pivot & Key Levels), 12 strategy enum, 24 preset. v1.08: nâng cấp 3 chiến lược EAFree lên logic đa khung/multi-level/multi-pool đã kiểm chứng 2019–2026 (M5-path Python + MT5 real ticks; dương cả 2024/2025/2026, 08–12/2026 PF 1.45–1.86, 3–5× số lệnh so với v1.07). v1.09: tối ưu quản lý lệnh theo nghiên cứu trailing/BE/TP-SL (§9.6) + nâng cấp Iron Stops (§8.5): MM trailing 3.75×ATR từ +2R (TP cap 12R), Pivot SL 1.25ATR + TP 3.5R/5.5R, Iron mở khóa filter (chỉ còn H4 trend) + SL 1.5×span / TP 4R + BE +2R. Ảnh logo `logo-quantum-trading-neon.png` được cắt cho avatar tròn `assets/qn_avatar*.bmp`.
+> EA: **Quantum Neon v1.19** — file chính `ea/QuantumNeon/Quantum Neon v1.19.mq5` (**13 chiến lược tinh hoa `0..12`**, **19 input chuẩn thương mại**, **15 preset UTF-16LE** trong `presets/`; các bản cũ được lưu trong `ea/QuantumNeon/versions/`).
+> **v1.19 Production Release** xóa sổ 15 chiến lược yếu/thử nghiệm từ Phase 1–5 (12 file `.mqh` + `P5Daily.mqh` → rút gọn còn `DailyVol.mqh`), gia cố thực thi Live VPS (`BL_ModifySLTP` + `BE_ARM` chịu `STOPS_LEVEL`/`FREEZE_LEVEL`/`TICK_SIZE` + retry không spam log), nâng cấp `PortfolioRiskCap` loại trừ vị thế `BE+` và tự hủy pending khi chạm trần rủi ro, và xác nhận **`Flagship Trio` (enum 0)** giữ vững ngôi **MVP toàn diện** qua Giải đấu Độ trễ thực tế MT5 `Model=4` (`0 ms` / `100 ms` / `Random delay`) đối chiếu song song với 6 năm Python Stress 2.0× (xem **§15**).
 
-## 1. Cấu trúc
+## 1. Cấu trúc (v1.19)
 
 ```
 ea/QuantumNeon/
-  Quantum Neon v1.17.mq5     EA chính (15 chiến lược enum, 17 input, guard, news filter, live-scalper event loop)
-  Quantum Neon v1.17.ex5     bản compile sẵn
-  NewsFilter.mqh             bộ lọc tin tức Native MT5 Economic Calendar (tự phát hiện tiền tệ từ symbol, gộp cửa sổ tin, O(1) lookup, hủy pending trước tin, 0 WebRequest)
-  Exec.mqh                   thực thi lệnh: pre-validate, retry/backoff, async stop/close/modify/delete, virtual SL/TP, lot sizing, rollover & news gate
-  CoreEngine.mqh             breakout channels + F90 (port Gold Beaver) + retry cửa sổ ngắn
-  ScalpEngine.mqh            H1 Pivot Scalper (Hoggy) + Triple Pivot Scalper (UBS)
-  TrendEngine.mqh            Trend Pullback ATR (Forge F1plus) + retry cùng nến
-  SwingEngine.mqh            H1 Pivot Swing (v1.02) — pivot Hoggy + trend/vol filter + ATR SL/TP/trail
-  DcaEngine.mqh              DCA basket engine dùng chung: Trend DCA (v1.03, bias H1+H4, pullback M15) + UT Bot DCA (v1.04, UT Bot trên khung đang mở, auto bias khung lớn hơn)
-  IronEngine.mqh             Iron Stops (v1.06): lịch vào lệnh theo ngày (công thức ngày + offset server), multiplier seed theo ngày, hướng M15 MACD/SAR, SL/TP theo span, aged exit
-  StratUtil.mqh              helper dùng chung v1.07–v1.11: offset US DST server→UTC, phiên UTC, PWH/PWL tuần trước, entry gate, EMA trend helper, gửi bracket market SL/TP theo R (v1.11: risk multiplier theo xác suất) + `QN_SuTrailTick` v1.11 (M5-bar close trailing/BE, khoảng cách trail theo đơn vị R `distR` hoặc ATR có cap `capR`, profit floor, ratchet tiers, bỏ TP khi trail active, đa vị thế, tự khôi phục risk từ opening deal) + feature math dùng chung (SMA-ATR, ATR ratio, logistic sigmoid, `QN_SuProbMult`)
-  DemarkEngine.mqh           DeMark TD Continuation (v1.11–v1.13: thêm M15 + M30 dùng D1 trend): M30+H1 TD13/9P ngược H4 EMA50/200 → vào theo H4 trend, SL 2×ATR14(TF), TP cap 12R + trail theo R từ +1.5R (dist 2.0R, lock +0.2R, bỏ TP khi trail active), chấm xác suất logistic → risk mult 0.5/1/2×, tối đa 5 vị thế
-  MakerEngine.mqh            Market Maker Sweep (v1.11): 3 pool — H1 prev-day PDH/PDL sweep (UTC 7–20, H4 trend) + M30/H1 London H/L sweep (UTC 12–20, triple-EMA trend), SL bar-extreme/level ±0.25ATR; TP cap 12R + trail 1.75R từ +2R (lock +0.4R, bỏ TP khi trail active), chấm xác suất logistic → risk mult 0.5/1/2×, tối đa 5 vị thế
-  PivotEngine.mqh            Pivot & Key Levels (v1.11–v1.13: H1 + M30 signals): H1 17 key levels, body≥0.4 range, triple-EMA trend D1/H4/H1, SL 1.25×ATR14(H1), TP cap 12R + trail 2.0R từ +1.5R (lock +0.2R, bỏ TP khi trail active), chấm xác suất logistic → risk mult 0.5/1/2×, tối đa 8 vị thế
-  MeanRevEngine.mqh          Pullback Mean-Reversion (v1.12): H4 EMA50/200 trend + M15 RSI14 dip/rally (<35 / >65, close so với EMA200), SL swing 6 nến ± 0.2×ATR14(M15) (risk 0.4–6 ATR), TP 3R, time exit 48h, xác suất logistic → 0.5/1/2×, tối đa 6 vị thế, magic base+72
-  Combo (enum 13)            v1.13: một instance chạy đồng thời 5 engine (DeMark + MM + Pivot + Iron + MR Pullback), magic riêng, dùng chung trần tổng vị thế mở (input InpComboMaxTotal, default 20) + trần cùng chiều InpComboMaxDir (default 0 = tắt); ORB tách riêng (enum 14) vì MT5 fixed yếu/âm 2024/Aug
-  OrbEngine.mqh              Opening Range Breakout (v1.13, từ knowledge_base): range nến H1 13:00 UTC (giờ mở NY), breakout close ngoài range ±0.05ATR trong 14–20 UTC theo H4 EMA50/200, SL đối diện range ±0.2ATR, TP 3R, time exit 9h, max 3 vị thế, magic base+73
-  Dash.mqh                   HUD CCanvas v1.05 (QN_VER v1.11) (typography nhỏ gọn, card AA, avatar gradient ring, sparkline, chip thu gọn) + chart theme + watermark
-  SignalFx.mqh               lớp vẽ tín hiệu lên chart (native object, throttle 2.5 Hz, chạy sau logic, chỉ live/visual; v1.06 thêm builder Iron Stops)
-  assets/qn_avatar.bmp       avatar 40×40 (HUD lớn)
-  assets/qn_avatar_s.bmp     avatar 32×32 (HUD thu gọn)
-  assets/qn_toggle_open.bmp  nút thu gọn 24×24 (dấu −)
-  assets/qn_toggle_min.bmp   nút mở rộng 24×24 (dấu +)
-  assets/qn_logo.bmp         logo 56×56 cũ (không còn #resource, giữ tham khảo)
-  logo-quantum-trading-neon.png  logo gốc
-  build.py                   build script: sync → DATA/MQL5/Experts/QuantumNeon → compile → deploy ex5
-presets/QuantumNeon_<Strategy>_<Risk|Fixed>.set   24 preset (12 chiến lược × 2 chế độ lot)
-ea/Gold Beaver 5.58 HandMapped/ + ea/Gold_Beaver_5.58 source.zip   source gốc tham khảo
-ea/IronStop/               EA gốc tham khảo (Iron Stops v1.18.ex5 + set; file .mq5 kèm theo là bản demo giả định, không phải source gốc)
-ea/indicators/             3 indicator tham khảo EAFree (DeMark / MarketMaker / PivotLevels .ex5 + PDF hướng dẫn; chỉ đọc, QN không gọi runtime — xem §9.1)
-knowledge_base/            knowledge base
-(src/, server.ts, docs/, ...)  web chart AurumQuant (TradingView-style)
+  Quantum Neon v1.19.mq5     EA chính (13 chiến lược enum 0..12, 19 input, guard, news filter, BE+-aware risk cap)
+  Quantum Neon v1.19.ex5     bản compile sẵn (đồng bộ sang versions/ và MT5 MQL5/Experts/)
+  Exec.mqh                   tầng thực thi: pre-validate, retry/backoff (150ms price-err / 2s normal), async stop/close/modify/delete, virtual SL/TP, lot sizing, rollover & news gate
+  StratUtil.mqh              helper dùng chung: auto-GMT/US-DST (`QN_SuToUtc`), BE+-aware `PortfolioRiskCap` (`QN_ActiveRiskR`, `QN_CancelPendingsAtRiskCap`), `QN_SuTrailTick` (Iron M5 trail/BE)
+  DailyVol.mqh               tổng hợp D1 UTC từ M5 (không lookahead): `ATR14 D1 + median 250` cho `UbsAtrEngine.mqh`
+  NewsFilter.mqh             bộ lọc tin tức Native MT5 Economic Calendar (tự phát hiện tiền tệ, gộp cửa sổ tin, hủy pending trước tin, 0 WebRequest)
+  CoreEngine.mqh             kênh breakout M15 % giá + F90 (`ComboSafe Clean`, `HiWR v2`, `Breakout Matrix`, `Breakout Duo`)
+  ReaperEngine.mqh           Reaper Safe Multi-Pivot H1 (Groups 2/3/4/7, O(N) monotonic stack M1, magic +52..+59)
+  TitanEngine.mqh            Titan H1 Breakout % giá (24/26 H1 pivot, M1-close profit lock, US-DST Friday close, magic +51)
+  UbsAtrEngine.mqh           UBS-ATR Strict (hard med250) & Active (Soft250 zero drought), magic +30..+32
+  ScalpEngine.mqh            H1 Pivot Scalper (Hoggy, magic +36..+44/+50) & Triple Pivot Scalper (UBS, magic +78..+80)
+  TrendEngine.mqh            Trend Pullback ATR (Forge F1plus, H1/M15, magic +0)
+  IronEngine.mqh             Iron Stops (M30 daily schedule + M15 MACD/SAR + H4 trend + 4R/BE+2R/trail+3.5R, magic +75)
+  Dash.mqh                   HUD CCanvas (`QN_VER v1.19`) — chỉ live & visual tester (0ms overhead trong non-visual backtest)
+  SignalFx.mqh               lớp vẽ tín hiệu lên chart (13 chiến lược, có overlay riêng cho Flagship Trio / Reaper / Titan / UBS-ATR)
+  assets/                    avatar & nút toggle HUD nhúng `#resource`
+  versions/                  lưu trữ lịch sử `.ex5` (`v1.06` .. `v1.19`)
+  build.py                   build script: sync → DATA/MQL5/Experts/QuantumNeon → compile (0 err/0 warn) → deploy repo + versions/ + MQL5/Experts/
+presets/                     đúng 15 preset `.set` chuẩn UTF-16LE (BOM + CRLF) khớp 100% enum 0..12 của v1.19
 ```
 
-**Build:** `python ea/QuantumNeon/build.py` (MetaEditor CLI lỗi với đường dẫn có dấu cách nên script compile qua tên tạm `_qn_build.mq5` trong `DATA/MQL5/Experts/QuantumNeon`, rồi copy ex5 về repo và `DATA/MQL5/Experts/Quantum Neon v1.10.ex5`). Các `#resource "assets\\*.bmp"` chỉ resolve khi source nằm trong cây MQL5.
+**Build:** `python ea/QuantumNeon/build.py`
 
-## 2. Chiến lược (InpStrategy enum)
+## 2. Danh sách 13 Chiến lược (`ENUM_QN_STRATEGY`, v1.19)
 
-| # | Tên | Gốc | Logic |
-|---|---|---|---|
-| 0 | **H1 Pivot Scalper (DEFAULT)** | Gold Beaver m37 "Hoggy" | 10 slot breakout đỉnh/đáy pivot H1: entry offset f0×giá, SL/TP $ cố định, expiry giờ, cooldown, trail f3% |
-| 1 | **Triple Pivot Scalper** | m32 "UBS Scalp C Plus" | 3 group pivot H1/H1/M30, offset $2/$1/$1, SL $3, TP $10, trail $0.8×scale, NFP flatten |
-| 2 | **Breakout Matrix** | m13 "GOLD ALL" | 6 kênh breakout đỉnh/đáy N nến M15 + 1 kênh F90 momentum; SL/TP theo % giá, expiry, BE-lock 0.15% |
-| 3 | **Breakout Duo** | m15 "Combo Safe" | 2 kênh breakout (N=1100/1600, de-overlap) + 2 kênh F90 (M15/H4) |
-| 4 | **Trend Pullback ATR** | Forge F1plus | H1 EMA50/100 bias + strength≥0.8; M15 pullback EMA20 reclaim (close>prevHigh); 12–20 UTC; ATR14/ATR50≥1.0; SL swing±0.25ATR; trail 2.5×ATR từ 0.5R trên nến đóng; max 96 nến; không TP cố định |
-| 5 | **H1 Pivot Swing** (v1.02) | phát triển từ Hoggy | 10 pivot H1 gốc Hoggy, level xếp hàng chờ giá tới gần mới đặt pending stop (entry sớm trước level kiểu Hoggy `-f0×raw`); lọc trend H1+H4 EMA50/200 đồng thuận, lọc biến động ATR14/ATR50 ∈ [0.8, 2.5]; SL = level − 2.0×ATR(H1), TP = 4R; trail 1.5×ATR từ +1R trên nến H1 đóng; time exit 96 nến H1; tối đa 3 positions + 6 pendings; giữ position qua weekend, hủy pending từ 21:00 thứ Sáu; magic = base+60 |
-| 6 | **Trend DCA** (v1.03) | thiết kế mới, dùng Exec + khung M15/H1/H4 | Bias H1+H4 EMA50/200 đồng thuận; tín hiệu nến M15 đóng: giá hồi về EMA20 (low nến trước ≤ EMA20 prev) rồi đóng cửa thuận trend trở lại trên EMA20, không quá xa EMA20 (>1.5×ATR); vào market ở tick đầu nến M15 kế tiếp; lọc ATR14/ATR50≥1.2, trend strength abs(H1 close−H1 EMA50)/H1 ATR≥0.5, phiên 13–20 UTC; DCA tối đa 5 lớp, thêm lớp khi giá đi ngược 0.35×ATR(M15) so với lớp gần nhất (lot ×1.5 mỗi lớp); mọi lớp dùng chung TP = VWAP + 1.0×ATR(M15), SL cứng = worst entry − 3.0×ATR(M15); thoát khi TP/SL (broker + virtual), trend flip (bias đổi), equity stop −5% balance, time exit 24 h, phẳng trước weekend (thứ Sáu 21:00 server); magic = base+70 |
-| 7 | **UT Bot DCA** (v1.04; siết add v1.05) | thiết kế mới, dùng chung DcaEngine + Exec; công thức UT Bot khớp `ea/UTBot.pine` | **Chạy theo khung thời gian đang mở** (`_Period`): UT Bot trailing stop (ATR 22, key 4.0 — đúng mặc định `UTBot.pine`: RMA ATR(22), nLoss=4×ATR, trailing stop + tín hiệu flip `c>ts && c1<=tsPrev`) tính lại trên nến đóng của khung chart; chế độ regime (mode 2) nhập lệnh ở **mỗi nến đóng** khi giá đóng cùng phía trailing stop + bias; **tự bias khung lớn hơn**: M1→M15 (bias2 H1), M5→M30 (bias2 H4), M15→H1 (bias2 H4), M30→H4 (bias2 D1), H1→H4 (bias2 D1), H4→D1 (bias2 W1), D1→W1 (bias2 MN1), lọc EMA50/200 trên khung bias; DCA 5 lớp **chỉ thêm khi trend bias và UT regime vẫn cùng chiều basket** (v1.05: `ubDir == b.dir`, không averaging ngược trend/signal), giá đi ngược 0.5×ATR(khung bias) so với lớp gần nhất (lot ×1.0), ATR dùng từ khung bias nên tự scale theo TF; TP = VWAP + 0.8×ATR, SL cứng = worst entry − 2.0×ATR, equity stop −5% balance, time exit 4 h, phẳng trước weekend; lọc ATR14/ATR50≥1.0, phiên 12–20 UTC, spread ≤50 điểm; magic = base+70 |
-| 8 | **Iron Stops** (v1.06) | port đúng logic live của EA thương mại `Iron Stops v1.18.ex5` từ 08/2026 (đã dịch ngược & đối chiếu 95/95 lệnh; xem §8) | **M30, vào 1 lệnh market/ngày theo lịch seed từ ngày** (độc lập khung chart đang mở): `clock = giờ server − offset` (180′ mùa hè / 120′ mùa đông theo US DST), `D = ngày(clock)`, `target = ((yy%100)*365 + mon*31 + 5377 + day)*73 % 1440` làm tròn bội 30; khi mở nến M30 trùng phút `clock == target` (tự xử lý rollover sang sáng hôm sau) → xác định `(slm,tpm)` từ seed ngày `rng=(Y+M+D+5377)*214013+2531011`: `tp = {1,1,1,1,2,2,2,4,5}[(rng>>16 & 32767)%9]`, bước RNG kế tiếp chọn `sl = tp1:1/3, tp2:3/4, tp4:4, tp5:1`; hướng từ M15 MACD(12,26,9) main/signal + SAR(0.02,0.2) shift 1 theo quy tắc 3-pass gốc (`buy = signal<main && main<0`, `sell = main<signal && main>0`, pass 0 lọc SAR, pass 1 MACD, pass 2 SAR); `span = trung bình (High−Low)` 8 nến M30 shift 2..9; `SL = open − dir×slm×span`, `TP = open + dir×tpm×span`; tối đa 3 vị thế đồng thời (EA gốc không giới hạn, quan sát tối đa 2); không trailing/partial; thoát thêm bằng **aged exit** gốc (>12 h, đang lãi, adverse-excursion M15 > 75% tuổi lệnh); gap guard (>2.5 h), spread ≤80 điểm, giữ qua weekend; nến 01:00 bị bỏ qua do market-closed; **bộ lọc robustness v1.06b (bật mặc định, xem §8.4):** chỉ vào lệnh khi H4 EMA50/200 cùng hướng, bỏ giờ server 00:00–01:59 (rollover/kém thanh khoản), bỏ khi span < 0,14% giá (biến động thấp); magic = base+75 **(v1.09 cập nhật bên dưới)** |
-| 8b | **Iron Stops v1.09** (§8.5) | nâng cấp từ v1.06b | **Mở khóa 2 bộ lọc** (bỏ skip-hours, bỏ volatility floor; chỉ giữ H4 EMA50/200 trend — số lệnh +9–69% tùy năm). **Bracket cố định thay seed ngẫu nhiên**: span = mean(High−Low) 8 nến M30 shift 2..9; `SL = open −/+ 1.5×span`, `TP = open +/− 6.0×span` (= 4R); **breakeven +2R** (SL → entry, kiểm tra theo nến M5 đóng); giữ lịch seed ngày + hướng M15 MACD/SAR + aged exit + gap guard; magic base+75 **v1.10: thêm late ratchet trail khi đạt +3.5R (lock ≥+1.5R, trail 0.8×ATR14(M15), bỏ TP 4R khi trail active) — Aug–Dec 2026 +1 406,85/PF 2.12/WR 40% (vs v1.09 +949,12/PF1.75/WR36,4%), 2026 +2 392,90/PF1.74 (§9.7).** |
-| 9 | **DeMark TD Continuation** (v1.07, nâng cấp v1.08) | EAFree DeMark Full Suite v1.0 (TD Sequential — Tom DeMark) | **Đa khung M30 + H1** trên nến đã đóng (độc lập khung chart; tại biên H1 chạy M30 trước rồi H1): replay TD setup 9 (close so với close 4 nến trước) + perfect setup `9P` (low/high nến 9 vượt low/high 2–3 nến trước) + countdown 13 (buy: close ≤ low 2 nến trước; sell: close ≥ high 2 nến trước; reset khi setup đối lập/đổi chiều hoặc quá 120 nến); **countdown 13 ưu tiên hơn 9P**. Chỉ nhận tín hiệu **ngược H4 trend** (EMA50/200 H4, shift 1) rồi **vào theo hướng H4 trend** (counter-trend exhaustion → trend continuation). SL = close nến tín hiệu ∓ 2.0×ATR14(TF), TP = 4R so với giá khớp; 1 vị thế, spread ≤150, freshness ≤120 s; magic = base+76 **v1.10: TP 4R → cap 12R + ratchet trail từ +2R (3.75×ATR → 2.5× @+4R → 1.8× @+6R), lock +0.5R, bỏ TP khi trail active, tối đa 3 vị thế đồng thời (§9.7).** |
-| 10 | **Market Maker Sweep** (v1.07, nâng cấp v1.08 → v1.09) | EAFree Market Maker Full Suite v1.0 (Market Maker Method) | **3 pool tín hiệu độc lập khung chart** (ưu tiên khi trùng biên: pool1 → pool2 → pool3; 1 vị thế/lúc; spread ≤150, freshness ≤120 s; magic = base+77): **(1) H1 prev-day sweep** — phiên UTC 07–20, PDH/PDL = high/low ngày UTC liền trước có dữ liệu (tự nhảy weekend/lễ), nến H1 đóng quét `PDL − 0.5×ATR(H1)` (hoặc `PDH + 0.5×ATR`) rồi đóng cửa quay lại trong range ngày cũ + thân nến cùng chiều, thuận **H4 EMA50/200**; SL = extreme nến quét ∓ 0.25×ATR, TP cap 12R (v1.09; trước là 5R). **(2) M30 London sweep** — phiên UTC 12–20, London H/L = high/low 07:00–12:00 UTC cùng ngày, nến M30 quét `L` ± 0.1×ATR(M30) rồi đóng lại trong range London, thuận **triple-EMA alignment** (D1 EMA20/50 == H4 EMA50/200 == H1 EMA50/200); SL = mép London bị quét ∓ 0.25×ATR(M30), TP cap 12R (v1.09; trước là 4R). **(3) H1 London sweep** — cùng điều kiện London + triple-EMA trên H1, SL = extreme nến quét ∓ 0.25×ATR(H1), TP cap 12R (v1.09; trước là 5R). **v1.09: thay TP cố định bằng TP cap 12R + chandelier v1.10 ratchet: trail 3.75×ATR14(TF) từ +2R → 2.5× @+5R → 1.5× @+8R, lock floor +0.5R (không bao giờ dưới entry khi trail active), bỏ TP khi trail active, tối đa 3 vị thế — 2019–2026 avgR 0.294, WR 36.9%, 8/8 năm dương; §9.7.** |
-| 11 | **Pivot & Key Levels** (v1.07, nâng cấp v1.08 → v1.09) | EAFree Pivot & Key Levels Full Suite v1.0 (Classic daily pivot + key levels) | **H1 nến đã đóng, mọi phiên UTC**, 17 mức từ D1 đã đóng theo thứ tự ưu tiên: PDH, PDL, PWH, PWL (tuần lịch trước), round 25/50/100 lo+hi quanh PDC, Classic S1, R1, S2, R2, S3, R3, P. Trend filter **triple-EMA alignment** (D1 EMA20/50 == H4 EMA50/200 == H1 EMA50/200, phải cùng phía lệnh) + **body filter** `|close−open| ≥ 0.40×(high−low)`. Ưu tiên: (1) **breakout** tất cả mức — close vượt `L ± 0.15×ATR14(H1)` và close trước đó phía còn lại trong `L ± 0.05×ATR`, TP 3R; (2) nếu không có, **rejection** tất cả mức — wick chạm `L ± 0.10×ATR`, close quay lại phía gốc + thân cùng chiều, TP 5R; mức đầu tiên khớp trong danh sách thắng. SL = close nến tín hiệu ∓ 1.25×ATR14(H1), v1.10: TP cap 12R (bỏ khi trail active) + ratchet trail từ +2R (3.5×ATR → 2.5× @+3R → 1.5× @+5R), lock +0.3R, tối đa 3 vị thế — 2019–2026 avgR 0.193, WR 35.2%, 8/8 năm dương, netR 552; §9.7; 1 vị thế, spread ≤150, freshness ≤120 s; magic = base+71 |
+### Nhóm A — 7 Chiến lược Flagship (`0..6`)
 
+| Enum | Tên thương mại | Engine | Magic offset | Logic tóm tắt |
+|---|---|---|---|---|
+| **0** | **Flagship Trio (ComboSafe+Reaper+Titan) *(default)*** | `Core` + `Reaper` + `Titan` | `+3,+4,+10`, `+51`, `+52..+59` | Tổ hợp 3 engine **KHÔNG scalping**, tương quan thấp (`ρ=0.22–0.28`), `PortfolioRiskCap=3.0R` loại trừ `BE+` + tự hủy pending khi chạm trần |
+| **1** | **ComboSafe Clean (Core 3ch, Non-Scalp)** | `CoreEngine` | `+3, +4, +10` | 3 kênh breakout M15 % giá + F90 M15 (đã cắt kênh `F90H4` lỗ); BE-lock nhanh `+0.15%` |
+| **2** | **HiWR v2 (Core 2ch, Low DD)** | `CoreEngine` | `+12, +13` | 2 kênh M15 (`N=1500/500`), `SL90 $24.8`, `MaxCL=2` trên MT5 2026 |
+| **3** | **Reaper Safe (Multi-Pivot H1)** | `ReaperEngine` | `+52..+59` | 4 nhóm pivot H1 an toàn vốn nhỏ (`Groups 2/3/4/7`, `SL90 ≤ $40.9`), quét theo giờ H1, 2 tầng BE/Trail |
+| **4** | **Titan H1 Breakout (% Price, Low DD)** | `TitanEngine` | `+51` | Breakout pivot H1 24/26, `SL 0.50% / TP 0.33%`, khóa lãi M1-close (`+0.13% → +0.0335%`), đóng thứ 6 theo US-DST |
+| **5** | **UBS-ATR Strict (XAU, 6/6 Yrs, Low DD)** | `UbsAtrEngine` | `+30..+32` | 3 nhóm pivot H1/M30 chuẩn hóa `ATR_D1`, lọc cứng `ATR_D1 ≥ median 250 ngày` |
+| **6** | **UBS-ATR Active (XAU, Soft250, Zero Drought)** | `UbsAtrEngine` | `+30..+32` | Như `UBS-ATR Strict` nhưng hạ risk `0.40×` dưới `median 250` khi `ATR/spread ≥ 100` → hết nghẽn tháng 7–8–10 |
 
-## 3. Inputs (17)
+### Nhóm B — 6 Chiến lược Legacy & High-RR (`7..12`)
+
+| Enum | Tên thương mại | Engine | Magic offset | Logic tóm tắt |
+|---|---|---|---|---|
+| **7** | **H1 Pivot Scalper** | `ScalpEngine` (Hoggy) | `+36..+44, +50` | 10 slot breakout pivot H1, tối ưu live-scalper; cực mạnh ở chế độ trend/high-vol 2025–2026 |
+| **8** | **Triple Pivot Scalper (H1/M30)** | `ScalpEngine` (UBS) | `+78..+80` | 3 nhóm pivot H1/H1/M30, trail `$0.8×scale`, NFP flatten |
+| **9** | **Breakout Matrix (6 ch + F90)** | `CoreEngine` | `+2..+5, +12..+13, +16` | 6 kênh breakout M15 % giá + 1 kênh F90 M15 |
+| **10** | **Breakout Duo (2 + 2 F90)** | `CoreEngine` | `+3, +4, +10, +11` | 2 kênh breakout de-overlap + 2 kênh F90 (M15/H4) |
+| **11** | **Trend Pullback ATR (H1/M15)** | `TrendEngine` | `+0` | H1 EMA50/100 bias + M15 EMA20 pullback reclaim (12–20 UTC), trail 2.5×ATR |
+| **12** | **Iron Stops (M30 Schedule, High-RR)** | `IronEngine` | `+75` | Lịch vào M30 live + M15 MACD/SAR + H4 trend, `SL 1.5×span / TP 4R`, BE `+2R`, trail `+3.5R`, `IRON_MAX_POS=3` |
+
+## 3. Inputs (19 — Chuẩn thương mại v1.19)
 
 | Nhóm | Input | Mặc định | Ý nghĩa |
 |---|---|---|---|
-| STRATEGY | `InpStrategy` | `QN_STRAT_H1_PIVOT_SCALPER` | 15 chiến lược enum (xem §2; Iron Stops = `8`, DeMark TD = `9`, Market Maker Sweep = `10`, Pivot & Key Levels = `11`, Pullback Mean-Reversion = `12`, Combo = `13`, ORB = `14`) |
-| LOT & RISK | `InpLotMode` | `QN_LOT_RISK` | Fixed lot hoặc Risk % vốn/lệnh (theo khoảng SL; Trend DCA tính theo rủi ro cả basket tối đa 5 lớp) |
-| | `InpFixedLot` | 0.01 | Lot cố định (lớp đầu của DCA; các lớp sau ×1.5) |
-| | `InpRiskPercent` | 0.5 | % rủi ro/lệnh (compounding theo equity) |
-| PROP FIRM GUARD | `InpDailyLossPct` | 0.0 | Dừng lỗ ngày % (0=tắt): hủy pending + đóng lệnh + khóa ngày (lưu bền qua `GlobalVariable` trên live) |
-| | `InpMaxDrawdownPct` | 0.0 | Dừng khi DD từ đỉnh ≥ % (0=tắt): hủy pending + đóng lệnh + dừng EA (lưu bền qua `GlobalVariable` trên live) |
-| POSITION LIMIT | `InpMaxTotalPos` | 0 | Trần tổng số vị thế đang mở của toàn EA (0=không giới hạn) |
-| | `InpAllowOverlap` | false | Cho phép chồng lệnh cùng chiều/cùng vùng giá (`false`: chặn trùng + Best-Slot Priority; `true`: staggered ladder như Gold Beaver gốc) |
-| NEWS FILTER | `InpNewsFilter` | true | Bật bộ lọc tin tức Native MT5 Economic Calendar (chặn lệnh mới & hủy pending đang treo quanh giờ tin; không chặn SL/trail/đóng vị thế mở) |
-| | `InpNewsImpact` | `QN_NEWS_HIGH_ONLY` | Mức độ tin: `0` = High impact only (CPI, NFP, FOMC, GDP...), `1` = High + Medium |
-| | `InpNewsBeforeMin` | 30 | Số phút trước giờ ra tin bắt đầu tạm ngưng & hủy pending |
-| | `InpNewsAfterMin` | 30 | Số phút sau giờ ra tin mới cho phép giao dịch lại |
-| EXECUTION | `InpMaxSpreadPoints` | 300 | Chặn vào lệnh khi spread vượt ngưỡng (Trend Pullback tối đa 60; Pivot Swing tối đa 80; Trend DCA tối đa 80; UT Bot DCA tối đa 50) |
-| | `InpSlippagePoints` | 50 | Slippage tối đa lệnh market (đóng khẩn/guard/trend/swing/DCA) |
-| | `InpMagic` | 909 | Base magic (mỗi kênh/slot/engine magic riêng base+offset; DCA base+70) |
-| DASHBOARD | `InpShowDashboard` | true | HUD (live & visual tester; tắt cả 2 để đạt 0ms UI/timer overhead trên live) |
-| | `InpShowSignals` | true | Vẽ tín hiệu chiến lược lên chart: chip trạng thái, level, đường EMA/UT, mũi tên entry (live & visual tester) + chart theme/watermark |
+| STRATEGY | `InpStrategy` | `QN_STRAT_FLAGSHIP_TRIO` (0) | 13 chiến lược `0..12` (xem §2) |
+| LOT & RISK | `InpLotMode` | `QN_LOT_RISK` (1) | `0` = Fixed lot, `1` = Risk % equity/lệnh |
+| | `InpFixedLot` | `0.01` | Lot cố định khi `InpLotMode = Fixed` |
+| | `InpRiskPercent` | `1.0` | % rủi ro/lệnh (tài khoản cá nhân chuẩn; Prop dùng preset `0.35%`) |
+| PROP FIRM GUARD | `InpDailyLossPct` | `0.0` | Dừng lỗ ngày % (`0` = tắt; Prop preset đặt `2.5%`) |
+| | `InpMaxDrawdownPct` | `0.0` | Dừng khi DD từ đỉnh ≥ % (`0` = tắt; Prop preset đặt `5.0%`) |
+| POSITION LIMIT | `InpMaxTotalPos` | `0` | Trần tổng vị thế mở toàn EA (`0` = không giới hạn) |
+| | `InpAllowOverlap` | `true` | Cho phép xếp tầng nhiều kênh/slot (`true` cần cho Trio/Core) |
+| | `InpPortfolioRiskCap` | `3.0` | Max concurrent portfolio risk in R (`0` = tắt); **loại trừ vị thế đã khóa `BE+`** và tự hủy/chặn pending khi chạm trần |
+| NEWS FILTER | `InpNewsFilter` | `true` | Bộ lọc tin tức Native MT5 Economic Calendar (tự no-op an toàn trong Tester, chạy thật trên Live/Demo) |
+| | `InpNewsImpact` | `QN_NEWS_HIGH_ONLY` (0) | `0` = High impact only, `1` = High + Medium |
+| | `InpNewsBeforeMin` | `30` | Số phút tạm ngưng & hủy pending trước giờ ra tin |
+| | `InpNewsAfterMin` | `30` | Số phút chờ sau giờ ra tin |
+| EXECUTION | `InpTesterGmt` | `QN_TESTER_GMT_VANTAGE_DST` (0) | Múi giờ broker trong Strategy Tester (`0` = Vantage/IC UTC+2/+3 US DST, `1` = Exness UTC+0); Live tự nhận diện |
+| | `InpMaxSpreadPoints` | `300` | Chặn vào lệnh khi spread vượt ngưỡng |
+| | `InpSlippagePoints` | `50` | Slippage tối đa lệnh market |
+| | `InpMagic` | `909` | Base magic (`+0..+80`, 0 trùng lặp giữa toàn bộ 13 chiến lược) |
+| DASHBOARD | `InpShowDashboard` | `true` | HUD CCanvas (chỉ live & visual tester; non-visual tester tự động bỏ qua) |
+| | `InpShowSignals` | `true` | Vẽ tín hiệu lên chart (chỉ live & visual tester; non-visual tester tự động bỏ qua) |
 
-Các tham số nội bộ của Trend DCA (`DC_*`), UT Bot DCA (`UB_*`: ATR period/key, signal mode, bias mode, grid step, lot multiplier, TP/SL ATR, session, equity stop…), Iron Stops (`IRON_*`: max positions, spread cap, gap guard, aged exit, `IRON_H4_TREND`, `IRON_SKIP_HOURS`, `IRON_MIN_SPAN_PCT`) và 3 engine EAFree (`DM_*`, `MM_*`, `PV_*` v1.09: ATR period, SL ATR mult, TP R, sweep/tolerance/body/breakout buffer, session UTC, spread cap 150, freshness 120 s, magic offset) là hằng số `#define` trong `DcaEngine.mqh` / `IronEngine.mqh` / `DemarkEngine.mqh` / `MakerEngine.mqh` / `PivotEngine.mqh` (giống SwingEngine), không thêm input.
+Các tham số nội bộ của từng engine (`TITAN_*`, `REAPER_*`, `UBSA_*`, `IRON_*`, `QN_TR_*`) là hằng số `#define` đã kiểm chứng trong từng file `.mqh`, giúp bảng input giữ gọn đúng 19 tham số chuẩn thương mại.
 
 ## 4. Kết quả backtest (Every tick based on real ticks, Execution delay 100 ms, Deposit 10 000, Risk 0.5%/lệnh, 2026.01.01→12.24, MT5 Tester; bảng dưới là baseline lịch sử các phiên bản trước; **kết quả mới nhất v1.11 (trail theo R + xác suất entry sizing + đa vị thế) xem §9.8**; các bảng nhiều năm §9.4, §9.6, §9.7)
 
@@ -803,3 +798,164 @@ So với v1.08 (bảng trên): Market Maker +96% (2024), +29% (2025), **+558%** 
     - Trend DCA: 88 lệnh · **+$1,555.53** · PF **6.31** · EqDD 4.54% (**khớp 100%**, `0` fail).
     - H1 Pivot Swing: 42 lệnh · **+$101.07** · PF **1.11** · EqDD 3.57% (**khớp 100%**, `0` fail).
     - Combo All 5: 728 lệnh · **+$20,050.93** · PF **1.58** · EqDD 32.67% (**khớp 100%**, `0` fail).
+
+
+## 10. v1.18 — Nghiên cứu định lượng real ticks 2021–2026 & chiến lược NY Opening Range Expansion (enum 15, magic +74)
+
+### 10.1 Phạm vi nghiên cứu & dữ liệu
+- Workspace `research/v118_lab/` (data/, scripts/, charts/, results/, `KB_SYNTHESIS.md`, `EXPERIMENTS_LOG.md`, `REPORT.md`). Toàn bộ giả thuyết (kể cả thất bại), kết quả và lý do loại bỏ nằm trong `EXPERIMENTS_LOG.md`.
+- Dữ liệu: **Exness real ticks** (ticks.ex2archive.com, ZIP tháng) `Bid/Ask` thực 2021-01-03 → 2026-12-27: 72 tháng, 286,413,317 tick hợp lệ (đã lọc 1.08M tick lỗi/trùng), spread trung vị 0.112–0.252 USD; bars M1–D1 kèm avg/max spread; giờ UTC, US DST xử lý vectorized. Phát hiện ZIP theo năm của Exness bị cắt dữ liệu → chỉ dùng ZIP tháng. Exness không có tick giờ 21:00 UTC (nghỉ rollover) → mọi chiến lược thoát trước 21:00 UTC.
+- Chia dữ liệu chốt trước: IS 2021-01-01→2024-07-31 (60%), Val 2024-08-01→2025-10-07, Blind OOS 2025-10-08→2026-12-27.
+- Simulator tick-exact (`simlib.py`, numba): fill buy ask/sell bid, spread thật, slippage 0.05 USD/oz mỗi chiều (limit: 0 vào), commission 0.07 USD/oz, swap 0.15 USD/oz/đêm qua 22:00 UTC; hỗ trợ market/stop/limit, BE/trail M5-close và tick-level với khoá 50% biên độ; không lookahead. Đã kiểm chứng bằng cách tái tạo cơ chế Hoggy-like trên 2025–2026 cho PF 1.48–4.25/WR 75–80% (khớp báo cáo Gold Beaver) trong khi 2021–2024H1 chỉ PF 0.92–0.94 → khẳng định simulator đúng và edge phụ thuộc chế độ trend.
+
+### 10.2 Kết quả nghiên cứu tóm tắt
+- Hơn 15 họ giả thuyết tick-exact đã thử và **loại** vì PF < 1 / expectancy âm hoặc marginal sau cost: VWAP band fade, Asia/London range sweep fade, PDH/PDL sweep fade, wick rejection, OR failure fade, trend pullback market, compression box pending-stop, level breakout continuation, M15 RSI exhaustion fade, VWAP limit pullback (WR 67–74% nhưng PF 0.87–0.91), daily trend rider, VWAP-band momentum stop, London ORB… (bảng đầy đủ trong `REPORT.md` §1 và `EXPERIMENTS_LOG.md`).
+- Ứng viên duy nhất tick-dương ổn định trên IS: **NY-ORE**.
+
+### 10.3 Luật chiến lược NY-ORE (`NyOreEngine.mqh`)
+1. **Opening range:** 12 nến M5 (60 phút) bắt đầu đúng NY equities open DST-aware: **13:30 UTC mùa hè Mỹ (EDT) / 14:30 UTC mùa đông (EST)**. OR high/low lấy từ 12 nến M5 đã đóng (Bid).
+2. **Bộ lọc xu hướng:** H4 EMA50 vs EMA200 (nến H4 đã đóng, shift 1). Trend tăng → chỉ đặt Buy Stop; trend giảm → chỉ đặt Sell Stop; bằng nhau → không giao dịch.
+3. **Vào lệnh:** tại tick đầu tiên của nến M5 sau khi OR kết thúc, đặt pending stop: Buy Stop = OR_high + 0.1×ATR14(M15); Sell Stop = OR_low − 0.1×ATR14(M15). Order hết hạn sau **120 phút** (và bị hủy khi gặp tin theo News Filter). 1 lệnh/ngày, tối đa 1 vị thế.
+4. **SL/TP:** Hard SL = biên đối diện OR ∓ 0.3×ATR14(M15); TP = 3R (R = |entry − SL|). Luôn có Hard SL ngay khi khớp.
+5. **Quản lý lệnh (tick-level):** khi lãi đạt ≥ 0.4R: SL = max(MFE − 0.4R, entry + 0.5×(MFE − entry)) (mua; bán đối xứng) — khoá 50% biên độ đã đạt; đồng thời **bỏ TP** để trail tự do. Nếu SL mới đã vượt giá hiện tại → đóng market ngay.
+6. **Thoát cứng:** đóng vị thế/hủy lệnh lúc **21:00 UTC** (tránh rollover 20:58–22:05 UTC và swap qua đêm).
+7. **Magic:** base + 74. LOT theo hệ thống chung (Fixed / Risk % + margin cap), guard/news/spread/session dùng chung `QN_SuEntryAllowed`.
+
+### 10.4 Kết quả kiểm định 6 bài (tick-exact Exness 2021–2026; chi tiết `results/NY_OR_Expansion.md`, chart `charts/NY_OR_Expansion_*.png`)
+| Segment | n | WR | PF | expR | NetR | MaxDD% | maxCL | tpd |
+|---|---|---|---|---|---|---|---|---|
+| IS | 342 | 59.1% | 1.21 | +0.042 | +14.4 | 5.6 | 6 | 0.26 |
+| Val | 144 | 63.9% | 1.01 | +0.002 | +0.3 | 8.5 | 5 | 0.33 |
+| Blind OOS | 159 | 66.0% | 1.13 | +0.029 | +4.6 | 5.7 | 3 | 0.36 |
+| ALL | 645 | 61.9% | 1.14 | +0.030 | +19.3 | 8.8 | 6 | 0.29 |
+
+- **Đạt:** dương cả IS/Val/OOS; walk-forward 8/12 nửa năm dương; plateau 25/25 + 25/25 ô dương (or_bars 10–18 × offset 0.05–0.25; sl_atr 0.15–0.75 × expire 12–36); ablation: mất lọc trend PF 0.99, dịch phiên sang 11h/16h UTC PF 0.91; stress 1.5× / 2× cost vẫn dương (PF 1.09 / 1.04); maxCL ≤6.
+- **Không đạt (ghi nhận trung thực):** PF < 1.45; tần suất 0.26–0.36 < 0.8 lệnh/ngày; Monte Carlo random-direction p = 0.020 (>0.01); bỏ top 5% lệnh thắng → PF 0.85 (−20R); 6–12 tháng gần nhất PF 0.80–1.00; 2025H1/2026H2 âm nhẹ. Vì vậy NY-ORE là strategy **opt-in** (không mặc định, không thuộc Combo) và cần người dùng tự đánh giá rủi ro.
+- **Đối chiếu MT5 Strategy Tester (Vantage XAUUSD+, Model=4 real ticks, 10–11/2026, Risk 0.5%, Deposit $10k):** 23 lệnh, WR 73.9%, PF 1.40, Net +$57.13, MaxDD 0.89%, max consecutive losses 1; lệnh đặt đúng 17:30 server (= OR end, DST-aware), SL/TP đúng geometry 0.3×ATR/3R và lot theo Risk %. Khác biệt với Python (PF 1.40 vs 1.13) do dữ liệu Vantage vs Exness, căn H4 theo server vs UTC, trail từng tick và sizing lãi kép — ghi nhận, không che giấu.
+
+### 10.5 Cài đặt & giờ server/broker
+- Chọn `InpStrategy = NY Opening Range Expansion (15)` hoặc nạp preset `presets/QuantumNeon_NYORE_Risk.set` / `QuantumNeon_NYORE_Fixed.set`.
+- EA tự tính UTC từ giờ server bằng `QN_SuToUtc` (giả định server chuẩn của dòng Gold Beaver: UTC+2 mùa đông / UTC+3 mùa hè US DST, đã dùng cho mọi engine khác). Nếu broker có offset khác (vd Exness GMT+0 hoặc server khác lệch 1–2 giờ), cần kiểm tra giờ server lúc đặt lệnh: lệnh phải rơi đúng vào OR end **13:30 UTC (hè) / 14:30 UTC (đông)** trên chart; nếu lệch, KHÔNG dùng preset này đến khi căn lại `QN_SuServerOffsetMin` trong `StratUtil.mqh` (dùng chung toàn EA).
+- Khuyến nghị: tài khoản **hedging**, spread XAUUSD thấp (Exness Standard/Vantage), bật `InpNewsFilter=true`, `InpMaxSpreadPoints=300`; không chạy đồng thời nhiều instance NY-ORE cùng magic/tài khoản; có thể chạy song song với instance H1 Pivot Scalper ở magic khác.
+- Preset mới: `QuantumNeon_NYORE_Fixed.set`, `QuantumNeon_NYORE_Risk.set` (17 input, `InpStrategy=15`).
+
+
+## 11. Phase 2 (v1.18 research) — Nghiên cứu phi truyền thống: Microstructure, Information Bars, Cross-Asset, WFO & Regime Routing
+
+Toàn bộ chi tiết trung thực: `research/v118_lab/phase2/PHASE2_LOG.md` (results `phase2/results/`, charts `phase2/charts/`). Tóm tắt:
+- Dữ liệu bổ sung: Exness real ticks 2021–2026 cho XAGUSD, EURUSD, USDJPY, DXY (287 file tháng); 34 đặc trưng tick microstructure trên 286M tick XAUUSD (423k nến M5) + 72 đặc trưng tổng hợp (micro, fractal/vol/moments, cross-asset).
+- **Hướng 1 (microstructure):** IC ổn định 6/6 năm thật (tick/w-magnitude/quote imbalance & absorption âm tại 30m; spread z dương tại 60m) nhưng decile spread chỉ 0.02–0.03 ATR15 (~0.1 USD/30m) < chi phí thực 0.22–0.30 USD → không monetizable ở M5 retail.
+- **Hướng 2 (information bars):** tick/TIB/range bars chuẩn hóa đuôi rất mạnh (kurtosis 130 → 10–26); TIB/range bars lộ autocorrelation dương (range sign-ac 0.09–0.14, momentum hit 54–57%) nhưng gross/bar 0.04–0.08 USD < cost → chưa khả thi.
+- **Hướng 3 (cross-asset):** tương quan đồng thời mạnh (XAG ~0.7–0.8, DXY −0.37), lead-lag ±40 phút ≈ 0; bạc dẫn vàng ngắn hạn (xau_xag_zdiv IC +0.011, t-like 7.1, 6/6 năm) nhưng tick-exact PF 0.99 (SilverLead xz>2.5) — edge ≈ cost, phụ thuộc regime.
+- **Hướng 4 (feature mining + payoff):** DecisionTree sâu 2–3 qua Rolling WFO 8 fold (2023H1→2026H2) cho IC OOS +0.017…+0.024 nhưng lệnh top/bottom decile âm sau cost; adverse tick-flow exit cải thiện NY-ORE nhẹ (PF 1.14→1.20, netR +19.3→+25.3R, `m_w_imb±0.2`) nhưng không đủ để nâng cấp; time-decay/adverse-exit không cứu được RSI fade/VWAP limit.
+- **Hướng 5 (regime router):** regime eff48/vr12/atr_ratio phân hóa hiệu suất (NY-ORE tốt nhất ở vr12 thấp/cao; SilverLead chỉ dương ở vr12 cao). Ensemble NY-ORE + SilverLead(vr12>1) stitched WFO 2023–26: n=1185, WR 54.1%, PF 1.06, netR +19.6R, tpd 0.81 — đạt tần suất nhưng PF thấp hơn NY-ORE (PF 1.11, tpd 0.32) và DD sâu hơn → **không vượt trội rõ rệt**.
+- **Quyết định:** không tích hợp strategy mới nào vào v1.18 (mã nguồn/preset giữ nguyên như §10). Công bố **Alpha Frontier Map** (`phase2/charts/alpha_frontier_map.png`): vùng khả thi duy nhất sau chi phí là breakout + trail (PF 1.06–1.20 ở 0.3–0.8 lệnh/ngày); không có điểm nào trên XAUUSD 2021–2026 real ticks đạt đồng thời tần suất ≥0.8–2.5 lệnh/ngày, WR 60–75% và PF ≥1.45/1.30 OOS.
+
+
+## 12. Phase 3 (v1.18 research) — Thoát khỏi bức tường chi phí: Swing cấu trúc, Limit execution, Đa tài sản & Order-Flow Daily (enum 16, magic +26 từ v1.19)
+
+Toàn bộ chi tiết trung thực: `research/v118_lab/phase3/PHASE3_LOG.md` (results `phase3/results/`, charts `phase3/charts/`).
+
+- **Dữ liệu mới:** tải thêm Exness real ticks 2021–2026 cho **BTCUSD, US500, GBPUSD** (mỗi mã 72 file tháng); bổ sung XAGUSD/EURUSD/USDJPY/DXY; xây cache tick năm có overlap 7 ngày (cho hold xuyên năm), micro features 34 cột cho 6 khung giờ UTC trên 7 mã; phát hiện & sửa mốc rollover/break theo **US DST** (nghỉ 21:00–22:00 UTC mùa hè Mỹ, 22:00–23:00 UTC mùa đông) trong `simlib` (swap + triple-swap thứ Tư theo giờ break).
+- **Trụ cột 1 (H1/H4/D1 structural & session):**
+  - Overnight/Intraday: vàng có drift dương ngoài giờ Mỹ (21:00→13:00 UTC) nhưng tick-exact toàn bộ ngày thường chỉ PF 1.18–1.19; "đêm chỉ mùa đông" PF 1.43 là mẫu bị chọn lọc theo mùa, bỏ. **FX overnight drift (EURUSD/GBPUSD 21:30–23:00 UTC, t-stat 7–9) là ảo giác do spread nới 3–6× lúc rollover** — tick-exact PF 0.69–0.77 (âm).
+  - Volatility contraction D1: **NR4 + close>SMA200 long vàng** PF 1.96, 6/6 năm dương, nhưng 2026 phẳng (PF 1.03), OOS 1.27 và **không generalize** (XAG 1.10, EUR 0.95, USDJPY 1.18, BTC 0.98) → không tích hợp. H4 NR8/NR12 PF 1.34–1.37 nhưng 2021/2023 âm.
+- **Trụ cột 2 (Passive limit execution):** Buy/Sell Limit đón sâu 0.3–0.8×ATR15 với fill siêu bảo thủ (Ask < Limit − buffer, fill tại limit) trên tín hiệu absorption 6/6 năm: fill 39–55%, PF 0.71–0.91 — adverse selection khiến limit không cứu được nhóm tín hiệu này → loại.
+- **Trụ cột 3 & 4 (Đa tài sản & payoff):** phát hiện **order-flow đầu ngày (00:05/04:05/16:05/20:05 UTC) dự báo lợi suất 24h** trên nhiều tài sản (micro features). Mạnh nhất & ổn định nhất: **XAUUSD bar 04:00–04:05 UTC: quote_n (IC +0.05, dương cả 6 năm) và w_imb**. Các tín hiệu khác (tick_skew giờ 00/16/20 của vàng, disp_shift US500 16h, disp_shift USDJPY 16h, run_imb EURUSD 20h short) đóng góp tần suất nhưng IC không ổn định từng năm/outlier cá nhân yếu. Portfolio 8 thành phần + NY-ORE (giới hạn 1 vị thế/mã): full PF 1.35, stitched 2023–26 PF 1.31, tpd 0.71; nới 2 vị thế/mã + TP 1R: tpd 0.94, PF 1.34, stitch 1.31, outlier dương +30R nhưng 2026 chỉ +2.6R và 6M gần nhất âm; từng thành phần phụ không tự đạt gate → **không tích hợp cả bộ như một sản phẩm đa tài sản**; chỉ tích hợp lõi vàng đã đạt gate độc lập.
+- **Chiến lược tích hợp: Order-Flow Daily (XAUUSD, enum 16, `FlowDailyEngine.mqh`, magic base+26 từ v1.19 — trước đây +75 trùng Iron):**
+  - Luật: Mon–Thu UTC; trong bar 04:00–04:05 tích lũy tick: `quote_n = Σ(Ask_i−Ask_{i−1}) / (meanSpread·n)`, `w_imb = Σ(Mid_i−Mid_{i−1}) / Σ|Mid_i−Mid_{i−1}|`. Tick đầu tiên ≥ 04:05 UTC: nếu `quote_n ≥ 0.013` và `w_imb ≥ 0.04` → **BUY market**, hard SL = bid tham chiếu − 1.0×**ATR14(UTC D1)**, **không TP**; thoát tại tick đầu tiên ≥ 24h sau mốc 04:05 UTC; 1 lệnh/ngày, long-only.
+  - ATR14 UTC D1 được EA tự dựng từ M5 history theo ngày UTC (≥100 nến/ngày), đúng parity nghiên cứu; lot/risk dùng hệ thống chung (Fixed/Risk %, tự normalize digits/contract/tick value → chạy được trên mọi symbol chart, không hardcode vàng).
+  - **Kiểm định tick-exact Exness 2021–2026 (đơn vị R, chi phí spread+slip+comm $7/lot+swap 3.65%/năm + triple-swap thứ Tư):** n=222, WR 56.3%, PF **1.64**, expR +0.111, netR +24.5R, maxDD 2.8R, maxCL 5, tpd 0.10; **6/6 năm dương** (2021 +0.3, 2022 +2.8, 2023 +4.4, 2024 +8.2, 2025 +3.9, 2026 +4.9). Stitched WFO 2023–26 (causal, không refit): n=137, PF **1.89**, netR +21.5R. IS PF 1.63 / VAL 1.45 / OOS (2025-10→2026-12) PF **1.94** (+6.1R). Bỏ top 5% lệnh thắng: PF **1.14**, netR +5.2R (vẫn dương). Stress 1.5× / 2× chi phí: PF **1.57 / 1.51**. Monte Carlo random-side 1000 lần: p=**0.003**. Plateau 7 mức quote_n × 5 mức w_imb = **35/35 dương** (PF 1.43–1.94, đều vượt outlier PF 1.0); SL 0.5–2.0 ATR & TP 0–2R đều dương. Recent 12M PF 2.18 (+4.9R), 6M PF 1.37 (+1.3R).
+  - So với NY-ORE (PF 1.13–1.14, OOS 1.13, outlier PF 0.84, tpd 0.29): PF/OOS/outlier/stress tốt hơn rõ rệt, nhưng tần suất thấp hơn (0.10 lệnh/ngày) và long-only — là strategy **opt-in** (preset riêng), không mặc định/không Combo.
+  - **Đối chiếu MT5 Strategy Tester CLI (Vantage XAUUSD+, M5, Model=4 real ticks, 2026-06-01→2026-12-15, Risk 0.5%, $10k):** 9 lệnh BUY đúng 06:05 server mùa đông / 07:05 server mùa hè (= 04:05 UTC), SL đúng `bid tham chiếu − ATR_D1` (ATR 71–114 USD), time-exit đúng 24h, 2 lệnh chạm SL; final balance 10 007.90 USD. Khác biệt kết quả nhỏ do feed Vantage khác Exness và min-lot 0.01 khi risk 0.5% (risk thực ~1%/lệnh) — ghi nhận trung thực.
+  - Preset: `QuantumNeon_FLOW_Fixed.set`, `QuantumNeon_FLOW_Risk.set` (`InpStrategy=16`). Chạy đa biểu đồ: mỗi chart một instance cùng EA, đặt `InpMagic` khác nhau (magic engine = base+26 từ v1.19); các tham số trait theo symbol chart; khuyến nghị chỉ dùng XAUUSD (đã kiểm định) cho đến khi có nghiên cứu riêng cho mã khác.
+- **Giới hạn thừa nhận:** tín hiệu được chọn từ màn hình 2021–2026 nên OOS 2023–26 không hoàn toàn "mù" về mặt chọn feature (threshold thì cố định, không refit); năm 2021 chỉ +0.3R (rất mỏng); tần suất 0.10/ngày; thị trường/flow regime có thể đổi (2026 đã giảm số tín hiệu còn 19 giao dịch); chưa có dữ liệu forward-test ngoài 2026-12-27.
+
+## 13. Phase 5 (v1.18 mở rộng) — ATR-UBS, sửa outlier & danh mục synchronous 6 thành phần (enum 17–21)
+
+Toàn bộ log chi tiết trung thực: `research/v118_lab/phase5/PHASE5_LOG.md` (scripts/results/charts + pickle trong `research/v118_lab/data/phase5/`).
+
+- **Trụ cột 1 — Giải mã UBS:** ATR-normalized dạng hẹp (SL 0.03–0.08×ATR) âm 2022–2023 (0/180 config dương năm 2023 trên XAU); USTEC/BTC/XAG 0/180 config dương. Thêm vol-regime gate `ATR_D1 ≥ median 250 ngày` + bracket rộng (`SL 0.25×ATR_D1, TP 0.20×ATR, trail 0.06×ATR, gap 0.50×ATR`) cho lõi **UBS-ATR** dương 6/6 năm: n=1822, net +175.2R, Ann +29.2R, DD 19.9R, PF 1.69, drop top5% +103R, stress1.5× +141.3R PF1.54, stress2× +109.6R PF1.40 (drop5% +38R). TitanH1 replica nhanh dương 6/6 (+64R, DD4.9, tpd 0.24) nhưng chưa port đủ D1/news/session → chưa tích hợp; Hoggy drop5% PF1.02 → loại.
+- **Trụ cột 2 — Outlier đúng bản chất & Synchronous portfolio:** capped payoff dùng MaxShare/Winsor99/drop1%/drop5trades/CI; open-tail dùng thêm drop5% (tất cả open-tail dương: UBS +103R, NR4 +22R, Flow +6R). Simulator path-dependent có causal inv-vol weight (trailing 180 ngày, clip 0.25–1.5, rebalance tháng), cap open-risk 3.0R. **Core6** (XAU IB frac75 tp2, USTEC IB sl1.0 tp1.5 no-trend, BTC Shock, XAU Flow, XAU NR4, XAU UBS-ATR): base n=4160, **Ann +54.1R, MaxDD 17.9R, Calmar 3.02, tpd 1.90, PosM 81%, 6/6 năm dương; stress1.5× +43.3R Cal2.18; stress2× +32.9R Cal1.51 (6/6 năm dương)**; static-weight parity Ann +50.6R Cal2.72, stress2× +29.7R Cal1.33. Segments IS/VAL/OOS net +177.6/+61.7/+85.5 (PF 1.37/1.37/1.36); stitched 2023–26 Ann +59.1R Cal3.29. Correlation 6 thành phần |ρ|≤0.04.
+- **Trụ cột 3 — Bug & tích hợp:** sửa `maxPos=0` ở Demark/Maker/MeanRev/Pivot/Orb và thêm cap cho Iron; thống nhất server→UTC một nguồn `QN_SuToUtc` (auto-GMT live cho Exness GMT+0/Vantage +2/+3, bỏ EU-DST riêng của Trend/Iron); tester fallback Vantage UTC+2/+3 do MT5 tester ép TimeTradeServer==TimeGMT. 5 engine/chế độ mới: enum 17 IB Breakout, 18 Shock Continuation, 19 NR4 Daily, 20 UBS ATR, 21 XAU Basket (chạy IB+NR4+UBS+Flow trên 1 chart); engine mới dùng chung sizing tự normalize digits/tick/contract; magic: Flow +26, IB +27, Shock +28, NR4 +29, UBS ATR +30..32 (tránh vùng Core 0–20, Hoggy 36–50, Swing 60, DCA 70–80, Iron 75). Build 0 errors/0 warnings.
+- **Preset & phân bổ:** `presets/QuantumNeon_P5_XAU_Basket_{Risk,Prop,Fixed}.set`, `QuantumNeon_P5_USTEC_IB_{Risk,Prop}.set`, `QuantumNeon_P5_BTC_Shock_{Risk,Prop}.set`, và `QuantumNeon_P5_XAU_IB_Risk.set`, `QuantumNeon_P5_NR4_Risk.set`, `QuantumNeon_P5_UBS_ATR_Risk.set`. Risk preset dùng `InpRiskPercent=0.33` (unit R) × weight tĩnh (IB XAU 0.90, IB USTEC 0.73, Shock 0.95, Flow 1.49, NR4 1.46, UBS 0.72) + `InpPortfolioRiskCap=3.0`, news off, allowOverlap true; spread preset 300 (XAU), 800 (USTEC), 10000 (BTC). Prop preset 0.22% + DailyLoss 2% + MaxDD 4%. **3 chart**: XAUUSD basket, USTEC/US100/NAS IB, BTCUSD Shock. $10k: min lot 0.01 XAU làm risk thực của Flow/NR4/IB/UBS cao hơn 0.33%×weight (NR4 ~1.4%/lệnh ở $10k) → muốn đúng thiết kế cần **≥$30k** hoặc broker lot 0.001; cross-check 6 tháng 2026 XAU basket trên $10k cho kết quả âm (PF 0.84) đúng vì lý do min-lot này, còn trên $100k cùng 201 lệnh dương PF 1.07/Net +$1,188.65/EqDD 4.39%; $1k không đủ chạy XAU basket với min lot 0.01 (khuyến nghị không dùng/cent account); Prop dùng preset `_Prop`, chỉnh guard theo quỹ, hedging account, equity ≥$30–50k.
+- **Đối chiếu MT5 Strategy Tester CLI (Vantage real ticks, 2026):** IB XAUUSD+ 06–12/2026: 78 lệnh, PF1.13, Net +$103.99, EqDD 2.82%; NR4 XAUUSD+ cả 2026 (cap-off): 34 lệnh, PF0.73, Net −$562.48, EqDD 14.38% (Vantage feed + min-lot, cảnh báo đỏ; Exness research 40 lệnh PF1.03); UBS-ATR XAUUSD+ 06–12/2026: 116 lệnh, PF2.27, Net +$353.06, EqDD 1.19%; BTC Shock 10–12/2026: 41 lệnh, PF1.04, Net +$13.36, EqDD 1.87%; XAU basket 06–12/2026: $10k −$349.53/PF0.84 (min-lot), $100k +$1,188.65/PF1.07/EqDD 4.39%. Chi tiết `research/v118_lab/phase5/results/mt5_crosscheck*.txt`; khác biệt feed Vantage vs Exness được ghi nhận; USTEC chưa có dữ liệu trong terminal Vantage nên chưa cross-check MT5.
+- **Giới hạn đã công bố:** DD tính trên closed equity (chưa mark-to-market đồng thời); cap trong EA xấp xỉ (không reserve pending, weight tĩnh thay causal); auto-GMT tester fallback Vantage; USTEC/BTC stress mỏng; NR4 standalone Vantage 2026 PF0.73 (Exness PF1.03) — cảnh báo feed; chiến lược mới chưa forward test ngoài 2026-12-27.
+
+
+## 14. Phase 6 (v1.18 Production Suite) — Kiểm toán 100% Gold Beaver 5.58 & Flagship Trio (enum 22–26)
+
+Toàn bộ nhật ký & kiểm toán chi tiết: `research/v118_lab/phase6/GOLD_BEAVER_INVENTORY.md` và `research/v118_lab/phase6/PHASE6_LOG.md` (biểu đồ `phase6/charts/`, báo cáo MT5 `phase6/results/`).
+
+- **Kiểm toán 100% `GoldBeaverStrategy.mqh` (5.245 dòng, 6 engine, 39 mode):** Không có mảng lịch sử hardcode kiểu `IronStop`. Cả 4 engine lọt chung kết (`Core`, `Reaper`, `Titan`, `UBS-ATR v2`) đều vượt kiểm định Lookahead cơ học (`TRUNCATION=PASS`, `CORRUPTION=PASS`) và đạt **100% ô dương trên Parameter Plateau 2D** (`HiWR_v2` 25/25, `Reaper` 16/16, `TitanH1_Pct` 16/16, `UBS_ATR_v2` 16/16). Các mode siêu scalping/rủi ro lớn (`G-Host`, `Hoggy ATR`, `Titan D1`, `F90H4`, `Reaper Grps 1/5/6`, cross-asset `XAG/BTC/USTEC`) đã bị loại hoặc cắt tỉa trung thực.
+- **Khắc phục triệt để 3 điểm yếu của Phase 5:**
+  1. **Sửa lỗi min-lot `$10k`:** Mọi engine Phase 6 đều có `SL90 ≤ $41.2` (so với NR4 `$140`), giúp tài khoản `$10,000` (Risk 1% hoặc Prop 0.5%) chạy **0.0% lệnh bị kẹp min-lot `0.01`**, scale khớp 100% với tài khoản `$50,000`.
+  2. **Mở khóa nghẽn lệnh tháng 7–8–10 của `UBS-ATR` (`enum 26`):** Thay gate cứng `med250` bằng **Soft Risk Scaling** (`w=0.40` khi `ATR_D1 < med250` & `ATR/spread ≥ 100`, `w=1.00` khi `ATR_D1 ≥ med250`) + sửa bug `UbsAtrEngine.mqh:289` nhân `0.72×` khi chạy độc lập.
+  3. **Input `InpTesterGmt` (`StratUtil.mqh`):** Cho phép chọn rõ `Vantage UTC+2/+3 US DST (0)` vs `Exness UTC+0 (1)` trong MT5 Strategy Tester (Live vẫn tự động nhận diện offset từ đồng hồ terminal).
+- **5 chế độ mới (enum `22..26`, giữ nguyên 100% enum `0..21`):**
+  - **`22` — `QN_STRAT_P6_TRIO_SAFE` (MẶC ĐỊNH MỚI):** Tổ hợp tinh gọn 3 engine **KHÔNG scalping**, tương quan thấp (`ρ = 0.22–0.28`): `ComboSafe Clean` (Core 3 kênh, magic `+3,+4,+10`) + `Reaper Safe` (`ReaperEngine.mqh`, Groups 2/3/4/7 không M1/M15 noise exit, O(N) monotonic stack M1, magic `+52..+59`) + `Titan H1 Pct` (`TitanEngine.mqh`, 24/26 H1 pivot `% giá`, magic `+51`), cap open-risk `3.0R`. Python 6 năm (2021–2026): **6/6 năm dương** cả Base (`WR 84.1%, PF 1.78, +37.9R/yr, DD 11.3R, Calmar 3.37`) lẫn **Stress 2.0×** (`WR 73.4%, PF 1.53, +27.5R/yr, DD 16.6R, Calmar 1.65`).
+  - **`23` — `QN_STRAT_P6_COMBO_SAFE`:** Core Channel 3 kênh sạch (bỏ kênh `F90H4` lỗ). Python 6 năm Stress 2.0×: `PF 2.03, +28.1R/yr, Calmar 2.29, 6/6 năm dương`.
+  - **`24` — `QN_STRAT_P6_HIWR_V2`:** Gold Beaver Mode 1 `HiWR v2` (2 kênh, `SL90 $24.8`, MaxDD `8.9R`, MaxCL `4`, `m26 ≥ 9`).
+  - **`25` — `QN_STRAT_P6_TITAN_H1_PCT`:** Titan H1 `% giá` độc lập (`SL 0.50%`, `TP 0.33%`, M1-close profit lock `+0.13% → +0.0335%`, MaxDD `4.3R`, MaxCL `3`, 6/6 năm dương ở Stress 2.0×).
+  - **`26` — `QN_STRAT_P6_UBS_ATR_V2`:** UBS-ATR v2 Soft250 (hết nghẽn lệnh tháng 7–8–10).
+- **Đối chiếu MT5 Strategy Tester CLI (`Model=4` Real Ticks, `XAUUSD+`, `M15`, `2026.01.02→2026.12.24`, 175M ticks, Quality 98%, Risk `1.0%`/lệnh, `ExecErrors=0`):**
+
+| Chế độ (Enum) | Vốn | Lệnh | WR (Long / Short) | Net Profit (%) | PF | Max EqDD | RF | LR | MaxCL | MinLot 0.01 | Tháng thấp nhất |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| **`P6_TRIO_SAFE` (22)** | **$10,000** | **543** | **90.24%** (89.9% / 90.5%) | **+$23,788.08 (+237.88%)** | **3.47** | **7.44%** | **8.77** | **0.98** | 5 | **0.0%** | **16** |
+| **`P6_TRIO_SAFE` (22)** | **$50,000** | **543** | **90.42%** (89.9% / 90.8%) | **+$135,121.48 (+270.24%)** | **3.50** | **7.58%** | **8.90** | **0.98** | 5 | **0.0%** | **16** |
+| **`P6_COMBO_SAFE` (23)** | **$10,000** | 263 | **91.63%** (91.0% / 92.0%) | **+$9,619.83 (+96.20%)** | **4.94** | **4.92%** | **14.03** | **0.97** | 3 | **0.0%** | 0 (T7) |
+| **`P6_HIWR_V2` (24)** | **$10,000** | 246 | **89.43%** (86.5% / 91.9%) | **+$4,858.48 (+48.58%)** | **2.61** | **6.04%** | **5.56** | **0.95** | 2 | **0.0%** | **10** |
+| **`P6_TITAN_H1_PCT` (25)** | **$10,000** | 71 | **85.92%** (90.6% / 82.1%) | **+$1,838.32 (+18.38%)** | **2.91** | **2.06%** | **7.38** | **0.98** | 2 | **0.0%** | **3** |
+| **`P6_UBS_ATR_V2` (26)** | **$50,000** | 504 | **86.71%** (87.9% / 85.9%) | **+$35,592.32 (+71.18%)** | **2.24** | **5.16%** | **8.39** | **0.94** | 6 | **0.0%** | **27** |
+
+- **Bộ preset Phase 6 mới trong `presets/`:** `QuantumNeon_P6_Trio_Safe_Risk.set` (Risk 1%, Cap 3.0R), `QuantumNeon_P6_Trio_Safe_Prop.set` (Risk 0.5%, DailyLoss 4%, MaxDD 8%), `QuantumNeon_P6_Trio_Safe_Fixed.set` (Fixed 0.01 lot), `QuantumNeon_P6_ComboSafe_Risk.set`, `QuantumNeon_P6_HiWRv2_Risk.set`, `QuantumNeon_P6_TitanH1_Risk.set`, `QuantumNeon_P6_UBS_ATR_v2_Risk.set`.
+
+---
+
+## 15. v1.19 — Production Release, Gia cố Live VPS & Giải đấu Độ trễ MVP (`0 ms` / `100 ms` / `Random delay`)
+
+### 15.1 Tinh gọn & Gia cố kiến trúc
+- **Xóa 12 engine `.mqh` yếu/thử nghiệm + `P5Daily.mqh`:** Giữ đúng 13 chiến lược (`0..12`, bảng Magic Number `base+0..+80` **0 trùng lặp**), rút gọn `P5Daily.mqh` → `DailyVol.mqh` (chỉ giữ `ATR14 D1 + median 250`).
+- **Gia cố `BE_ARM` & `BL_ModifySLTP` cho Live VPS (`Exec.mqh` + 7 engine):**
+  - Chuẩn hóa toàn bộ SL/TP/Entry bằng `BL_NormPrice` (tôn trọng cả `SYMBOL_TRADE_TICK_SIZE` lẫn `_Digits`).
+  - Nâng cấp backoff modify sang độ phân giải microsecond (`150 ms` cho lỗi giá tạm thời `REQUOTE`/`PRICE_CHANGED`/`PRICE_OFF`, `2s` cho lỗi khác), thêm 1 lần retry tức thì kèm refresh quote trong nhánh sync `BL_ModifySLTP` (không spam log).
+  - `CoreEngine`: ủy thác kiểm tra `STOPS_LEVEL`/`FREEZE_LEVEL` + lưới đệm Virtual SL trực tiếp cho `BL_ModifySLTP(..., immediateBroker=true)`.
+  - `TitanEngine`: thêm chốt trạng thái `g_titLockArmedTk` để không bao giờ mất khóa lãi M1-close nếu lệnh modify đầu tiên gặp requote/freeze; chỉ xác nhận `g_titLockDoneTk` khi `POSITION_SL` thật đã đạt mức khóa.
+  - `UbsAtrEngine`: thêm tự khôi phục SL/TP ban đầu nếu `curSL <= 0` và hủy pending tức thì khi gặp tin hoặc chạm trần `PortfolioRiskCap`.
+- **Nâng cấp `PortfolioRiskCap` thông minh (`StratUtil.mqh`):**
+  - `QN_ActiveRiskR()` loại trừ các vị thế đã có `POSITION_SL` thật ở mức hòa vốn/dương (`BE+`) vì không còn rủi ro âm `1R`.
+  - Khi `QN_ActiveRiskR() >= InpPortfolioRiskCap`, chặn mọi lệnh mới và tự động hủy pending đang treo (`QN_CancelPendingsAtRiskCap`, riêng `Hoggy` xử lý nội bộ để cooldown sạch về `state=0`) nhằm ngăn khớp chùm vượt trần rủi ro.
+  - **So sánh A/B trên `Flagship Trio` (`0 ms`, `$10k`, Risk `1%`, `Model=4` real ticks 2026):**
+    - `v1.18` (cap cũ không hủy pending): `543 lệnh`, `+$23,788 (+237.9%)`, PF `3.47`, EqDD `7.44%`, RF `8.77`, LR `0.98`, MaxCL `5`, min tháng `16`.
+    - `v1.19` (Smart RiskCap BE+ & hủy pending): `416 lệnh`, `+$14,019 (+140.2%)`, PF `3.13`, **EqDD giảm còn `5.18%` (-30%)**, **RF tăng lên `10.68` (+22%)**, **LR `0.99`**, **MaxCL giảm còn `4`**, **min tháng tăng lên `19`**, `CritErrors = 0`, `ExecWarns = 0`.
+    - `NewsFilter=false` vs `NewsFilter=true` trên MT5 Tester: **khớp 100.00%** (`+$14,018.84`, `416` lệnh, `0` lỗi; trên Live/Demo tự động kích hoạt Native MT5 Economic Calendar).
+
+### 15.2 Giải đấu Độ trễ / Trượt giá MVP (`Quantum Neon v1.19.ex5`, MT5 `Model=4` Real Ticks 2026)
+- **Điều kiện test:** `XAUUSD+`, `M15`, `2026.01.02 → 2026.12.24` (175,001,096 real ticks, Quality `98%`; lưu ý máy cục bộ chỉ có cache `.tkc` đủ 12 tháng năm 2026, không có `.tkc` 2024–2025 nên trục đa năm 2021–2026 đối chiếu từ Python Exness 286M real ticks), Deposit `$10,000`, Leverage `1:100`, Risk `1.0%`/lệnh, `InpTesterGmt=0`, `CritErrors = 0` trên **21/21 run** (log đầy đủ: `research/v118_lab/phase6/results/v119_mvp_tournament.txt`).
+
+| Chiến lược (Enum) | Python 6 năm Stress 2.0× (2021–2026) | MT5 2026 `100 ms` ($10k, 1%) | MT5 2026 `Random delay` (0–18s) | Min tháng | Nhận định |
+|---|---|---|---|---|---|
+| **`Flagship Trio` (0)** | **6/6 năm+**, PF **1.53**, **+27.5R/yr**, Calmar **1.65** | **+$16,697 (+167.0%)**, PF **3.36**, WR **90.25%**, EqDD **6.00%**, RF **10.53**, LR **0.99**, MaxCL **4** (472 tr) | **+$19,411 (+194.1%)**, PF **2.78**, WR **86.78%**, EqDD **9.65%**, RF **7.60**, LR **0.98**, MaxCL 9 (522 tr) | **19** | **MVP TOÀN DIỆN #1** — giữ mặc định `InpStrategy=0` |
+| `Flagship Trio Prop` (0) | Risk `0.35%`, Daily `2.5%`, MaxDD `5%`, Cap `2.5R` | **+$4,300 (+43.0%)**, PF **4.67**, WR **90.97%**, **EqDD 2.51%**, RF **16.71**, LR **0.98**, MaxCL **4** (465 tr) | — | **13** | Đạt chuẩn Prop Firm (0 lần chạm guard) |
+| `ComboSafe Clean` (1) | **6/6 năm+**, PF **2.03**, **+28.1R/yr**, Calmar **2.29** | +$8,640 (+86.4%), PF **4.71**, WR **91.76%**, EqDD **4.82%**, RF **13.07**, MaxCL 3 (255 tr) | +$8,825 (+88.3%), PF **3.94**, WR **88.85%**, EqDD **4.49%**, RF **11.72**, MaxCL 4 (260 tr) | **0** (T7) | PF/RF cực cao nhưng trống lệnh T7 nếu chạy lẻ |
+| `HiWR v2` (2) | 5/6 năm+, PF 1.57, +17.0R/yr, Calmar 1.40 | +$4,858 (+48.6%), PF 2.61, WR 89.43%, EqDD 6.04%, RF 5.56, **MaxCL 2** (246 tr) | +$4,566 (+45.7%), PF 2.46, WR 86.94%, EqDD 6.22%, RF 5.14, **MaxCL 2** (245 tr) | **10** | Bền độ trễ, chuỗi lỗ nhỏ nhất (MaxCL 2) |
+| `Reaper Safe` (3) | **6/6 năm+**, PF **1.83**, **+23.2R/yr**, Calmar 1.21 | +$4,662 (+46.6%), PF **3.13**, WR **89.77%**, EqDD 5.80%, RF 5.22, MaxCL 3 (215 tr) | +$4,074 (+40.7%), PF 2.46, WR 87.56%, EqDD 8.45%, RF 3.14, MaxCL 4 (217 tr) | **11** | Đều 12/12 tháng, lấp lỗ hổng T7 cho Trio |
+| `Titan H1 Breakout` (4) | **6/6 năm+**, PF 1.41, +6.2R/yr, DD **4.7R** | +$1,826 (+18.3%), PF 2.71, WR 84.51%, **EqDD 2.68%**, RF 6.31, **MaxCL 2** (71 tr) | +$1,082 (+10.8%), PF 2.00, WR 84.29%, **EqDD 2.66%**, RF 3.84, **MaxCL 2** (70 tr) | **3** | Mảnh ghép giảm DD siêu mượt cho Trio |
+| `UBS-ATR Strict` (5) | 4/6 năm+, PF 1.39, +18.1R/yr | +$5,808 (+58.1%), PF 2.69, WR 86.73%, EqDD 4.77%, RF 7.88, LR **0.99**, MaxCL 3 (324 tr) | +$6,690 (+66.9%), PF 2.71, WR 83.95%, EqDD 4.65%, RF 9.06, LR **0.99**, MaxCL 3 (324 tr) | **0** (T10) | Mượt nhưng tắt lệnh T10 khi biến động hạ nhiệt |
+| `UBS-ATR Active` (6) | 3/6 năm+, PF 1.15, +10.2R/yr | +$5,942 (+59.4%), PF 2.20, WR 85.12%, EqDD 5.00%, RF 7.67, MaxCL 6 (504 tr) | +$6,281 (+62.8%), PF 2.18, WR 81.75%, EqDD 4.49%, RF 9.07, MaxCL 6 (504 tr) | **27** | Hết nghẽn tháng 7–8–10 nhưng yếu năm 2023 |
+| `Iron Stops` (12) | High-RR (7/8 năm+ M5 path, R:R ~3.7:1) | +$9,923 (+99.2%), PF **2.14**, WR 37.07%, EqDD 10.66%, RF 6.76, MaxCL 10 (116 tr) | +$9,156 (+91.6%), PF **2.05**, WR 35.34%, EqDD 10.50%, RF 6.22, MaxCL 12 (116 tr) | **6** | Gần như miễn nhiễm độ trễ (`ExecWarns=0..1`), đa dạng hóa High-RR |
+| `H1 Pivot Scalper` (7) | **Phụ thuộc regime** (2021–2024H1 PF 0.92–0.94) | +$40,174 (+401.7%), PF 2.95, WR 78.74%, EqDD 6.19%, RF 16.49, MaxCL 3 (301 tr) | +$46,489 (+464.9%), PF 2.67, WR 74.34%, EqDD 7.49%, RF 13.58, MaxCL 4 (304 tr, **95 modify warns**) | **19–20** | Quái vật thị trường sóng lớn 2026 nhưng **không phải MVP toàn thời tiết** |
+
+**Kết luận MVP:** **`Flagship Trio` (enum 0)** giữ vững ngôi **MVP toàn diện** vì là lựa chọn duy nhất vừa **dương 6/6 năm (2021–2026) dưới Stress 2.0×**, vừa đạt **+167% / PF 3.36 / WR 90.25% / EqDD 6.00% / RF 10.53 / LR 0.99 / min 19 lệnh/tháng** ở `100 ms` và **+194% / PF 2.78** dưới `Random delay (0–18s)` với `0` lỗi nghiêm trọng.
+
+### 15.3 Bộ 15 Preset UTF-16LE sạch trong `presets/`
+- **Flagship Trio:** `QuantumNeon_FlagshipTrio_Risk.set` (`1.0%`, Cap `3.0R`), `QuantumNeon_FlagshipTrio_Prop.set` (`0.35%`, Daily `2.5%`, MaxDD `5.0%`, Cap `2.5R`), `QuantumNeon_FlagshipTrio_Fixed.set` (`0.01` lot).
+- **Standalone Flagship:** `ComboSafe`, `HiWRv2`, `ReaperSafe`, `TitanH1`, `UBS_Strict`, `UBS_Active` (`_Risk.set`).
+- **Legacy & High-RR:** `H1PivotScalper`, `TriplePivot`, `BreakoutMatrix`, `BreakoutDuo`, `TrendPullback`, `IronStops` (`_Risk.set`).
+
+### 15.4 Hướng dẫn chạy Live nhanh (Exness / Vantage / Prop Firm)
+1. **Tài khoản khuyến nghị:** Hedging, XAUUSD / XAUUSD+ / XAUUSDm, gắn lên 1 chart **M15** (chạy `Flagship Trio` mặc định hoặc nạp preset tương ứng).
+2. **Vantage / IC Markets (UTC+2/+3 US DST):** Để mặc định `InpTesterGmt = 0`; trên Live EA tự nhận diện offset từ đồng hồ terminal. Bật `InpNewsFilter = true`.
+3. **Exness (UTC+0 No DST):** Trên Live EA **tự nhận diện `UTC+0`**, không cần chỉnh; khi chạy Strategy Tester trên MT5 Exness, đổi `InpTesterGmt = 1 (Exness UTC+0)`.
+4. **Prop Firm ($10k–$100k):** Nạp `QuantumNeon_FlagshipTrio_Prop.set` (`Risk 0.35%`, `DailyLoss 2.5%`, `MaxDD 5.0%`, `Cap 2.5R`, `NewsFilter = true`); lưu ý trên tài khoản `$10k` ở mức `0.35%` một số lệnh SL rộng sẽ chạm min-lot `0.01` (vốn tối ưu nhất cho preset Prop `0.35%` là `≥ $25k–$50k`; với `$10k` cá nhân dùng `FlagshipTrio_Risk.set` đạt `0.0%` min-lot).

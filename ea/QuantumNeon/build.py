@@ -62,16 +62,23 @@ def main():
         return 1
     errs, warns = int(m.group(1)), int(m.group(2))
     print("[compile] %s errors=%d warnings=%d" % (mq5_name, errs, warns))
+    if warns > 0:
+        print("\n".join(l for l in txt.splitlines() if "warning" in l.lower())[:2000])
     if errs > 0:
         print("\n".join(l for l in txt.splitlines() if "error" in l.lower())[:2000])
         return 1
     ex5 = os.path.join(DST, "_qn_build.ex5")
     out_repo = os.path.join(SRC, base + ".ex5")
     shutil.copy2(ex5, out_repo)
+    ver_dir = os.path.join(SRC, "versions")
+    os.makedirs(ver_dir, exist_ok=True)
+    out_ver = os.path.join(ver_dir, base + ".ex5")
+    shutil.copy2(ex5, out_ver)
     os.remove(os.path.join(DST, tmp_name))
     out_data = os.path.join(EXPERTS, base + ".ex5")
     shutil.copy2(ex5, out_data)
     print("ex5 ->", out_repo)
+    print("ex5 ->", out_ver)
     print("ex5 ->", out_data)
     return 0
 

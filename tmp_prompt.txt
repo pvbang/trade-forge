@@ -1,0 +1,639 @@
+# NHIỆM VỤ: TỰ CHỦ NGHIÊN CỨU ĐỊNH LƯỢNG (QUANT RESEARCH) & TÍCH HỢP CHIẾN LƯỢC MỚI VÀO QUANTUM NEON v1.18
+
+Bạn đóng vai một **Senior Quantitative Researcher & MQL5 Systems Architect**.
+Mục tiêu cuối cùng của phiên làm việc này là: **tự chủ nghiên cứu từ dữ liệu Real Tick lịch sử + kho tri thức `knowledge_base/`**, phát hiện các quy luật thị trường có cơ sở kinh tế/dòng tiền rõ ràng, kiểm định khoa học nghiêm ngặt (chống overfit tối đa), lặp lại vòng phản biện - cải tiến để tìm ra **1 đến 3 chiến lược mới xuất sắc nhất**, rồi tích hợp hoàn chỉnh vào **Quantum Neon v1.18** (giữ nguyên toàn bộ các strategy hiện có, không phá vỡ kiến trúc cũ).
+
+---
+
+## BƯỚC 0: KHẢO SÁT REPO & ĐỒNG BỘ HIỆN TRẠNG (BẮT BUỘC LÀM TRƯỚC)
+1. Kiểm tra toàn bộ thư mục `ea/QuantumNeon/` (xem phiên bản hiện tại trên máy local là `v1.15` hay đã lên `v1.16/v1.17/v1.18`), đọc kỹ `QUANTUM_NEON.md`, `ea/QuantumNeon/build.py`, `CoreEngine.mqh`, `Exec.mqh`, `Dash.mqh`, `SignalFx.mqh`, `StratUtil.mqh`, `NewsFilter.mqh`, và các `*Engine.mqh` hiện có để nắm rõ:
+   - Cách Quantum Neon tổ chức từng strategy engine, quản lý Magic Number, Risk/Lot sizing, SL/TP, Trailing/BE, Dashboard, Preset `.set`, và hệ quy chiếu giá (lưu ý chuẩn hóa theo **USD / ATR / Points động theo `SYMBOL_DIGITS`**, không hardcode sai giữa broker 2 chữ số và 3 chữ số).
+   - Danh sách các strategy đã tồn tại để **tránh trùng lặp ý tưởng** và hướng đến các strategy mới có **tương quan thấp (low correlation)** với bộ cũ.
+2. Tạo một workspace nghiên cứu gọn gàng tại `research/v118_lab/` (nhớ cập nhật `.gitignore` để không commit file tick data nặng lên git), gồm:
+   - `research/v118_lab/data/` (chứa real tick data & nến tổng hợp)
+   - `research/v118_lab/scripts/` (pipeline tải data, EDA tìm quy luật, tick backtester, kiểm định thống kê, vẽ biểu đồ)
+   - `research/v118_lab/charts/` (biểu đồ PNG equity, drawdown, monthly heatmap, MAE/MFE, parameter plateau)
+   - `research/v118_lab/EXPERIMENTS_LOG.md` (nhật ký nghiên cứu ghi lại TẤT CẢ giả thuyết, kể cả giả thuyết thất bại và lý do loại bỏ)
+
+---
+
+## BƯỚC 1: KHAI THÁC KHO TRI THỨC (`knowledge_base/`)
+Đọc và tổng hợp có hệ thống các file trong `knowledge_base/` (`trading_exp_*.md`, `trading_mientrung_*.md`, `trading_nnh_*.md`, `trading_yoshi_*.md`).
+- Không đọc lướt qua loa: hãy trích xuất thành file `research/v118_lab/KB_SYNTHESIS.md` các **quy luật có thể định lượng hóa thành code 100% khách quan** (không cảm tính):
+  - Hành vi phiên Á / Âu / Mỹ (Open, Killzones, London/NY Fix, phá vỡ giả đầu phiên, quét thanh khoản đỉnh/đáy phiên trước hoặc ngày trước).
+  - Cấu trúc nến, hấp thụ lực, phân kỳ động lượng, vùng cung/cầu hoặc hồi quy về giá trị trung bình (VWAP, EMA, Session Midpoint, Opening Range).
+  - Kinh nghiệm tránh bẫy tin tức, tránh giờ spread giãn, quy tắc đặt SL/TP và quản lý lệnh thực chiến từ các tác giả trong `knowledge_base/`.
+
+---
+
+## BƯỚC 2: TỰ TẢI DỮ LIỆU REAL TICK LỊCH SỬ (UY TÍN & TÁI LẬP ĐƯỢC)
+Xây dựng script Python tự động tải dữ liệu **Real Tick (có đủ Timestamp, Bid, Ask — giữ nguyên Spread thực biến động theo từng giây)** cho tài sản chính là **XAUUSD** (có thể tải thêm 1-2 cặp phụ như `EURUSD` hoặc `BTCUSD` để test tính phổ quát sau khi có ứng viên mạnh):
+- **Nguồn ưu tiên 1 (Sát sàn thực tế nhất):** Kho tick công khai của Exness (`https://ticks.ex2archive.com/` hoặc thư viện `exfinance` — chọn loại Raw Spread / Pro hoặc Standard để đo đúng spread thực).
+- **Nguồn ưu tiên 2 (Lịch sử dài 5–8 năm):** Dukascopy public tick feed (qua `dukascopy-python` hoặc `npx dukascopy-node` hoặc tự decode `.bi5`).
+- **Yêu cầu chiều dài dữ liệu:** Tối thiểu **3 đến 6 năm gần nhất** (ví dụ 2021–2026, lý tưởng 2020–2026) để phủ đủ nhiều chế độ thị trường (sideway, tăng mạnh, biến động cực đoan, lãi suất thay đổi).
+- Chuyển đổi và lưu dạng **Parquet** (dùng Polars / DuckDB / NumPy + Numba) để backtest tick-by-tick cực nhanh. Đồng thời tổng hợp sẵn các khung nến chuẩn (`M1, M5, M15, M30, H1, H4, D1`) kèm cột `avg_spread` và `max_spread` mỗi nến.
+- **Kiểm tra chất lượng data (Data Integrity Check):** Kiểm tra gap, timestamp UTC/GMT+0 (chú ý Daylight Saving Time - giờ mùa hè/mùa đông của phiên London/New York!), lọc tick lỗi nếu có, và ghi báo cáo chất lượng data vào log.
+
+---
+
+## BƯỚC 3: TỰ KHÁM PHÁ QUY LUẬT THỊ TRƯỜNG TỪ DỮ LIỆU (DATA-DRIVEN DISCOVERY)
+Trước khi vội vàng đoán indicator, hãy viết script **Exploratory Quantitative Research (EDA)** trên tập **In-Sample (IS)** để đo đạc thực tế thị trường XAUUSD hoạt động như thế nào:
+1. **Tư duy "Ai đang bị ép phải bấm nút và bấm lúc nào?" (Forced Flow & Microstructure):**
+   - Thống kê lợi suất trung bình, xác suất tăng/giảm, và độ mở rộng biên độ (range expansion) theo từng giờ GMT+0 (tách riêng mùa hè DST và mùa đông) và từng ngày trong tuần.
+   - Thống kê xác suất **đảo chiều vs tiếp diễn** sau khi quét Previous Day High/Low (PDH/PDL), Asia High/Low, London High/Low, hoặc sau một cú sốc biến động ($> k \times ATR$).
+   - Thống kê hành vi **Mean Reversion** (hồi về VWAP / Session Open / EMA khung lớn) vs **Momentum Continuation** sau các pha nén biên độ (volatility compression).
+   - Phân tích **MAE (Maximum Adverse Excursion)** và **MFE (Maximum Favorable Excursion)** để biết thực tế sau khi một điều kiện xảy ra, giá thường chạy ngược tối đa bao nhiêu trước khi đi đúng hướng bao nhiêu -> đây là cơ sở toán học để chọn tỷ lệ SL/TP hợp lý!
+2. Tổng hợp thành ít nhất **6–10 giả thuyết chiến lược độc lập** kết hợp từ:
+   - Nhóm A: Quy luật phát hiện trực tiếp từ EDA dữ liệu tick/nến.
+   - Nhóm B: Tinh hoa định lượng hóa từ `knowledge_base/`.
+   - Nhóm C: Kết hợp cơ chế dòng tiền phiên + lọc bối cảnh khung lớn (Multi-Timeframe Regime Filter).
+
+---
+
+## BƯỚC 4: TIÊU CHUẨN CHIẾN LƯỢC MỤC TIÊU (HARD CONSTRAINTS)
+Mọi chiến lược đề xuất phải hướng tới các tiêu chí thực chiến sau:
+1. **Winrate cao & Đường cong vốn mượt:**
+   - Ưu tiên **Winrate $\ge 60\%$–$75\%+$** (hoặc cao hơn nếu R:R < 1) với **Profit Factor $\ge 1.45$** (OOS $\ge 1.30$) và **Expectancy dương rõ ràng** sau khi trừ toàn bộ chi phí.
+   - **Chuỗi thua liên tiếp thấp:** Max Consecutive Losses mục tiêu $\le 4$–$6$ lệnh để tâm lý và drawdown thực tế dễ chịu.
+   - **Max Drawdown kiểm soát chặt** (tính theo fixed risk 1%/lệnh hoặc fixed lot đều phải có tỷ lệ `Net Profit / Max DD` cao, đường equity đi lên ổn định qua nhiều năm/nhiều quý).
+2. **Tần suất giao dịch đều đặn:**
+   - Lý tưởng là **hầu như ngày giao dịch nào cũng có lệnh** (trung bình **$\ge 0.8$ đến $3$ lệnh/ngày** trên XAUUSD). Không chấp nhận chiến lược cả tuần/cả tháng mới có 1 lệnh như kiểu chỉ đánh thứ 6.
+3. **TRÁNH Scalping siêu ngắn dễ bị trượt giá:**
+   - Không làm chiến lược ăn TP quá nhỏ (ví dụ dưới 2–3 USD trên XAUUSD hoặc tỷ lệ `TP / AvgSpread < 10`).
+   - TP phải đủ rộng để **spread + slippage + độ trễ khớp lệnh thực tế không thể giết chết lợi thế** (khuyến khích khung cấu trúc M5–M15–M30–H1, kỳ vọng ăn nhịp sóng intraday thực sự).
+4. **Cơ chế R:R linh hoạt nhưng MINH BẠCH & AN TOÀN:**
+   - **Cho phép R:R động (theo ATR / cấu trúc swing / VWAP / đỉnh-đáy phiên) HOẶC cố định.**
+   - **Cho phép SL xa hơn TP (ví dụ R:R từ 1:0.5 đến 1:1.2)** để đạt winrate cao và tránh chuỗi thua dài, **MIỄN LÀ**:
+     - Kỳ vọng toán học dương bền vững: $E = (WR \times \overline{Win}) - ((1 - WR) \times \overline{Loss}) - Cost > 0$.
+     - **TUYỆT ĐỐI CẤM** Martingale, nhồi lệnh gồng lỗ không kiểm soát, hoặc thả trôi không đặt Hard Stop Loss! Mọi lệnh phải có **Hard SL** rõ ràng ngay khi vào lệnh.
+5. **Logic xử lý lệnh & thoát lệnh rõ ràng:**
+   - Có quy tắc thoát lệnh sắc nét: Hard SL, Hard TP, và kiểm thử xem cơ chế bổ trợ nào thực sự cải thiện OOS (Partial TP, Breakeven sau khi đạt ngưỡng MFE, Trailing theo cấu trúc/ATR, **Time-Stop** nếu giá đi ngang quá lâu, hoặc **Session-Close / Pre-Rollover Exit** để **tránh dính phí Swap qua đêm** và rủi ro gap!).
+
+---
+
+## BƯỚC 5: BỘ TIÊU CHUẨN KIỂM ĐỊNH KHOA HỌC (CHỐNG OVERFIT BẮT BUỘC)
+Mỗi chiến lược ứng viên phải xây dựng trên **Python Tick-Level Backtester** mô phỏng chính xác cơ chế khớp lệnh MT5 (Buy khớp Ask đóng Bid, Sell khớp Bid đóng Ask, mô phỏng **thêm Slippage bảo thủ** + **Commission** + **Swap qua đêm nếu giữ qua 22:00/23:59 GMT** + kiểm tra thứ tự chạm SL/TP chính xác trên từng tick, tuyệt đối không look-ahead bias).
+
+Sau đó, chiến lược PHẢI vượt qua **6 bài kiểm định sinh tử** sau mới được công nhận:
+1. **Chia tách dữ liệu nghiêm ngặt (Strict IS / Val / Blind OOS + Walk-Forward):**
+   - Ví dụ: Discovery/IS (60% đầu), Validation/Tuning (20% giữa), **Blind Out-of-Sample (20% cuối — tuyệt đối không chạm vào lúc chỉnh tham số)**.
+   - Chạy thêm **Anchored/Rolling Walk-Forward** theo từng năm/nửa năm: chiến lược phải có lãi đều ở đa số các năm/quý, không chỉ thắng nhờ 1 giai đoạn vàng tăng sốc.
+2. **Bài test "Vặn chìa khóa" (Ablation & Placebo Control Test):**
+   - Tắt từng thành phần lọc, đảo ngược điều kiện logic cốt lõi, hoặc dịch chuyển khung giờ phiên sang giờ khác.
+   - Nếu là quy luật thật: khi "vặn lệch chìa khóa", hiệu suất phải sụt giảm rõ rệt. Nếu vặn lệch mà vẫn na ná nhau -> đó là nhiễu/may mắn -> LOẠI.
+3. **Đối chứng ngẫu nhiên (Monte Carlo Random Baseline - 1.000 lần chạy):**
+   - Giữ nguyên thời điểm vào lệnh (hoặc cùng tần suất + cùng khung SL/TP + cùng tỷ lệ Buy/Sell), chỉ **ngẫu nhiên hóa hướng lệnh** 1.000 lần.
+   - Chiến lược thật phải vượt trội với **p-value < 0.01** (nằm trong top 1% tốt nhất so với ngẫu nhiên).
+4. **Kiểm tra vùng thông số (Parameter Plateau / Sensitivity Heatmap):**
+   - Xê dịch các tham số chính $\pm 15\%$–$25\%$ tạo ma trận lân cận (ít nhất 15–25 tổ hợp xung quanh).
+   - **Tối thiểu 75–80% tổ hợp lân cận phải cùng có lãi ổn định.** Tuyệt đối loại bỏ các "đỉnh nhọn cô lập" (magic numbers).
+5. **Kiểm tra phụ thuộc Outlier & Suy giảm gần đây (Outlier & Alpha Decay Stress Test):**
+   - **Bỏ đi Top 5% lệnh thắng lớn nhất** -> chiến lược vẫn phải có lãi vững chắc (tránh ảo giác lợi nhuận từ 1-2 cú sập/tăng lịch sử).
+   - Kiểm tra riêng **6 tháng – 12 tháng gần nhất**: không có dấu hiệu gãy cấu trúc hay alpha decay kéo dài.
+   - Chạy **Stress Test chi phí gấp 1.5x–2x** (tăng thêm spread & slippage): chiến lược vẫn phải có lãi dương -> chứng minh miễn nhiễm với trượt giá.
+6. **Tự nhìn & Đánh giá trực quan (Visual Inspection):**
+   - Xuất hình ảnh PNG độ phân giải cao cho mỗi ứng viên vào `research/v118_lab/charts/`:
+     - Equity Curve (IS vs Val vs OOS phân màu rõ) + Underwater Drawdown.
+     - Heatmap lợi nhuận theo Tháng x Năm.
+     - Biểu đồ MAE vs MFE scatter plot (để thấy điểm SL/TP có đặt đúng vùng tối ưu tự nhiên không).
+     - Parameter Plateau 2D Heatmap.
+     - Biểu đồ phân phối lợi nhuận so với 1.000 lần chạy Monte Carlo ngẫu nhiên.
+   - **Đọc/xem lại trực tiếp các biểu đồ PNG vừa xuất ra** để đánh giá bằng mắt xem đường equity có mượt thật không, có khoảng phẳng (stagnation) quá lâu không, hay có bất thường nào không.
+
+---
+
+## BƯỚC 6: VÒNG LẶP TỰ PHẢN BIỆN & CẢI TIẾN (AUTONOMOUS ITERATION LOOP)
+Thực hiện ít nhất **3 vòng lặp nghiên cứu – phản biện – tối ưu**:
+- **Vòng 1 (Screening):** Backtest nhanh 6–10 giả thuyết cốt lõi (bản nguyên thủy, ít tham số nhất có thể — ưu tiên **tối đa 3–5 tham số chính** theo nguyên lý Occam's Razor).
+- **Vòng 2 (Failure Mode Diagnosis & Refinement):** Với Top 3–4 chiến lược tốt nhất vòng 1, phân tích sâu **nhóm lệnh thua nặng nhất**:
+  - Chúng thua vào khung giờ nào? Trạng thái biến động (ATR regime) nào? Ngày có tin mạnh hay ngày sideway? Có bị quét SL sát nút rồi mới chạy đúng hướng không?
+  - Cải tiến logic vào lệnh, bộ lọc bối cảnh, và cơ chế thoát lệnh (SL/TP/BE/Time-stop) **chỉ dựa trên dữ liệu IS/Val**, sau đó kiểm chứng xem có thực sự cải thiện chất lượng mà không làm giảm số lượng lệnh quá mức hay tăng overfit không.
+- **Vòng 3 (Final Blind OOS & Portfolio Tournament):**
+  - Mở khóa tập **Blind OOS**, chạy full 6 bài kiểm định ở Bước 5.
+  - Tính ma trận tương quan (Correlation Matrix) lợi nhuận theo ngày giữa các chiến lược mới với nhau (và mô phỏng cả khả năng chạy kết hợp song song).
+  - Chốt **1 đến 3 chiến lược xuất sắc nhất** vượt qua toàn bộ kiểm định.
+
+---
+
+## BƯỚC 7: TÍCH HỢP VÀO QUANTUM NEON v1.18 & ĐỐI CHIẾU MT5
+Sau khi chốt chiến lược chiến thắng, tiến hành đóng gói production vào `ea/QuantumNeon/`:
+1. **Nâng cấp / cập nhật lên đúng phiên bản `Quantum Neon v1.18`** (kiểm tra kỹ lịch sử đặt tên file từ `Quantum Neon v1.15.mq5` trở lên để đồng bộ version header, tên file `.mq5`, `build.py`, dashboard title, v.v.).
+2. **Viết code MQL5 sạch, chuẩn kiến trúc module của Quantum Neon:**
+   - Tạo file engine riêng cho từng chiến lược mới (ví dụ `ea/QuantumNeon/<NewStrategy>Engine.mqh`), tuân thủ tuyệt đối coding style, helper functions (`StratUtil.mqh`, `SignalFx.mqh`, `NewsFilter.mqh`), quản lý lệnh (`Exec.mqh`), và hiển thị trực quan trên `Dash.mqh`.
+   - Đảm bảo **không có repaint**, mọi tín hiệu nến đóng dùng index `1` trở đi (hoặc nếu dùng tick-trigger thì logic khớp 100% với Python tick backtester), có bảo vệ **Max Spread Filter**, **Slippage/Deviation guard**, **Auto-detect Broker GMT/DST offset** (hoặc input rõ ràng dễ cấu hình), và quản trị rủi ro đồng nhất với hệ thống Fixed Lot / % Risk hiện có.
+3. **Biên dịch & Kiểm tra:**
+   - Chạy `ea/QuantumNeon/build.py` (hoặc MetaEditor CLI trên máy nếu có) đảm bảo compile ra `.ex5` với **0 errors, 0 warnings**.
+   - Nếu máy có cài MetaTrader 5 (`terminal64.exe`), chủ động kiểm tra xem có thể chạy **MT5 Strategy Tester CLI (`Every tick based on real ticks`)** để đối chiếu chéo kết quả giữa Python Backtester và MT5 EA thật, xử lý mọi sai lệch (nếu có) về spread, giờ server, hoặc tính toán indicator.
+4. **Hoàn thiện Presets & Tài liệu:**
+   - Tạo đầy đủ cặp preset `.set` trong `presets/` theo đúng chuẩn đặt tên hiện tại: `QuantumNeon_<NewStrat>_Fixed.set` và `QuantumNeon_<NewStrat>_Risk.set` (thêm preset Combo nếu có nhiều chiến lược mới bổ trợ tốt cho nhau).
+   - Cập nhật `QUANTUM_NEON.md` ghi rõ nguyên lý kinh tế/dòng tiền, luật vào/thoát lệnh, kết quả kiểm định 6 bước, và hướng dẫn cài đặt giờ server/broker cho các chiến lược mới.
+
+---
+
+## QUY TẮC LÀM VIỆC & BÁO CÁO
+- **Trung thực tuyệt đối với dữ liệu:** Nếu một ý tưởng nghe rất hay nhưng fail OOS / fail Monte Carlo / fail Stress Test chi phí -> thẳng thắn ghi vào `EXPERIMENTS_LOG.md` và loại bỏ, tuyệt đối KHÔNG "gọt chân cho vừa giày" hay ngụy tạo số đẹp.
+- **Tự chủ giải quyết vấn đề:** Chủ động cài thư viện Python cần thiết (trong virtualenv/uv), xử lý lỗi tải data, tối ưu tốc độ backtest bằng vectorized NumPy/Numba để có thể thử nghiệm nhiều vòng nhanh chóng.
+- **Báo cáo tổng kết cuối cùng** phải trình bày rõ:
+  1. Bảng so sánh tất cả các chiến lược đã thử nghiệm (IS vs OOS, WR, PF, Expectancy, Max DD, Max Loss Streak, Avg Trades/Day, Monte Carlo p-value, Stress-Test 2x Cost).
+  2. Giải thích **tại sao chiến lược chiến thắng lại hoạt động** (logic thị trường/dòng tiền) và nó yếu ở bối cảnh nào.
+  3. Đường dẫn tới các biểu đồ PNG quan trọng để người dùng tự kiểm tra trực quan.
+  4. Danh sách file MQL5, `.ex5`, `.set`, và docs đã tạo/cập nhật cho **Quantum Neon v1.18**.
+
+Hãy bắt đầu ngay từ **Bước 0** và chạy tuần tự đến khi hoàn tất toàn bộ pipeline!
+
+
+
+
+
+# PHASE 2: PHÁ BĂNG ALPHA — NGHIÊN CỨU PHI TRUYỀN THỐNG (BEYOND-TEXTBOOK QUANT DISCOVERY)
+
+Bạn đã làm rất tốt phần hạ tầng dữ liệu (286M real ticks Exness 2021–2026, tick-exact simulator, đối chiếu MT5) và giữ vững kỷ luật trung thực ở Phase 1.
+Tuy nhiên, toàn bộ >15 giả thuyết ở Phase 1 vẫn đang nằm trong **khuôn khổ retail OHLC cũ kỹ** (VWAP, RSI, ORB, wick/sweep fade, EMA50/200) — những thứ thị trường đã arbitrage gần hết.
+
+Nhiệm vụ của **Phase 2** là **TÁI SỬ DỤNG toàn bộ data + tick simulator ở `research/v118_lab/`**, nhưng **PHÁ BỎ HOÀN TOÀN tư duy indicator sách giáo khoa** để săn tìm các quy luật mới mà phần lớn trader/bot chưa khai thác, dựa trên 5 hướng đột phá dưới đây.
+
+---
+
+## NGUYÊN TẮC BẮT BUỘC CỦA PHASE 2 (CHỐNG OVERFIT KHI ĐÀO SÂU)
+Vì chúng ta sẽ đào rộng hơn và bạn đã từng xem kết quả trên đoạn Blind OOS ở Phase 1, hãy siết chặt cơ chế đánh giá để không bị "OOS leakage":
+1. **Chuyển sang kiểm định Rolling / Anchored Walk-Forward Out-of-Sample (WFO)** phủ kín toàn bộ 2021–2026 (ví dụ train 18–24 tháng, test cuốn chiếu 6 tháng tiếp theo không chồng lấp -> ghép tất cả các đoạn test OOS lại thành 1 đường **Stitched OOS Equity Curve** kéo dài 4–5 năm!).
+2. Giữ nguyên bộ 6 bài kiểm định sắt thép (Tick-exact không lookahead, Stress test chi phí 1.5x–2x, Monte Carlo p-value < 0.01, Parameter Plateau, Bỏ Top 5% lệnh thắng vẫn lãi, Ablation/Placebo test).
+3. Mọi tín hiệu cuối cùng PHẢI dịch ngược được thành **logic MQL5 gọn gàng, minh bạch, ít tham số** (không dùng mô hình hộp đen nặng nề hay hàng chục điều kiện ghép vá), chạy được thực tế trong `Quantum Neon v1.18`.
+
+---
+
+## 5 HƯỚNG NGHIÊN CỨU ĐỘT PHÁ BẮT BUỘC PHẢI KHÁM PHÁ
+
+### HƯỚNG 1: KHAI THÁC TRỰC TIẾP VI CẤU TRÚC REAL TICK (TICK MICROSTRUCTURE & ORDER-FLOW PROXIES)
+Đừng chỉ dùng 286 triệu real ticks để chấm SL/TP cho nến M5/M15 nữa — hãy **đào alpha ngay từ chính chuỗi tick Bid/Ask**:
+- **Tick Arrival Intensity / Velocity:** Tốc độ xuất hiện tick (ticks/giây, ticks/phút so với z-score cùng khung giờ phiên) — đây là proxy sát nhất cho khối lượng khớp lệnh thật trên XAUUSD.
+- **Signed Tick Flow / Order Flow Imbalance (OFI & VPIN Proxy):** Phân loại uptick/downtick (Lee-Ready / Tick rule trên mid-price & sự dịch chuyển độc lập của Bid vs Ask).
+- **Effort vs. Result (Micro-Absorption):** Tìm khoảnh khắc *tốc độ tick và lực đẩy 1 chiều cực lớn nhưng biên độ giá gần như bị chặn cứng* (dấu vết thanh khoản lớn đang hấp thụ toàn bộ lệnh đuổi giá -> đảo chiều có xác suất rất cao).
+- **Bid-Ask Spread & Quote Asymmetry:** Đo hành vi giãn/co spread đột biến (không phải giờ rollover) và độ lệch cập nhật giá (Ask giật lên trước khi Bid nhích hoặc ngược lại) để phát hiện dấu vết Market Maker dịch chuyển kho hàng trước khi nến lớn hình thành.
+
+### HƯỚNG 2: ĐỒNG HỒ THÔNG TIN — INFORMATION-DRIVEN BARS (LÓPEZ DE PRADO)
+Nến thời gian (M5, M15) bị méo nghiêm trọng vì 15 phút phiên Á chỉ có vài trăm tick, còn 15 phút tin Mỹ có hàng chục nghìn tick!
+- Hãy thử tổng hợp lại chuỗi XAUUSD thành **Fixed Tick Bars**, **Dynamic Volatility-Adjusted Range Bars**, hoặc **Tick-Imbalance Bars (TIBs)** (ví dụ tự chuẩn hóa số tick mỗi bar theo trung bình động 20 ngày để thích ứng với việc thanh khoản vàng thay đổi từ 2021 đến 2026).
+- Kiểm định xem trên **Information Bars** (nơi phân phối lợi suất gần phân phối chuẩn hơn), các hiện tượng **Serial Autocorrelation (tiếp diễn ngắn hạn)**, **Volatility-breakout**, hoặc **Mean-reversion** có lộ ra rõ rệt hơn hẳn so với Time Bars hay không.
+
+### HƯỚNG 3: LIÊN THỊ TRƯỜNG — CROSS-ASSET LEAD-LAG & RELATIVE VALUE (ĐỘT PHÁ LỚN!)
+Vàng KHÔNG chạy trong chân không! Tận dụng chính endpoint tick Exness bạn vừa tìm ra (`/ticks/<SYMBOL>/...`), hãy tải thêm real tick (hoặc tối thiểu nến M1/tick đồng bộ 2021–2026) cho **2–3 tài sản có liên hệ nhân quả trực tiếp với XAUUSD**:
+- **`XAGUSD` (Bạc):** Tài sản song sinh với Vàng nhưng thanh khoản/nhịp phản ứng lệch pha theo từng nhịp sóng. Kiểm tra:
+  - **Gold-Silver Short-Term Divergence / Lead-Lag:** Khi Bạc đột ngột bứt phá hoặc gãy cấu trúc mạnh hơn Vàng (hoặc ngược lại) trong 5–60 phút -> Vàng có xu hướng chạy đuổi theo (lead-lag momentum) hay tỷ số XAU/XAG sẽ hồi quy (statistical arbitrage / relative value)?
+- **`USDJPY` và/hoặc `EURUSD` (và `US100`/`DXY` proxy nếu Exness có):**
+  - Khi đồng USD có cú sốc đồng loạt trên cả `EURUSD` và `USDJPY` nhưng `XAUUSD` phản ứng chậm vài phút hoặc bị giữ giá bất thường -> kiểm tra xem có độ trễ truyền dẫn (macro flow propagation lag) hay dấu hiệu dòng tiền trú ẩn độc lập (risk-off decoupling) không!
+- *Lưu ý triển khai:* Trên MT5, 1 EA gắn trên chart `XAUUSD` hoàn toàn đọc được giá realtime và lịch sử của `XAGUSD`, `EURUSD`, `USDJPY` qua `SymbolInfoTick()` / `CopyRates()` (kể cả trong MT5 Strategy Tester!).
+
+### HƯỚNG 4: DATA-DRIVEN FEATURE MINING & PAYOFF ENGINEERING (GIẢI CỨU TÍN HIỆU WR CAO!)
+1. **Tự động quét đặc trưng phi truyền thống (Systematic Feature Screening trên IS):**
+   - Tạo một ma trận 40–60 đặc trưng độc lập về: *Microstructure (Hướng 1)*, *Fractal / Efficiency Ratio / Variance Ratio / Hurst Proxy / Permutation Entropy*, *Cross-asset Z-score (Hướng 3)*, *Conditional Intraday Return (vàng đã đi bao nhiêu ATR kể từ đầu phiên/đầu ngày trước giờ X)*, *Higher-order candle shape (skewness/kurtosis của tick returns trong 15p–2h qua)*.
+   - Đo **Rank Information Coefficient (IC)** và **Conditional Expectancy** ở các chân trời `30p, 1h, 2h, 4h, End-of-Session` (chia theo từng năm để tìm đặc trưng **ổn định xuyên suốt 2021–2026**, loại ngay đặc trưng chỉ đúng 1 năm!).
+   - Dùng **Decision Tree siêu nông (max_depth = 2 hoặc 3, min_samples_leaf lớn)** hoặc **Rule Mining** trên tập train để phát hiện các tổ hợp tương tác phi tuyến mà mắt người không ngờ tới (ví dụ: *Đặc trưng A mạnh + Đặc trưng B thấp => xác suất thắng 72%*).
+2. **Payoff Engineering & Early Invalidation (Giải bài toán Tail-Loss ở Phase 1!):**
+   - Ở Phase 1 bạn đã thấy `VWAP limit pullback` đạt **WR 67–74%** nhưng PF chỉ 0.87–0.91 vì lệnh thua lỗ quá to. Đừng vội vứt bỏ nhóm tín hiệu WR cao!
+   - Hãy thí nghiệm các cơ chế **thoát lệnh thông minh thay vì ngồi im chờ chạm Hard SL**:
+     - **Adverse Tick-Flow / Momentum Invalidation:** Nếu sau khi vào lệnh, dòng tick ngược chiều tăng đột biến vượt ngưỡng -> cắt sớm ở `-0.3R` đến `-0.5R` thay vì chịu `-1.0R`.
+     - **Time-Decay / Asymmetric Horizon Exit:** Nếu sau `T` phút (hoặc `N` tick-bars) giá không đi vào vùng lãi tối thiểu -> thoát sớm (kèo tốt thường chạy nhanh, kèo đi ngang lâu thường chết!).
+     - **Volatility-Scaled Asymmetric TP/SL:** Khai thác phân phối MAE/MFE thực tế — tìm điểm đặt TP ngắn hơn SL một cách tối ưu toán học KÈM cơ chế cắt sớm khi cấu trúc sai.
+
+### HƯỚNG 5: ADAPTIVE REGIME ROUTER (HỆ THỐNG ĐA CHẾ ĐỘ TRỰC GIAO)
+Ở Phase 1, chính bạn phát hiện ra XAUUSD có **Regime Shift** rất mạnh (2021–2024 khác hẳn 2025–2026). Không có 1 quy luật tĩnh nào ăn ngon cả lúc thị trường đi ngang lẫn lúc vàng tăng dựng đứng!
+- Hãy nghiên cứu một **Regime Detector không trễ và không overfit** (dựa trên *Kaufman Efficiency Ratio*, *Variance Ratio*, *Volatility-of-Volatility*, hoặc *Autocorrelation của lợi suất H1/H4 trong 5–20 ngày gần nhất*).
+- Thay vì cố nhồi tất cả vào 1 chiến lược đơn lẻ, hãy thử thiết kế **2–3 Micro-Strategies trực giao (tương quan lợi nhuận ngày < 0.2)** được điều phối theo Regime:
+  - Ví dụ: Khi thị trường ở trạng thái *Mean-Reverting / High-Noise* -> kích hoạt động cơ Absorption / Pullback / Gold-Silver Reversion. Khi thị trường ở trạng thái *Trending / High-Efficiency* -> kích hoạt động cơ Momentum / Cross-Asset Lead-Lag / Expansion.
+- Kiểm tra xem **Portfolio kết hợp (Regime-Routed Ensemble)** có giúp: (a) tăng tần suất lên **$\ge 0.8$–$2.5$ lệnh/ngày**, (b) đẩy **Stitched OOS PF $\ge 1.35$–$1.50+$**, (c) làm phẳng Drawdown xuyên suốt cả 2021–2026 không!
+
+---
+
+## QUY TRÌNH THỰC HIỆN & BÀN GIAO
+1. Lưu toàn bộ nghiên cứu Phase 2 vào `research/v118_lab/phase2/` (có `PHASE2_LOG.md` ghi chép trung thực mọi giả thuyết, đặc biệt là các phát hiện bất ngờ từ IC screening, Tick Microstructure và Cross-Asset).
+2. Chạy tối thiểu **3 vòng lặp khám phá -> chẩn đoán lỗi -> tinh chỉnh** trên dữ liệu train/WFO. Xuất đầy đủ biểu đồ PNG (Stitched WFO Equity, Monthly Heatmap, Feature IC stability theo năm, Cross-asset lead-lag curve, Monte Carlo, Plateau) và **tự đọc lại ảnh PNG** để đánh giá bằng mắt.
+3. **Đầu ra tích hợp vào Quantum Neon v1.18:**
+   - Nếu tìm được **1 đến 3 chiến lược (hoặc 1 hệ thống Regime-Routed Ensemble)** vượt trội rõ rệt so với NY-ORE và vượt qua kiểm định khắc nghiệt (đặc biệt trên Stitched WFO OOS + 2x Cost Stress Test + kiểm chứng trên MT5 Strategy Tester CLI):
+     - Tích hợp sạch sẽ vào `ea/QuantumNeon/` cho **Quantum Neon v1.18** (giữ nguyên các strategy cũ; nếu dùng Cross-Asset như `XAGUSD`/`USDJPY`, nhớ có cơ chế **auto-detect tên symbol có hậu tố broker** như `XAGUSDm`, `XAGUSD+`, `XAGUSD.raw` và fallback an toàn nếu broker không có symbol phụ!).
+     - Build 0 errors / 0 warnings, chạy đối chiếu MT5 CLI trên real ticks, xuất `.set` presets và cập nhật `QUANTUM_NEON.md`.
+   - Nếu sau khi khai thác triệt để cả 5 hướng trên mà vẫn có rào cản vật lý nào của thị trường (ví dụ: chỉ có thể đạt PF ~1.30–1.40 ở tần suất cao trên XAUUSD sau spread thực), hãy báo cáo thẳng thắn **bản đồ phân tích giới hạn lợi thế (Alpha Frontier Map)** giữa *Tần suất lệnh vs Winrate vs PF vs Chi phí* để tôi ra quyết định trade-off tốt nhất.
+
+Hãy suy nghĩ như một Quant Researcher đang đi tìm bài báo alpha chưa từng được công bố — tò mò, sắc bén, dám thử cái lạ nhưng cực kỳ lạnh lùng khi kiểm định bằng số liệu. Bắt đầu ngay!
+
+
+
+
+
+# PHASE 3: THOÁT KHỎI "BỨC TƯỜNG CHI PHÍ" — SWING STRUCTURAL, MULTI-ASSET PORTFOLIO & ASYMMETRIC EXECUTION
+
+Kết quả Phase 2 rất giá trị: bạn đã chứng minh khoa học rằng trên **đơn tài sản XAUUSD ở khung M5–M60 bằng lệnh Market/Stop**, chi phí vòng tròn ($0.22–$0.30) đã nuốt sạch gần hết các alpha ngắn hạn.
+
+Nhiệm vụ của **Phase 3** KHÔNG lặp lại các thí nghiệm M5/30–60 phút nữa. Chúng ta sẽ **thay đổi hẳn bài toán vật lý** để vô hiệu hóa chi phí giao dịch, tận dụng toàn bộ dữ liệu real ticks đã tải (`XAUUSD`, `XAGUSD`, `EURUSD`, `USDJPY`, `DXY` — và tải thêm `BTCUSD` từ cùng nguồn Exness để hoàn thiện bộ đa tài sản không tương quan), tập trung vào **4 trụ cột đột phá sau**:
+
+---
+
+## TRỤ CỘT 1: KÉO DÃN CHÂN TRỜI (H1 / H4 / D1 STRUCTURAL & MULTI-SESSION FLOW)
+Đưa tỷ lệ `Cost / Expected Move` từ ~50% xuống **< 3–5%** bằng cách săn các quy luật có chân trời nắm giữ **4 giờ đến 72 giờ** (tính đủ **Swap qua đêm thực tế của Exness**, chú ý thứ Tư nhân 3 swap — ưu tiên kiểm tra thêm xem đóng trước rollover vs giữ qua đêm bên nào tối ưu):
+1. **Volatility Contraction → Structural Expansion (H1/H4/D1):** Kiểm định hiện tượng nén biến động nhiều phiên liên tiếp (ví dụ ATR_H4/ATR_D1 thấp ở bottom 15–20%, Inside Day, NR4/NR7, Bollinger/Keltner Squeeze trên H1–H4) kèm hướng cấu trúc vĩ mô (D1/W1 trend hoặc độ lệch DXY/XAG).
+2. **Macro / Calendar & Session-Handoff Anomalies (Tư duy "Ai bị ép bấm nút?" ở khung lớn):**
+   - Thống kê định lượng xuyên suốt 6 năm (2021–2026) trên **H1/H4/D1**:
+     - Hiệu ứng chuyển giao phiên (Asia Drift → London Reversal/Continuation → NY Handoff).
+     - Hiệu ứng ngày trong tuần & **Turn-of-Month / Mid-Month / Pre-Weekend / Post-Extreme-Day** (sau một ngày biến động > 1.5–2×ATR_D1, 1–3 ngày tiếp theo có tiếp diễn hay hồi quy?).
+     - **Overnight vs Intraday Return Decomposition:** Tách riêng lợi suất trong giờ Mỹ (13:00–21:00 UTC) vs ngoài giờ Mỹ (21:00–13:00 UTC) trên XAUUSD, XAGUSD, BTCUSD — rất nhiều nghiên cứu tài chính chỉ ra dòng tiền ETF/Quỹ/COMEX tạo ra sự chênh lệch lớn giữa hai khung này!
+3. **Asymmetric Long/Short Architecture (Bắt buộc kiểm thử riêng 2 chiều):**
+   - Không ép luật Short phải đối xứng y hệt luật Long! Trên tài sản có xu hướng cấu trúc dài hạn như `XAUUSD`, `XAGUSD`, `BTCUSD`, hãy kiểm thử tách bạch:
+     - **Chiều Long:** Mua hồi quy/bứt phá thuận cấu trúc lớn (Dip-buying / Breakout continuation).
+     - **Chiều Short:** Chỉ đánh khi có điều kiện gãy cấu trúc mạnh hơn hẳn (hoặc bỏ hẳn Short nếu dữ liệu WFO chứng minh Short chỉ phá hủy kỳ vọng).
+
+---
+
+## TRỤ CỘT 2: PASSIVE LIMIT EXECUTION (ĐẢO NGƯỢC CHI PHÍ CHO TÍN HIỆU IC 6/6 NĂM)
+Ở Phase 2, các đặc trưng hấp thụ & hồi quy ngắn hạn (`m_tick_imb`, `m_w_imb`, `m_quote_imb`, `ret_12`, `rsi15`) đã có **IC âm ổn định 6/6 năm (t = -4.4 đến -6.4)** nhưng thua vì trả spread Market order.
+- Hãy kiểm thử cơ chế **Passive Limit Execution** trên tick-exact simulator với quy tắc khớp **siêu bảo thủ chống ảo giác** (Buy Limit chỉ khớp khi `Ask < Limit_Price - buffer`, Sell Limit chỉ khớp khi `Bid > Limit_Price + buffer`, có thời gian hủy lệnh chờ `TTL = 15–60 phút` nếu không khớp):
+  - Đặt lệnh Limit đón sâu ở biên độ quét thanh khoản (`-0.3 đến -0.8 × ATR_M15`) ngay khi xuất hiện tín hiệu absorption/overextension **thuận theo chiều cấu trúc H4/D1** (ví dụ chỉ đón Buy Limit trong cấu trúc tăng!).
+  - Đo lại xem việc triệt tiêu slippage + lấy giá vào tốt hơn có đưa nhóm tín hiệu 6/6 năm này vượt qua ngưỡng chi phí với WR cao ($\ge 65\%$) và PF $\ge 1.35$ hay không.
+
+---
+
+## TRỤ CỘT 3: ĐA TÀI SẢN & ĐA CHIẾN LƯỢC KHÔNG TƯƠNG QUAN (MULTI-ASSET PORTFOLIO ENGINE)
+Thay vì ép duy nhất 1 mã `XAUUSD` phải đẻ ra 1–2 lệnh/ngày (dẫn đến hạ tiêu chuẩn kèo), hãy áp dụng **Fundamental Law of Active Management**:
+1. Tải thêm real ticks 2021–2026 cho **`BTCUSD`** (Exness ticks; chú ý BTCUSD giao dịch 24/7, spread/volatility lớn hơn, động lượng trend thường sạch hơn Forex rất nhiều!). Có thể kiểm tra thêm `GBPUSD` hoặc `US100`/`US500` nếu có trên Exness ticks.
+2. Kiểm thử các ứng viên mạnh (gồm cả biến thể nâng cấp của **NY-ORE + Adverse Flow Exit (`m_w_imb`)** và các chiến lược mới từ Trụ cột 1 & 2) trên **từng tài sản độc lập** (`XAUUSD`, `XAGUSD`, `BTCUSD`, `EURUSD`, `USDJPY`).
+3. **Quy tắc chống Overfit đa tài sản:** Một quy luật thị trường thực sự mạnh nên hoạt động hợp lý trên ít nhất 2–3 tài sản cùng nhóm (ví dụ Kim loại quý `XAU+XAG`, hoặc Nhóm rủi ro/trend `XAU+BTC+USDJPY`) với **cùng 1 bộ logic nguyên lý**, không chỉnh tham số riêng lẻ để ép khớp từng mã.
+4. Xây dựng **Portfolio Simulator đa tài sản đồng bộ theo thời gian thực** (tính đúng tổng rủi ro mở đồng thời, ma trận tương quan lợi nhuận ngày, Max DD tổng danh mục, và tổng số lệnh/ngày toàn danh mục):
+   - Mục tiêu danh mục (3–5 mã chạy cùng EA Quantum Neon): **Tổng tần suất $\ge 0.8$–$2.0$ lệnh/ngày**, **Stitched WFO OOS PF $\ge 1.35$–$1.50+$**, **Max DD danh mục kiểm soát chặt**, đường equity tăng mượt qua các năm 2021–2026.
+
+---
+
+## TRỤ CỘT 4: DYNAMIC CONVICTION SIZING & NÂNG CẤP PAYOFF
+Trên các ứng viên đã chứng minh dương sau chi phí ở Trụ cột 1–3:
+- Thay vì chỉ dùng bộ lọc nhị phân (bỏ hẳn kèo làm tụt tần suất), hãy thử **Conviction Sizing 2–3 nấc đơn giản** (ví dụ: điều kiện chuẩn đánh `0.75R`, khi hội tụ regime thuận lợi như `vr12 > 1.2` hoặc xác nhận từ `XAGUSD`/`DXY` đánh `1.25R–1.5R`, khi regime xấu hạ còn `0.5R` hoặc nghỉ).
+- Kiểm định xem Conviction Sizing + Adverse Flow Exit (`m_w_imb`) có cải thiện **Stitched WFO Sharpe / Calmar / PF** mà không gây overfit hay không.
+
+---
+
+## TIÊU CHUẨN KIỂM ĐỊNH & TÍCH HỢP VÀO QUANTUM NEON v1.18
+- Lưu toàn bộ mã nguồn, kết quả và nhật ký vào `research/v118_lab/phase3/` (`PHASE3_LOG.md`, `charts/`, `results/`).
+- Giữ nguyên kỷ luật thép: **Tick-exact không lookahead**, **tính đủ Spread thực + Commission + Slippage + Swap qua đêm**, **Rolling WFO Stitched OOS (2023H1→2026H2)**, **Monte Carlo p-value < 0.01**, **Parameter Plateau**, **Bỏ Top 5% lệnh thắng vẫn dương**, **Stress Test 1.5x–2x chi phí**.
+- **Chỉ tích hợp vào Quantum Neon v1.18** nếu tìm được ít nhất 1 chiến lược đơn lẻ HOẶC 1 bộ chiến lược đa tài sản vượt trội rõ rệt so với NY-ORE (PF OOS ≥ 1.30–1.40+, ổn định đa năm, sống sót qua Stress Test chi phí & bỏ Top 5% outliers).
+- Nếu có ứng viên đạt chuẩn: tích hợp sạch sẽ vào `ea/QuantumNeon/` (hỗ trợ gắn chạy đa biểu đồ `XAUUSD`, `XAGUSD`, `BTCUSD`, `EURUSD`, `USDJPY` với Magic Number riêng biệt, auto-normalize tick size/digits/contract size/swap cho cả Gold, Forex và Crypto!), build 0 errors/0 warnings, chạy đối chiếu MT5 Strategy Tester CLI, xuất bộ `.set` riêng cho từng mã và cập nhật `QUANTUM_NEON.md`.
+
+Bắt đầu từ bước kiểm tra/tải thêm dữ liệu `BTCUSD` (và index nếu có) + phân tích cấu trúc H1/H4/D1 & Overnight/Intraday ngay!
+
+
+
+
+# PHASE 4: KIẾN TRÚC LỢI NHUẬN THỰC CHIẾN (+30R ĐẾN +100R+/NĂM) — PHÁ VỠ 5 ĐIỂM MÙ CỦA PHASE 1–3
+
+Dừng việc tối ưu `Order-Flow Daily` ở đây. Phải thẳng thắn nhìn vào thực tế: `+24.5R` trong 6 năm tức chỉ **~4R/năm** — với rủi ro 1%/lệnh thì chỉ lãi ~4%/năm, hoàn toàn vô nghĩa về mặt kiếm tiền thực chiến.
+
+Nguyên nhân Phase 1–3 bị kẹt ở mức vài R/năm không phải vì thị trường hết cơ hội, mà vì **5 điểm mù phương pháp luận** chúng ta đã tự áp đặt:
+1. Chỉ đánh kiểu tĩnh `1 lệnh -> ngồi chờ SL/TP` (bỏ qua Pyramiding lệnh thắng & Quản lý vị thế động).
+2. Chỉ quét đặc trưng 1-bước tuyến tính (bỏ qua **State Machine đa bước**: Quét thanh khoản → Phá cấu trúc → Hồi về vùng mất cân bằng).
+3. Ép 1 bộ tham số đóng băng suốt 6 năm 2021–2026 thay vì **Adaptive Walk-Forward Refit** & **Online Meta-Allocation**.
+4. Bỏ qua chiến trường số 1 của top prop-traders (**`USTEC`/`US100`**, `US30`), bỏ qua giờ **COMEX Open (08:20 NY)** / **NYSE Cash Open (09:30 NY)** và **Post-Shock Institutional Drift**.
+5. Chưa **mổ xẻ pháp y (Forensic Reverse-Engineering)** chính 2 kho EA thương mại đang nằm sẵn trong repo (`ea/Gold Beaver 5.58 HandMapped/GoldBeaverStrategy.mqh` và `ea/IronStop/Iron Stops v1.18 MQ5 Source Code Test Demo Unlimited.mq5`) cùng các engine hiện có trong `ea/QuantumNeon/`.
+
+---
+
+## MỤC TIÊU BẮT BUỘC CỦA PHASE 4 (PRACTICAL PROFIT TARGET)
+Không chấp nhận chiến lược "đẹp trên giấy nhưng chỉ lãi 4–8R/năm". Mục tiêu trên **Stitched Blind Walk-Forward OOS (tối thiểu 2022–2026 hoặc 2023–2026, tick-exact, full cost + swap + DST)**:
+- **Tổng lợi nhuận năm (Annualized OOS NetR):**
+  - Chiến lược đơn lẻ xuất sắc: **$\ge +15R$ đến $+25R$/năm**.
+  - Tổ hợp danh mục đa chiến lược / đa tài sản (3–5 mã): **$\ge +40R$ đến $+80R+$/năm**.
+- **Hiệu suất rủi ro (Calmar = Annual NetR / MaxDD_R):** **$\ge 2.0$–$3.0+$** (MaxDD kiểm soát được ở mức thực chiến, ví dụ $\le 10R$–$15R$ khi tổng lãi năm là $+40R$–$+80R$).
+- **Tần suất:** Tổng hệ thống đạt **$\ge 1.0$–$3.0$ lệnh/ngày** (hoặc đều đặn hàng tuần, hầu như tháng nào cũng có giao dịch rõ ràng).
+- **Tuyệt đối KHÔNG gian lận bằng Martingale vô hạn / thả trôi không Hard SL.** Mọi vị thế hoặc rổ lệnh đều phải có **Hard Stop Loss / Hard Equity Cap rõ ràng tính bằng R**.
+
+---
+
+## 5 TRỤ CỘT ĐỘT PHÁ BẮT BUỘC TRIỂN KHAI Ở PHASE 4
+
+### TRỤ CỘT 1: MỔ XẺ PHÁP Y (FORENSIC ALPHA AUDIT) KHO EA TRONG REPO
+Đọc và phân tích sâu mã nguồn `ea/Gold Beaver 5.58 HandMapped/GoldBeaverStrategy.mqh`, `ea/IronStop/Iron Stops v1.18 MQ5 Source Code...mq5`, và các engine chủ lực trong `ea/QuantumNeon/` (`ScalpEngine.mqh`, `SwingEngine.mqh`, `MakerEngine.mqh`, `PivotEngine.mqh`, `TrendEngine.mqh`):
+1. Bóc tách **động cơ sinh lời cốt lõi** (cách vào lệnh, cách lọc biến động, cách dời SL/Trailing/Partial/Re-entry/Session management) và **tái hiện tick-exact trong Python** trên 6 năm real ticks Exness (2021–2026).
+2. Chẩn đoán chính xác: **Tại sao cơ chế kiểu Gold Beaver / IronStop kiếm tiền rất nhanh ở một số giai đoạn (như bạn từng thấy PF 1.48–4.25 ở 2025–2026) và chết ở giai đoạn nào?**
+3. Thử nghiệm **phẫu thuật nâng cấp**: giữ lại lõi sinh lời tần suất cao nhưng gắn **Hard Risk Cap + Volatility/Trend Regime Gate + Adaptive Parameter Recalibration** để xem có thể loại bỏ giai đoạn lỗ sâu mà vẫn giữ được **+25R đến +60R/năm** xuyên suốt 2021–2026 hay không!
+
+### TRỤ CỘT 2: MỞ RỘNG CHIẾN TRƯỜNG TOP PROP TRADERS (`USTEC/US100`, `US30`) & MỐC DÒNG TIỀN TỔ CHỨC
+1. Kiểm tra endpoint `ticks.ex2archive.com` để tải ngay real ticks 2021–2026 cho **`USTEC` (hoặc `US100`/`NAS100`)** và **`US30`** (nếu Exness có), ghép vào kho dữ liệu đã có (`XAUUSD`, `XAGUSD`, `BTCUSD`, `US500`, `EURUSD`, `USDJPY`, `GBPUSD`).
+2. Nghiên cứu sâu 3 cấu trúc dòng tiền lớn mà top prop traders kiếm tiền hàng ngày (tính chính xác theo giờ New York có DST!):
+   - **NYSE Cash Open Drive & Initial Balance (`09:30–10:30 NY`) trên `USTEC`, `US500`, `US30`:** Đánh tiếp diễn xu hướng ngày (Trend Day) hoặc bẫy phá vỡ giả (Judas Swing / Failed IB Breakout) trong 3 giờ đầu phiên Mỹ.
+   - **COMEX Gold Open (`08:20 NY`) & London/NY Overlap (`08:00–11:30 NY`) trên `XAUUSD`, `XAGUSD`:** Tập trung đúng lúc thanh khoản tương lai CME/COMEX đổ vào thay vì khung giờ 04:00 UTC thanh khoản mỏng.
+   - **Post-Shock Institutional Drift (Sóng hậu tin tức / Cú sốc thanh khoản):** Phát hiện tự động các cây nến M15/M30/H1 có biên độ $> 2.2$–$3.0 \times ATR$ kèm tốc độ tick cực đại (dấu vết của CPI, NFP, FOMC, hoặc lệnh tổ chức lớn). **KHÔNG vào trong cây nến sốc** (tránh trượt giá), mà kiểm định hành vi giá trong **1–6 giờ sau cú sốc** (ví dụ: mua/bán tiếp diễn khi giá phá đỉnh/đáy nến sốc sau nhịp tích lũy 15–45 phút, hoặc đánh hồi quy khi nến sốc bị hấp thụ râu > 60%).
+
+### TRỤ CỘT 3: CHUỖI TRẠNG THÁI ĐA BƯỚC (PATH-DEPENDENT STATE MACHINES — KHÔNG DÙNG 1-BAR INDICATOR!)
+Xây dựng và backtest tick-exact các **State Machine 3 bước** mà dân SMC / Price Action / Order Flow thực chiến sử dụng (tuyệt đối không lookahead, định nghĩa bằng quy tắc toán học 100% khách quan trên M1/M5/M15):
+1. **State Machine A — Liquidity Sweep → Displacement (MSS) → Mitigation Retest:**
+   - *State 1 (Sweep):* Giá quét vượt qua mức thanh khoản thật (`PDH/PDL`, `Asia High/Low`, `London High/Low`, hoặc `Prev 4H/24H Swing High/Low`, hoặc mốc số tròn lớn trên Vàng/Nasdaq) rồi đóng nến quay trở lại bên trong.
+   - *State 2 (Displacement):* Trong vòng `K` nến tiếp theo, xuất hiện nhịp đẩy mạnh ngược chiều quét (nến thân lớn $> k \times ATR$, phá vỡ micro-swing gần nhất tạo Market Structure Shift và/hoặc tạo khoảng trống FVG).
+   - *State 3 (Execution):* Vào lệnh khi giá hồi về vùng FVG / 50% nến displacement (hoặc vào ngay khi đóng nến MSS nếu động lượng quá mạnh), đặt SL ngay sau đỉnh/đáy sweep!
+2. **State Machine B — Compression Coil → Break & Retest (Multi-Session Breakout with Confirmation):**
+   - Khắc phục nhược điểm phá vỡ giả của ORB/Breakout thông thường: chỉ vào khi có pha nén biên độ rõ ràng $\rightarrow$ nến phá vỡ đóng dứt khoát ngoài hộp $\rightarrow$ nhịp retest biên hộp giữ vững (hoặc phá tiếp đỉnh nến breakout kèm dòng tick thuận chiều).
+3. **State Machine C — Trend-Day Identification & Pullback Machine:**
+   - Nhận diện sớm ngày có xác suất trở thành **Trend Day** (giá vượt khỏi range đầu phiên + giữ vững trên/dưới VWAP phiên + đồng thuận liên thị trường như `XAU+XAG` hoặc `USTEC+US500`) $\rightarrow$ liên tục vào các nhịp pullback nông về VWAP / EMA ngắn theo 1 chiều duy nhất cho đến cuối phiên Mỹ!
+
+### TRỤ CỘT 4: PAYOFF MULTIPLIER — PYRAMIDING LỆNH THẮNG & QUẢN LÝ VỊ THẾ CHỦ ĐỘNG
+Nâng cấp `simlib.py` để hỗ trợ mô phỏng **tick-exact đa vị thế động (multi-leg position management)** và kiểm định xem Payoff Engineering có thể **nhân 2x–3x Annual NetR** mà không làm xấu MaxDD hay không:
+1. **Winner Pyramiding (Nhồi lệnh DƯƠNG — vũ khí lớn nhất của top traders):**
+   - Khi lệnh 1 đạt lãi `+0.7R` đến `+1.2R` (hoặc phá vỡ cấu trúc mới thuận chiều), tự động dời SL lệnh 1 về hòa vốn (BE) và **mở thêm lệnh 2 (và lệnh 3)** có kích thước `0.5R–1.0R` được bảo kê bằng chính phần lãi nổi (tổng rủi ro ròng toàn cụm vẫn $\le 0.5R$–$1.0R$!).
+   - Thử nghiệm áp dụng Winner Pyramiding lên các engine Trend/Breakout/NR4/State-Machine (kể cả trên `XAUUSD`, `USTEC`, `BTCUSD` — nơi các cú trend day chạy $5R$–$10R$ diễn ra thường xuyên!).
+2. **2-Bullet Split Entry & Dynamic Scaling Out:**
+   - Thay vì đánh 1 cục `1.0R` ngay lập tức, thử tách thành `0.4R` tại tín hiệu xác nhận + `0.6R` khi giá retest vùng sâu hơn (tổng lỗ tối đa khi chạm chung 1 Hard SL vẫn đúng `1.0R`, không bao giờ tăng rủi ro!).
+   - Kết hợp so sánh: *Trailing cấu trúc (Swing/Chandelier/ATR)* vs *Chốt 50% tại 1R–1.5R rồi thả runner đến cuối phiên Mỹ* để vừa giữ **Winrate cao** (tránh chuỗi thua dài) vừa không cắt cụt các siêu sóng Trend Day!
+
+### TRỤ CỘT 5: ADAPTIVE WALK-FORWARD REFIT & ONLINE PORTFOLIO META-ALLOCATOR
+Phá bỏ tư duy "1 luật đóng băng 6 năm" một cách **hoàn toàn khoa học (100% chống lookahead)**:
+1. **True Rolling Walk-Forward Recalibration:**
+   - Tại mỗi mốc cuốn chiếu (mỗi 3 tháng hoặc 6 tháng từ 2022 đến 2026), thuật toán CHỈ được nhìn dữ liệu quá khứ (ví dụ 12–18 tháng liền trước) để tự chọn lại bộ tham số ổn định nhất (trung tâm vùng plateau, KHÔNG chọn đỉnh nhọn!) hoặc tự quyết định bật/tắt hướng Long/Short và chế độ thị trường $\rightarrow$ khóa cứng để chạy **100% Blind OOS** cho 3–6 tháng tiếp theo.
+   - Đánh giá trên **Stitched Blind WFO Equity Curve** suốt 4–5 năm!
+2. **Online Meta-Portfolio Allocator (Động cơ ghép nhiều chiến lược ít tương quan):**
+   - Kết hợp **3 đến 6 chiến lược trực giao tốt nhất** (tương quan lợi nhuận ngày $|\rho| < 0.2$) trên nhiều tài sản (`XAUUSD`, `USTEC/US100`, `BTCUSD`, `XAGUSD`, `USDJPY`, `US500`).
+   - Áp dụng **Dynamic Risk Throttling / Volatility Targeting** (chỉ dùng dữ liệu quá khứ): ví dụ tự điều chỉnh kích thước vị thế theo chế độ biến động hiện tại hoặc giảm risk xuống `0.25x–0.5x` cho sub-strategy đang dưới đường MA của chính equity curve của nó, và nâng lên `1.25x` cho sub-strategy đang vào guồng (kiểm chứng nghiêm ngặt xem Meta-Allocator có thực sự tăng Calmar Ratio trên Blind WFO hay không!).
+
+---
+
+## KỶ LUẬT KIỂM ĐỊNH & TIÊU CHUẨN BÀN GIAO
+- Tạo workspace `research/v118_lab/phase4/` (`PHASE4_LOG.md`, `scripts/`, `results/`, `charts/`).
+- Giữ nguyên sự trung thực tuyệt đối như Phase 1–3: **tick-exact**, tính đủ **spread thực + slippage + commission + swap/triple-swap theo DST**, kiểm tra **Stress Test 1.5x–2x chi phí**, **Monte Carlo**, **Outlier check**, **Parameter Plateau**, và tự đọc biểu đồ PNG (`stitched_equity`, `drawdown`, `monthly_heatmap_R`, `correlation_matrix`).
+- **Thước đo bắt buộc phải trình bày nổi bật trong mọi bảng kết quả:**
+  - `Annual NetR` (Lợi nhuận R trung bình/năm — thước đo quan trọng nhất!)
+  - `MaxDD_R` & `Calmar (Annual NetR / MaxDD_R)`
+  - `Trades/Day` & `% Tháng dương (Positive Months %)`
+  - `Worst Month (R)` & `Max Consecutive Losses`
+  - Phân tách rõ lợi nhuận từng năm `2021, 2022, 2023, 2024, 2025, 2026` và riêng `6M/12M gần nhất`.
+- **Tích hợp vào `Quantum Neon v1.18` (hoặc nâng lên `v1.19` nếu thêm kiến trúc đa engine/pyramiding lớn — báo rõ):**
+  - Chỉ tích hợp các chiến lược / bộ portfolio thực sự đạt được **lợi nhuận thực tế ấn tượng (Annual OOS NetR ≥ +20R/năm đơn lẻ hoặc ≥ +40R/năm danh mục, Calmar ≥ 2.0+)** và vượt qua stress test chi phí.
+  - Đảm bảo code MQL5 gọn gàng, auto-detect tên symbol broker (`USTEC/US100/NAS100`, `XAUUSD`, `BTCUSD`...), auto-GMT/DST chuẩn cho cả Exness và Vantage, build 0 errors / 0 warnings, và chạy đối chiếu MT5 Strategy Tester CLI trên real ticks.
+
+Hãy bắt đầu ngay bằng **Trụ cột 1 (mổ xẻ `Gold Beaver` + `IronStop` + các engine sẵn có trong repo)** song song với **Trụ cột 2 (tải real ticks `USTEC/US100` & `US30`)**!
+
+
+# PHASE 5: GIẢI MÃ ATR-UBS, SỬA LỖI TOÁN HỌC OUTLIER & ĐÓNG GÓI HỆ THỐNG ĐA TÀI SẢN THỰC CHIẾN
+
+Sau 4 Phase, chúng ta đã có đầy đủ bản đồ dữ liệu real-tick 10 tài sản và phát hiện ra 2 điểm đột phá bị bỏ sót ở Phase 4 + 2 bug thật trong Quantum Neon.
+Phase 5 KHÔNG đi thử lại các giả thuyết cũ nữa mà tập trung giải quyết dứt điểm đúng 3 nhiệm vụ sau:
+
+---
+
+## NHIỆM VỤ 1: GIẢI MÃ BÍ MẬT GOLD BEAVER — ATR-NORMALIZED UBS (CÂU HỎI QUAN TRỌNG NHẤT)
+Ở Phase 4, replica UBS đạt `+443.5R` (nhưng 2026 chiếm `+421.3R`, 2022–2023 âm) vì EA gốc dùng hằng số USD cứng (`SL=$3.0`, `TP=$10.0`, `trail=$0.8`, `pivot_gap=$20`). Năm 2026, `ATR_D1` tăng gấp 3–4 lần so với 2022–2023, khiến tỷ lệ `TP/ATR_D1` co từ ~0.40 xuống ~0.10 và tỷ lệ `Spread/ATR` giảm 4 lần.
+
+Hãy kiểm định giả thuyết này tick-exact (2021–2026, full cost + stress 1.5x/2x) trên `XAUUSD`, `USTEC`, `BTCUSD`, `XAGUSD`:
+1. **Biến thể A — Scale theo ATR_D1 (không lookahead, dùng ATR_D1 đóng hôm trước):**
+   - Thay `SL`, `TP`, `trail_start/step`, `offset`, `pivot_gap` bằng bội số của `ATR_D1` khớp với tỷ lệ năm 2026 (ví dụ test ma trận quanh `SL = 0.03–0.08×ATR_D1`, `TP = 0.10–0.25×ATR_D1`, `trail = 0.01–0.03×ATR_D1`, `gap = 0.20–0.40×ATR_D1`).
+   - Mục tiêu trả lời dứt khoát: Khi chuẩn hóa theo ATR, UBS có **dương ổn định ở cả 2021–2024** không, hay lợi thế thực chất chỉ tồn tại khi biên độ biến động vượt xa spread (`ATR_D1 / AvgSpread > K`)?
+2. **Biến thể B — Biến thể chống trượt giá (`Min Spread/ATR Gate` + `SL/TP` rộng hơn):**
+   - Kiểm tra xem với bộ lọc `ATR_D1 >= threshold` (hoặc `Spread / ATR_M15 <= threshold`) + tối ưu hóa tỷ lệ `SL/TP` theo ATR, ta có tách được phần lõi UBS bền vững qua cả 2021–2026 và chịu được stress 2x chi phí hay không.
+3. Kiểm tra thêm 2 thành phần còn lại của Gold Beaver là **Titan** và **Hoggy** (replica nhanh tick-exact xem có bổ trợ hay cùng hành vi với UBS).
+
+---
+
+## NHIỆM VỤ 2: SỬA LỖI ĐO OUTLIER & XÂY DỰNG DANH MỤC ĐA TÀI SẢN ĐẠT CALMAR ≥ 2.0 (SYNCHRONOUS PORTFOLIO)
+Ở Phase 4, bài test `drop top 5% tổng số lệnh` đã loại oan các chiến lược có **TP cố định 2R–3R** (`XAU_IB_frac75_tp2`, `USTEC_IB_frac75_tp2`, `BTC_ShockCont`, và rổ `EW5 ex-UBS` dương 6/6 năm với `+43.4R/năm`) vì trừ 5% số lệnh × 2R = trừ hẳn `0.10R` expectancy dù **không hề có outlier nào**.
+
+1. **Chuẩn hóa lại thước đo Outlier đúng bản chất thống kê:**
+   - Với chiến lược có TP cứng (capped payoff): kiểm tra **Max Single Trade Share (< 5% NetR)**, **Winsorize ở phân vị 99% (hoặc bỏ Top 1% / Top 5 lệnh lớn nhất)**, **Sub-period stability (số năm dương / số quý dương)**, và **Bootstrap 95% CI cho Expectancy > 0**.
+   - Chỉ áp dụng `drop top 5% wins` cho các chiến lược không TP / đuôi mở (như Trend Pullback, FlowDaily).
+2. **Xây dựng Synchronous Path-Dependent Portfolio Simulator** (mô phỏng đúng rủi ro mở đồng thời, vốn ghép hoặc fixed-R, giới hạn max concurrent exposure, và phân bổ trọng số không dùng thông tin tương lai):
+   - Khảo sát bộ thành phần lõi ít tương quan (`|ρ| ≤ 0.15`):
+     1. `XAU_IB_frac75_tp2` (XAUUSD, NY IB Breakout, Calmar 0.90, stress 2x PF 1.15)
+     2. `USTEC_IB_frac75_tp2` (USTEC, NY IB Breakout) — và kiểm tra tinh chỉnh nhẹ SL/TP/session trên IS để xem có khắc phục được đoạn VAL không
+     3. `BTC_ShockCont` (BTCUSD, Post-Shock Continuation — dương 6/6 năm!) — kiểm tra xem làm mượt vùng plateau / điều kiện tick-speed có cải thiện stress 2x không
+     4. `XAU_FlowDaily` (XAUUSD, đã tích hợp v1.18, Calmar 1.46)
+     5. `XAU_NR4_D1` (XAUUSD, NR4 + SMA200, PF 1.96, 6/6 năm dương)
+     6. `ATR-Normalized UBS` (từ Nhiệm vụ 1, CHỈ đưa vào nếu vượt kiểm định đa năm 2021–2026, không dựa riêng 2026!)
+     7. Kiểm tra xem thêm `US500` hoặc `USDJPY` / `EURUSD` với cùng luật `IB Breakout` hoặc `NR4/Trend` có giúp giảm MaxDD danh mục không.
+   - **Tối ưu cấu trúc rủi ro danh mục (Portfolio Risk Budgeting — chỉ dùng luật cơ học/quá khứ):**
+     - Thử nghiệm phân bổ trọng số theo **Inverse-DD / Volatility Parity** (thay vì đánh bằng nhau `1.0R` cho cả chiến lược DD `2.8R` lẫn DD `22R`) + đặt **Max Concurrent Risk Cap** (ví dụ tối đa `2.5R–3.0R` rủi ro mở cùng lúc toàn tài khoản).
+     - Kiểm tra xem Portfolio Synchronous OOS (2021–2026 & Stitched 2023–2026) có chạm mốc: **Annual NetR ≥ +35R đến +60R/năm**, **MaxDD ≤ 15R–18R**, **Calmar ≥ 2.0–2.5+**, **≥ 70% tháng dương**, và **Stress 1.5x/2x chi phí vẫn dương mạnh** hay không!
+
+---
+
+## NHIỆM VỤ 3: SỬA BUG PRODUCTION & TÍCH HỢP BỘ DANH MỤC VÀO QUANTUM NEON v1.18 (HOẶC v1.19)
+1. **Sửa ngay 2 lỗi thật bạn đã phát hiện trong `ea/QuantumNeon/` ở Phase 4:**
+   - Audit toàn bộ lời gọi `maxPos=0` ở các engine để đảm bảo giới hạn vị thế đồng thời hoạt động đúng.
+   - Đồng nhất logic **Server DST / UTC offset** giữa `TrendEngine` (đang dùng EU-DST) và các engine dùng US-DST (hỗ trợ auto-GMT cho cả Exness GMT+0 và Vantage UTC+2/+3).
+2. **Tích hợp các chiến lược thành phần đạt chuẩn của Danh mục vào Quantum Neon:**
+   - Nếu bộ danh mục Synchronous đạt chuẩn (**Annual NetR ≥ +35R/năm**, **Calmar ≥ 2.0**, dương tối thiểu 5/6 năm, sống stress 1.5x–2x, vượt True Outlier Test & Bootstrap CI):
+     - Code từng engine sạch sẽ, hỗ trợ chạy đa biểu đồ (`XAUUSD`, `USTEC/US100/NAS100`, `BTCUSD`) với **auto-normalize tick/digits/contract size**, **auto-detect tên symbol**, và tạo sẵn **bộ Preset `.set` hoàn chỉnh** ghi rõ tỷ trọng Risk % khuyến nghị cho từng chart để người dùng chỉ việc mở 3–4 chart MT5, nạp preset là chạy được cả danh mục (kèm bản hướng dẫn phân bổ vốn cho tài khoản $1k, $10k và Prop Firm).
+   - Build 0 errors / 0 warnings, chạy đối chiếu MT5 Strategy Tester CLI trên real ticks cho từng engine mới, và báo cáo đầy đủ biểu đồ PNG (Portfolio Equity, Monthly R Heatmap, Worst DD anatomy, Yearly breakdown).
+
+Lưu toàn bộ vào `research/v118_lab/phase5/` (`PHASE5_LOG.md`, `scripts/`, `results/`, `charts/`) và bắt đầu ngay từ Nhiệm vụ 1!
+
+
+
+# NHIỆM VỤ: BÀN GIAO NGHIÊN CỨU QUANT (PHASE 6 — FRESH BREAKTHROUGH & FULL GOLD BEAVER DEEP AUDIT)
+
+Bạn tiếp quản dự án nghiên cứu định lượng & phát triển EA MQL5 **Quantum Neon** trong repo `trade-forge` với vai trò **Lead Quantitative Researcher & MQL5 Architect**.
+
+Trước bạn, một agent khác (Claude Code) đã chạy 5 Phase nghiên cứu và để lại đầy đủ hạ tầng dữ liệu, simulator và báo cáo. Tuy nhiên agent trước bắt đầu rơi vào lối mòn tư duy, bỏ sót phần lớn kho chiến lược bên trong `Gold Beaver 5.58`, và cố ghép một rổ 6 mảnh cồng kềnh kéo theo các chiến lược yếu.
+
+Nhiệm vụ của bạn là **mang một góc nhìn hoàn toàn mới, sáng tạo hơn, thực chiến hơn**: tận dụng 100% dữ liệu Real Tick & công cụ đã có sẵn, **mổ xẻ toàn bộ 100% các chiến lược trong Gold Beaver 5.58** (đặc biệt tìm các chiến lược như `HiWR-V2` và các mode KHÔNG scalping quá ngắn, ổn định đa năm), **phá vỡ các điểm mù của 5 Phase trước**, và đóng gói những viên ngọc thực sự kiếm ra tiền vào **Quantum Neon v1.18** (hoặc `v1.19` nếu tách phiên bản sạch hơn).
+
+---
+
+## PHẦN 1: BỐI CẢNH ĐẦY ĐỦ & TÀI NGUYÊN ĐÃ CÓ SẴN (ĐỌC KỸ ĐỂ KHÔNG LÀM LẠI TỪ ĐẦU)
+
+### 1.1 Bản đồ thư mục & Tài liệu cần đọc ngay ở Bước 0
+- `tmp_prompt.txt`: Chứa toàn bộ 5 prompt của Phase 1 → Phase 5 để bạn nắm trọn yêu cầu gốc và quá trình tiến hóa tư duy.
+- Nhật ký & báo cáo chi tiết 5 Phase trước trong `research/v118_lab/`:
+  - `KB_SYNTHESIS.md` (tổng hợp 55 file trong `knowledge_base/`), `EXPERIMENTS_LOG.md`, `REPORT.md`
+  - `phase2/PHASE2_LOG.md`
+  - `phase3/PHASE3_LOG.md`
+  - `phase4/PHASE4_LOG.md`
+  - `phase5/PHASE5_LOG.md`
+- **Kho dữ liệu Real Tick ĐÃ TẢI SẴN (KHÔNG cần tải lại!):**
+  - Exness real ticks đủ 72 tháng (**2021-01 → 2026-12**, giữ nguyên Bid/Ask spread thực, ~286M ticks cho XAUUSD + 9 tài sản khác): `XAUUSD`, `XAGUSD`, `EURUSD`, `USDJPY`, `GBPUSD`, `BTCUSD`, `US500`, `USTEC`, `US30`, `DXY`.
+  - Nằm tại `research/v118_lab/data/` (`ticks_npy_ext/`, `ticks_ext/`, `bars_ext/`, `phase2/`...) cùng tick-exact Numba simulator tại `research/v118_lab/scripts/simlib.py`, `phase4/scripts/p4lib.py`, `phase5/scripts/p5lib.py`, `phase5/scripts/p5_ubs_atr.py`.
+- **Mã nguồn EA:**
+  - `ea/QuantumNeon/` (hiện tại là `Quantum Neon v1.18.mq5`, build bằng `python ea/QuantumNeon/build.py`).
+  - `ea/Gold Beaver 5.58 HandMapped/` (đặc biệt `GoldBeaverStrategy.mqh` dài ~5.245 dòng và `Gold Beaver_5.58_HandMapped.mq5` — **đây là mỏ vàng chính mà Phase 4–5 mới chỉ động vào 1 góc nhỏ!**).
+  - `ea/IronStop/` (đã audit ở Phase 4: chứa mảng `IRON_PATTERNS_DATA[3991]` hardcode quá khứ -> ĐÃ LOẠI, không mất công làm lại).
+
+### 1.2 Tóm tắt nhanh những gì ĐÃ THẤT BẠI (tránh lặp lại lối mòn!)
+- **Indicator OHLC retail M5/M15 & SMC State Machine M5** (VWAP fade, RSI exhaustion, Sweep→MSS→Retest, Coil→Break→Retest, Trend-day VWAP pullback): toàn bộ chết sau chi phí spread+slippage thực trên 2021–2026.
+- **Microstructure đơn biến / Information bars (Tick/Range bars) / Passive Limit Order**: có IC thống kê thật nhưng lợi thế nhỏ hơn chi phí hoặc dính adverse selection.
+- **Overnight FX drift**: ảo giác do spread nới 3–6x giờ rollover 21–23h UTC.
+- **Rổ 6 mảnh Phase 5 (`P5_XAU_BASKET`)**: thất bại thực chiến trên MT5 vì nhồi `NR4` (gãy năm 2026 PF 0.73 trên Vantage, SL quá to ~140 USD gây lỗi min-lot 0.01 cần vốn ≥$30k) và mấy thành phần ăn quá mỏng (`BTC Shock` PF 1.04, `IB` PF 1.13).
+
+### 1.3 Điểm sáng LỚN NHẤT đã được MT5 Real Ticks xác nhận
+Khi người dùng tách riêng **Enum 20 (`UBS-ATR`)** ra test trực tiếp trên **MT5 Strategy Tester (Real Ticks, History Quality 98%, 175M ticks, Risk 1%, $50k)**:
+- Kết quả **rất ấn tượng**: Net **+$7,185.68 (+14.37%)**, **PF 2.11**, **WR 86.58%** (Long 84.1%, Short 88.4%), **Recovery Factor 7.64**, **LR Correlation 0.99**, **Max Equity DD chỉ 1.86%**, **Max Consecutive Losses chỉ 2 lệnh**!
+- Trên Python Exness 6 năm (2021–2026): 1.822 lệnh (`0.83` lệnh/ngày), `+175.2R` (`+29.2R/năm`), **6/6 năm dương**, **82% tháng dương**, Stress 2x vẫn PF 1.40, bỏ Top 5% vẫn PF 1.41.
+- **Nhược điểm duy nhất thấy ngay trên biểu đồ MT5:** Tháng 7, 8, 10 bị nghẽn gần như 0–3 lệnh/tháng vì bộ lọc cứng `ATR_D1 >= median 250 ngày` tự khóa EA khi biến động Vàng hạ nhiệt sau đợt sóng lớn đầu năm.
+- Ngoài ra, replica thô của **TitanH1** trong Gold Beaver cũng lộ ra tiềm năng cực lớn (PF 1.92, MaxDD chỉ 4.9R, Calmar 2.18, 6/6 năm dương, drop Top 5% PF 1.53) nhưng Phase 5 mới làm nháp chưa port đầy đủ!
+
+---
+
+## PHẦN 2: NHIỆM VỤ TRỌNG TÂM CỦA BẠN (4 TRỤ CỘT SÁNG TẠO & THỰC CHIẾN)
+
+### NHIỆM VỤ 1: KIỂM TOÁN & BACKTEST 100% CHIẾN LƯỢC TRONG `GOLD BEAVER 5.58` (ƯU TIÊN SỐ 1!)
+Claude Code ở Phase 4–5 **chỉ nhìn mỗi Mode 38 (UBS + nháp Titan/Hoggy)** và bỏ qua toàn bộ phần còn lại của `GoldBeaverStrategy.mqh` (5.245 dòng) và `Gold Beaver_5.58_HandMapped.mq5`!
+1. **Lập danh mục đầy đủ 100% các Mode / Strategy / Sub-engine bên trong Gold Beaver 5.58:**
+   - Liệt kê TOÀN BỘ enum / mode / preset / nhánh logic có trong `GoldBeaverStrategy.mqh` (ví dụ **`HiWR-V2`**, `HiWR`, `Titan`, `UBS`, `Hoggy`, các mode Swing/Intraday/Breakout/MeanRev/Combo... bất kể tên gọi nào có trong source).
+   - Với MỖI chiến lược, giải mã chính xác:
+     - Logic vào lệnh (entry trigger, timeframe, pivot/structure/indicator, lọc phiên/tin/spread).
+     - Logic thoát lệnh (SL, TP, Breakeven, Trailing, Favourability exit, Time exit).
+     - Phân loại **mức độ nhạy trượt giá**: loại bỏ hoặc gắn cờ cảnh báo các kiểu ultra-short scalping (TP/trail quá bé < 1.5–2 USD hoặc < 8–10x spread), **ƯU TIÊN ĐÀO SÂU các chiến lược KHÔNG scalping quá ngắn (tương đối rộng đến intraday/swing, có sức chống trượt giá tốt, ví dụ `HiWR-V2`, `Titan`, v.v.)**.
+   - Kiểm tra cẩn thận xem có bất kỳ lookahead / hardcoded history nào không (giống lỗi đã bắt ở Iron Stops).
+2. **Tái hiện & Backtest Tick-Exact TOÀN BỘ các chiến lược triển vọng của Gold Beaver trên 6 năm Real Ticks Exness (2021–2026):**
+   - Test **cả 2 phiên bản** cho mỗi chiến lược:
+     - *(a) Bản nguyên gốc (Faithful Replica)* để biết chính xác hành vi thật của nó qua từng năm `2021, 2022, 2023, 2024, 2025, 2026` (không chỉ nhìn 2025–2026!).
+     - *(b) Bản hiện đại hóa chống lỗi thời (ATR-Normalized & Anti-Slippage Upgrade)*: chuyển các thông số USD cứng sang tỷ lệ động theo `ATR` / `% giá` (giống bài học thành công từ `UBS-ATR`), đồng thời mở rộng SL/TP/Trail đủ an toàn để sống khỏe dưới **Stress Test 1.5x–2x chi phí** và **thân thiện với tài khoản nhỏ ($1k–$10k, không bị kẹt min-lot 0.01 như NR4)**.
+   - Test chéo xem chiến lược nào của Gold Beaver có thể chạy tốt sang cả `USTEC`, `BTCUSD`, `XAGUSD` hoặc kết hợp với nhau trên `XAUUSD` với tương quan thấp (`|ρ| < 0.25`).
+
+### NHIỆM VỤ 2: NÂNG CẤP & MỞ KHÓA ĐIỂM NGHẼN CỦA `UBS-ATR` VÀ `TITAN` (PORT FULL + ATR)
+1. **Giải bài toán nghẽn lệnh tháng 7–8–10 của `UBS-ATR`:**
+   - Nghiên cứu thay thế gate cứng `ATR_D1 >= median 250 ngày` bằng cơ chế thông minh hơn (không overfit, chỉ dùng dữ liệu quá khứ): ví dụ cửa sổ ngắn hơn (`median 60–120 ngày`), hoặc `Spread / ATR_D1` ratio, hoặc **Soft Risk Scaling** (khi biến động thấp hạ xuống 0.5x risk hoặc chuyển sang bộ tham số thích nghi thay vì tắt cứng 0 lệnh suốt cả quý), hoặc kiểm tra lại biến thể `gap=0.30` (đã đạt `+43.4R/năm` ở Phase 5).
+   - Mục tiêu: giữ được chất lượng sát MT5 (`WR > 80%`, `PF > 1.7–2.0`, `DD siêu thấp`, `MaxCL <= 4–6`) nhưng **ra lệnh đều đặn cả 12 tháng trong năm (~1–2 lệnh/ngày)** và dương vững cả 6 năm 2021–2026.
+2. **Hoàn thiện `Titan` (cả H1 + D1 breakout + logic thoát lệnh thông minh trong Gold Beaver):**
+   - Port đầy đủ trung thực (không lược bớt như Phase 5), kiểm tra bản gốc vs bản ATR-normalized trên 2021–2026 + Stress Test 1.5x–2x + đối chiếu tương quan với `UBS-ATR` và `HiWR-V2`.
+
+### NHIỆM VỤ 3: SÁNG TẠO Ý TƯỞNG MỚI NGOÀI KHUÔN KHỔ CLAUDE CODE (FRESH ALPHA DISCOVERY)
+Đừng chỉ dừng ở Gold Beaver! Hãy vận dụng tư duy độc lập, sắc bén của riêng bạn để nhìn vào những thứ mà 5 Phase trước CHƯA hề làm đúng cách:
+- **Gợi ý hướng suy nghĩ mới (tự do sáng tạo thêm ngoài các ý này):**
+  1. **Tại sao họ Pivot-Breakout + Tight Dynamic Trailing (`UBS-ATR`, `Titan`) lại thắng áp đảo mọi chiến lược SL/TP cứng ở Phase 1–5?** Hãy mổ xẻ bản chất toán học của **Cấu trúc giá + Trailing bất đối xứng (Asymmetric MFE Capture / Dynamic Lock-in)**: bản chất của nó là *chấp nhận SL rộng hơn TP (hoặc SL rộng hơn bước trail)* để đạt **WR 75–90%**, đồng thời khóa lãi cực nhanh khi giá vừa bật qua vùng thanh khoản Pivot (nơi luôn có cú rướn stop-hunt ngắn hạn!).
+  2. **Nhân bản nguyên lý "Stop-Hunt Impulse + Asymmetric MFE Lock-in"** lên các cấu trúc thanh khoản mạnh hơn nữa mà chưa từng được test với cơ chế exit này:
+     - Đỉnh/đáy phiên Á/Âu/Mỹ, H1/H4 Fractals nhiều tầng, Round Numbers ($25/$50/$100 trên Vàng), Volatility Breakout trên `XAUUSD`, `USTEC`, `BTCUSD` — nhưng **dùng chính động cơ thoát lệnh thông minh (Early Lock-in / Favourability Exit / Adaptive ATR Trailing)** thay vì cái TP cứng 2R khô khan đã làm chết hàng loạt chiến lược ở Phase 1–4!
+  3. **Cơ chế thoát lệnh theo hành vi nến / thời gian sau khi khớp (`M1/M5 Favourability Exit` như trong Titan):** Kèo breakout thật thường chạy ngay trong 3–15 phút đầu; nếu khớp xong mà ngập ngừng/quay đầu nhẹ -> thoát sớm ở `-0.2R` đến `-0.4R` thay vì ngồi chờ dính trọn `-1.0R` Hard SL!
+  4. **Khai thác lại `knowledge_base/` (`KB_SYNTHESIS.md`) bằng góc nhìn Exit-First (Asymmetric High-WR):** Có quy luật nào trong `knowledge_base/` ở Phase 1 bị loại oan chỉ vì đặt TP cố định 2R quá tham, nhưng khi đổi sang **SL rộng vừa phải + TP ngắn/Dynamic Lock-in** lại biến thành cỗ máy WR 75–85% ổn định không?
+
+### NHIỆM VỤ 4: XÂY DỰNG HỆ THỐNG TINH GỌN, THỰC CHIẾN & TÍCH HỢP VÀO QUANTUM NEON
+Mục tiêu thực tế người dùng cần (khác với rổ 6 mảnh rườm rà ở Phase 5):
+- **Tiêu chuẩn "chiến lược vàng" để đưa vào production:**
+  - **Không scalping quá ngắn dễ trượt giá:** SL và TP/Trail phải đủ rộng so với spread thực, sống khỏe dưới **Stress Test 1.5x và 2x chi phí** (spread + slippage + commission + swap DST).
+  - **Winrate cao, tâm lý cực dễ chịu:** Ưu tiên **WR ≥ 65%–85%+**, **Max Consecutive Losses ≤ 4–6**, **MaxDD thấp (Calmar ≥ 2.0–3.0+)**.
+  - **Lợi nhuận thực tế đủ hấp dẫn & đều đặn:** **Annual NetR ≥ +25R đến +60R+/năm** (đơn lẻ hoặc tổ hợp gọn 2–3 chiến lược tinh tuyển chất lượng cao — tuyệt đối không nhồi thành phần yếu vào kéo tụt!), tần suất đều **~0.8–2.5 lệnh/ngày** (không bị mất hút lệnh cả tháng).
+  - **Thân thiện với tài khoản thực tế (từ $1k–$5k–$10k đến Prop Firm):** SL không quá khổng lồ (tránh kẹt min-lot 0.01 như NR4/FlowDaily!).
+  - **100% có Hard SL, KHÔNG Martingale / Grid gồng lỗ.**
+- **Kiểm định khoa học bắt buộc (nhưng không dùng sai thước đo):**
+  - Tick-exact 2021–2026 (đủ 6 năm, báo cáo rõ từng năm `2021..2026` + IS / VAL / OOS + Stitched WFO + 6M/12M gần nhất).
+  - Stress Test **1.5x và 2x chi phí**.
+  - Outlier test đúng bản chất (Winsor99, Max Single Trade Share, Drop Top 1%/5% tùy kiểu payoff, Bootstrap 95% CI, Parameter Plateau ≥75% ô lân cận dương, Ablation/Placebo test).
+  - Xuất biểu đồ PNG vào `research/v118_lab/phase6/charts/` và **tự xem trực tiếp ảnh PNG** để kiểm tra độ mượt equity, phân bố lệnh theo tháng (không để lỗ hổng 0 lệnh như tháng 7–10), và drawdown.
+- **Tích hợp sạch vào `ea/QuantumNeon/` & Đối chiếu MT5 Strategy Tester CLI:**
+  - Tích hợp các chiến lược thực sự chiến thắng (ví dụ: `HiWR-V2` nâng cấp, `Titan` nâng cấp, `UBS-ATR v2` hết nghẽn lệnh, và/hoặc chiến lược sáng tạo mới từ Nhiệm vụ 3) vào **Quantum Neon v1.18** (giữ nguyên các enum cũ để không vỡ tương thích, hoặc tổ chức gọn gàng báo rõ).
+  - Lưu ý kỹ bài học MT5 từ Phase 5:
+    - Tự chuẩn hóa `digits / point / tick_value / contract_size` để chạy mượt cả 2-digit lẫn 3-digit (Exness & Vantage).
+    - Kiểm tra kỹ **auto-GMT / DST** (và cho input rõ ràng nếu chạy trên MT5 Strategy Tester của Exness GMT+0 vs Vantage UTC+2/+3).
+  - Chạy `python ea/QuantumNeon/build.py` đạt **0 errors, 0 warnings**.
+  - **Bắt buộc chạy đối chiếu MT5 Strategy Tester CLI (`Model=4` real ticks)** trên terminal có sẵn với mức **Risk 1%/lệnh** (cả trên vốn **$10,000** lẫn **$50,000** để chắc chắn tài khoản $10k chạy ngon không bị lỗi min-lot!) và đối chiếu kết quả sát với Python!
+  - Tạo đầy đủ bộ preset `.set` chuẩn (Risk 1%, Prop Firm 0.5%, Fixed 0.01) và cập nhật `QUANTUM_NEON.md`.
+
+---
+
+## QUY TẮC LÀM VIỆC
+1. Lưu toàn bộ workspace nghiên cứu mới vào `research/v118_lab/phase6/` (`PHASE6_LOG.md`, `GOLD_BEAVER_INVENTORY.md`, `scripts/`, `results/`, `charts/`).
+2. **Trung thực tuyệt đối với dữ liệu**, nhưng **chủ động, sắc bén và sáng tạo khi tìm giải pháp** — đừng hở chút là bỏ cuộc rồi kết luận "thị trường không có alpha", cũng tuyệt đối không overfit số ảo.
+3. Hãy bắt đầu ngay bằng **Bước 0 (đọc nhanh `PHASE5_LOG.md`, `tmp_prompt.txt` nếu cần, và quét toàn bộ cấu trúc `ea/Gold Beaver 5.58 HandMapped/GoldBeaverStrategy.mqh`)** để xuất ra bảng kiểm kê 100% chiến lược trong Gold Beaver (đặc biệt soi kỹ `HiWR-V2` và các mode không scalping siêu ngắn), rồi chạy thẳng vào vòng test tick-exact!
+
+
+
+# NHIỆM VỤ: NÂNG CẤP & TINH GỌN PRODUCTION LÊN QUANTUM NEON v1.19 + KIỂM CHỨNG MVP THỰC CHIẾN
+
+Cảm ơn bạn đã hoàn tất xuất sắc Phase 6. Bây giờ chúng ta sẽ đóng gói dọn sạch toàn bộ hệ thống lên **`Quantum Neon v1.19`** chuẩn thương mại (xóa sổ các chiến lược yếu/rác dev từ Phase 1–5, giữ lại đúng **13 chiến lược tinh hoa**, dọn sạch thư mục `presets/`, chuẩn hóa bộ setting mặc định tối ưu nhất, fix các lỗi production còn sót lại, và chạy bài kiểm chứng thực chiến xác nhận xem **`Flagship Trio` có thật sự là MVP hay không**).
+
+---
+
+## 1. CHỐT DANH SÁCH ĐÚNG 13 CHIẾN LƯỢC TINH HOA CHO v1.19
+
+Cấu trúc lại `ENUM_QN_STRATEGY` (`0..12`), đặt tên gọn đẹp chuẩn thương mại (**BỎ hết tiền tố dev như `Phase-5`, `Phase-6`** và gắn đúng nhãn `(default)` cho duy nhất 1 chiến lược mặc định):
+
+### Nhóm A — 7 Chiến lược Flagship (đã chứng minh hiệu quả sau 6 Phase):
+0. **`Flagship Trio (ComboSafe+Reaper+Titan) [default]`**
+1. **`ComboSafe Clean (Core 3ch, Non-Scalp)`**
+2. **`HiWR v2 (Core 2ch, Low DD)`**
+3. **`Reaper Safe (Multi-Pivot H1)`** *(mở chế độ chạy lẻ cho `ReaperEngine.mqh` vốn đã có sẵn trong Trio)*
+4. **`Titan H1 Breakout (% Price, Low DD)`**
+5. **`UBS-ATR Strict (XAU, 6/6 Yrs, Low DD)`**
+6. **`UBS-ATR Active (XAU, Soft250, Zero Drought)`**
+
+### Nhóm B — 6 Chiến lược Legacy & High-RR được giữ lại:
+7. **`H1 Pivot Scalper`** *(bỏ chữ `(default)` cũ đi!)*
+8. **`Triple Pivot Scalper (H1/M30)`**
+9. **`Breakout Matrix (6 ch + F90)`**
+10. **`Breakout Duo (2 + 2 F90)`**
+11. **`Trend Pullback ATR (H1/M15)`**
+12. **`Iron Stops (M30 Schedule, High-RR)`** *(GIỮ LẠI `IronEngine.mqh` vì bản hiện tại trong Quantum Neon đã bỏ hoàn toàn bảng lookahead và dùng luật live thực tế — test MT5 2026 trên $10k Risk 1% đạt +$9,542 / +95.4%, PF 2.07, RF 6.04, EqDD 11.59%, R:R 3.7:1; nhớ giữ nguyên các bản vá `IRON_MAX_POS` và `QN_SuToUtc` đã làm ở Phase 5!)*
+
+### XÓA SỔ HOÀN TOÀN 15 chiến lược yếu/thử nghiệm sau khỏi `ea/QuantumNeon/` & `presets/`:
+- Gỡ hoàn toàn khỏi enum, dispatch, `Dash.mqh`, `SignalFx.mqh`, `StratUtil.mqh` và **xóa hẳn các file `.mqh` không còn dùng** (KHÔNG xóa thư mục `research/`):
+  - `SwingEngine.mqh` (`H1 Pivot Swing`)
+  - `DcaEngine.mqh` (`Trend DCA`, `UT Bot DCA`)
+  - `DemarkEngine.mqh` (`DeMark TD Continuation`)
+  - `MakerEngine.mqh` (`Market Maker Sweep`)
+  - `PivotEngine.mqh` (`Pivot & Key Levels`)
+  - `MeanRevEngine.mqh` (`Pullback Mean-Reversion` & `Combo` cũ)
+  - `OrbEngine.mqh` (`Opening Range Breakout`)
+  - `NyOreEngine.mqh` (`NY Opening Range Expansion`)
+  - `FlowDailyEngine.mqh` (`Order-Flow Daily`)
+  - `IbBreakoutEngine.mqh` (`NY Initial Balance Breakout`)
+  - `ShockContEngine.mqh` (`Post-Shock Continuation`)
+  - `Nr4DailyEngine.mqh` (`NR4 D1 long-only` & `P5 XAU Portfolio Basket`)
+- Với `P5Daily.mqh`: giữ lại phần tối thiểu `ATR14 D1 + median 250` phục vụ `UbsAtrEngine.mqh` (có thể đổi tên gọn thành `DailyVol.mqh` hoặc giữ tên gọn gàng và xóa hết phần NR4/SMA200 thừa).
+
+---
+
+## 2. FIX PRODUCTION & CHUẨN HÓA BỘ SETTING MẶC ĐỊNH CHUẨN NHẤT CHO v1.19
+
+1. **Gia cố `BE_ARM` & `ModifySLTP` cho môi trường Live VPS:**
+   - Rà kỹ cơ chế dời SL / khóa hòa vốn ở `CoreEngine.mqh`, `TitanEngine.mqh`, `ReaperEngine.mqh`, `UbsAtrEngine.mqh`, `IronEngine.mqh`.
+   - Đảm bảo luôn kiểm tra `SYMBOL_TRADE_STOPS_LEVEL`, `SYMBOL_TRADE_FREEZE_LEVEL`, chuẩn hóa đúng `_Digits` và `SYMBOL_TRADE_TICK_SIZE`, có cơ chế thử lại an toàn ở tick kế tiếp khi dính `REQUOTE` / `PRICE_CHANGED` / `OFF_QUOTES` mà không spam log.
+2. **Nâng cấp `PortfolioRiskCap` thông minh hơn (giải quyết rủi ro pending khớp chùm):**
+   - Khi tính rủi ro đang mở (`ActiveRiskR`), **loại trừ các vị thế đã khóa SL ở mức hòa vốn hoặc dương (`BE+`)** vì các lệnh đó không còn rủi ro âm `1R` nữa.
+   - Bổ sung cơ chế tự hủy/chặn đặt pending mới khi tổng rủi ro đang mở đã chạm `InpPortfolioRiskCap`, để tránh tình huống giá giật mạnh làm nhiều pending của Trio khớp đồng loạt vượt trần rủi ro.
+   - So sánh nhanh trước/sau để chắc chắn không làm giảm chất lượng `Flagship Trio`.
+3. **Chuẩn hóa Input Panel & Setting mặc định chuẩn thực chiến nhất (hiện đang có mấy dòng chưa tối ưu):**
+   - Kiểm tra toàn bộ giá trị mặc định trong `Quantum Neon v1.19.mq5` sao cho người dùng gắn EA lên chart mà không cần chỉnh tay nhiều vẫn chạy an toàn và chuẩn nhất:
+     - `InpStrategy`: mặc định là chiến lược MVP (tạm đặt `QN_STRAT_FLAGSHIP_TRIO`, sẽ xác nhận lại sau bài test độ trễ ở Mục 4).
+     - `InpLotMode = QN_LOT_RISK_PCT`, `InpRiskPercent = 1.0` (tài khoản cá nhân chuẩn; Prop Firm có preset riêng 0.35%).
+     - `InpAllowOverlap = true` (cần thiết cho Trio/multi-channel).
+     - `InpPortfolioRiskCap = 3.0` (đổi mô tả input sạch sẽ thành `Max concurrent portfolio risk in R (0 = off)`, bỏ chữ `P6 Trio` / `Phase-5` rối mắt).
+     - `InpNewsFilter = true` (bật mặc định cho an toàn Live; lưu ý trong MT5 Tester non-live sẽ test đối chiếu cả `false` và `true`).
+     - `InpTesterGmt`: nhãn rõ ràng `Strategy Tester broker GMT (Live auto-detects)` với lựa chọn `Vantage/IC (UTC+2/+3 US DST)` vs `Exness (UTC+0 No DST)`.
+     - `InpShowDashboard = true`, `InpDrawSignals = true` (nhưng nhớ đảm bảo trong non-visual Strategy Tester tự động skip vẽ đồ họa để chạy backtest siêu nhanh!).
+     - `InpMaxSpread = 300`, `InpMaxSlippage = 50`.
+   - Xóa sạch mọi input mồ côi không còn dùng.
+4. **Dọn sạch Magic Number Map, `Dash.mqh`, `SignalFx.mqh`:**
+   - Rà soát bảng Magic Number cho đúng 13 chiến lược (`0..12`), xác nhận **0 trùng lặp** (đặc biệt kiểm tra kỹ `Iron Stops`, `Reaper`, `Titan`, `UBS-ATR`, `Core`, `Scalp`, `Trend`).
+   - Cập nhật `QN_VER` thành `"1.19"`, xóa toàn bộ nhánh dead-code của 15 chiến lược đã bỏ khỏi `Dash.mqh` và `SignalFx.mqh`, đảm bảo `Reaper Safe` standalone (enum 3) hiển thị tên/tín hiệu chuẩn đẹp.
+5. **Nâng cấp `build.py` & DỌN SẠCH HOÀN TOÀN thư mục `presets/`:**
+   - Tạo `ea/QuantumNeon/Quantum Neon v1.19.mq5` (lưu bản `v1.18.ex5` vào `ea/QuantumNeon/versions/` nếu chưa có), cập nhật `build.py` biên dịch `Quantum Neon v1.19.mq5` → `Quantum Neon v1.19.ex5` + copy vào `versions/` và `MQL5/Experts/` với **0 errors, 0 warnings**.
+   - **Dọn sạch `presets/`:** XÓA SẠCH toàn bộ các file `.set` cũ của 15 chiến lược bị loại và các tên file `P5_*` / `P6_*` cũ; xây dựng lại một bộ preset `.set` duy nhất, gọn gàng, chuẩn UTF-16LE khớp 100% chỉ số `InpStrategy` (`0..12`) của **v1.19**:
+     - `QuantumNeon_FlagshipTrio_Risk.set` (Risk 1.0%, Cap 3.0R, News ON)
+     - `QuantumNeon_FlagshipTrio_Prop.set` (Risk 0.35%, DailyLoss 2.5%, MaxDD 5.0%, Cap 2.5R, News ON)
+     - `QuantumNeon_FlagshipTrio_Fixed.set` (Fixed 0.01 lot)
+     - `QuantumNeon_ComboSafe_Risk.set`
+     - `QuantumNeon_HiWRv2_Risk.set`
+     - `QuantumNeon_ReaperSafe_Risk.set`
+     - `QuantumNeon_TitanH1_Risk.set`
+     - `QuantumNeon_UBS_Strict_Risk.set`
+     - `QuantumNeon_UBS_Active_Risk.set`
+     - `QuantumNeon_IronStops_Risk.set` *(cấu hình chuẩn như bản test đạt PF 2.07)*
+     - 5 preset Risk cho 5 chiến lược legacy (`H1PivotScalper`, `TriplePivot`, `BreakoutMatrix`, `BreakoutDuo`, `TrendPullback`).
+   - Chạy script kiểm toán tự động đọc lại 100% file `.set` vừa tạo để xác nhận đúng định dạng UTF-16LE, đúng tên key input của `v1.19`, đúng enum `0..12`, không sót file rác nào trong `presets/`.
+
+---
+
+## 3. KIỂM CHỨNG SAU KHI BUILD `v1.19` — GIẢI ĐẤU XÁC NHẬN "FLAGSHIP TRIO CÓ THẬT SỰ LÀ MVP KHÔNG?"
+
+Chạy đối chiếu trực tiếp trên file **`Quantum Neon v1.19.ex5` vừa biên dịch** bằng **MT5 Strategy Tester CLI (`Model=4` Real Ticks, XAUUSD+, $10,000, Risk 1.0%/lệnh, kỳ 2026 — và nếu terminal có dữ liệu real tick 2024–2025 thì chạy mở rộng thêm 2024–2026!)**:
+
+1. **Bài test quyết định MVP — Latency / Slippage Stress Test (BẮT BUỘC!):**
+   - Chạy **`Flagship Trio` (enum 0)** ở **3 chế độ độ trễ** (dùng `ExecutionMode` trong `.ini` MT5 Tester):
+     - `0 ms` (lý tưởng)
+     - `100 ms` (VPS chuẩn)
+     - `Random delay` (độ trễ ngẫu nhiên sát môi trường live nhất!)
+   - Chạy thêm so sánh `NewsFilter=false` vs `NewsFilter=true` cho `Flagship Trio`.
+   - **Chạy cùng mức độ trễ `100 ms` / `Random delay` cho các ứng viên cạnh tranh trực tiếp** để lập bảng xếp hạng công bằng:
+     - `ComboSafe Clean` (enum 1)
+     - `HiWR v2` (enum 2)
+     - `Reaper Safe` (enum 3)
+     - `Titan H1 Breakout` (enum 4)
+     - `UBS-ATR Strict` (enum 5) & `UBS-ATR Active` (enum 6)
+     - `Iron Stops` (enum 12)
+     - `H1 Pivot Scalper` (enum 7 — regression check)
+2. **Đánh giá trung thực ngôi vương MVP:**
+   - So sánh trực diện toàn bộ các chế độ trên cả **2 trục**: *(a) 6 năm Python Stress 2.0x* và *(b) MT5 Real Ticks dưới độ trễ `100 ms` / `Random delay`* (PF, Net Profit %, Max EqDD %, Recovery Factor, Calmar, MaxCL, Số lệnh, Min tháng, `ExecErrors`).
+   - Kết luận dứt khoát: **`Flagship Trio` có thực sự giữ vững ngôi MVP khi có độ trễ mạng thực tế không?** Nếu có chiến lược nào khác vượt lên ổn định hơn rõ rệt dưới độ trễ thực tế, hãy chỉ rõ lý do và đề xuất setting mặc định tốt nhất (nếu cần điều chỉnh default thì cập nhật và build lại sạch sẽ).
+3. Cập nhật `QUANTUM_NEON.md` và `README.md` lên **v1.19** (bảng 13 chiến lược, bảng Magic Map, bảng đối chiếu độ trễ `0ms` vs `100ms` vs `Random delay`, danh sách preset đã dọn sạch, và hướng dẫn nhanh chạy Live Exness / Vantage / Prop Firm).
+4. **Chưa `git commit / push`** để tôi tự kiểm tra diff và bấm test lại trên MT5 trước.
+
+Bắt đầu thực hiện ngay!

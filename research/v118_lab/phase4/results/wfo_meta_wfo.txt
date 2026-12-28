@@ -1,0 +1,22 @@
+  2023H1 pick=('frac', 0.75, 3.0, 'with') score=+0.120 OOS n=62 netR=+17.9
+  2023H2 pick=('mid', 1.0, 3.0, 'with') score=+0.233 OOS n=55 netR=+14.7
+  2024H1 pick=('mid', 1.0, 3.0, 'with') score=+0.360 OOS n=63 netR=+4.4
+  2024H2 pick=('mid', 1.0, 3.0, 'with') score=+0.162 OOS n=68 netR=-9.9
+  2025H1 pick=('mid', 1.0, 1.5, 'with') score=-0.006 OOS n=69 netR=+3.5
+  2025H2 pick=('frac', 0.75, 3.0, 'with') score=+0.038 OOS n=67 netR=+14.1
+  2026H1 pick=('mid', 1.0, 3.0, 'with') score=+0.189 OOS n=72 netR=+2.0
+  2026H2 pick=('mid', 1.0, 3.0, 'with') score=+0.154 OOS n=69 netR=-3.2
+XAUUSD WFO-REFIT stitched 2023-26: n=525 PF=1.18 netR=+43.6 AnnualNetR=+10.9 MaxDD=20.0R Calmar=0.54 tpd=0.36 PosM=62% WorstM=-8.2R CL=10
+XAUUSD STATIC(2021-22 best=('frac', 0.75, 3.0, 'with')) 2023-26: n=525 netR=+47.6 AnnualNetR=+11.9 MaxDD=16.6R Calmar=0.72
+XAUUSD STATIC(best full=('mid', 1.0, 3.0, 'with'), in-sample look) 2023-26: n=525 netR=+61.3 AnnualNetR=+15.3 MaxDD=22.7R Calmar=0.67
+  2023H1 pick=('mid', 1.0, 1.5, 'with') score=+0.230 OOS n=64 netR=+0.9
+  2023H2 pick=('mid', 1.0, 3.0, 'with') score=+0.233 OOS n=67 netR=-18.9
+  2024H1 pick=('frac', 0.75, 1.5, 'with') score=+0.149 OOS n=75 netR=+1.5
+  2024H2 pick=('frac', 0.75, 3.0, 'with') score=+0.031 OOS n=65 netR=+4.9
+  2025H1 pick=('mid', 1.0, 3.0, 'with') score=+0.144 OOS n=75 netR=-7.0
+  2025H2 pick=('mid', 1.0, 1.5, 'with') score=+0.037 OOS n=62 netR=+0.6
+  2026H1 pick=('frac', 0.75, 1.5, 'none') score=+0.020 OOS n=124 netR=+3.9
+  2026H2 pick=('mid', 1.0, 3.0, 'none') score=+0.050 OOS n=116 netR=+4.0
+USTEC WFO-REFIT stitched 2023-26: n=648 PF=0.97 netR=-10.2 AnnualNetR=-2.5 MaxDD=45.0R Calmar=-0.06 tpd=0.45 PosM=52% WorstM=-14.6R CL=8
+USTEC STATIC(2021-22 best=('mid', 1.0, 3.0, 'none')) 2023-26: n=1028 netR=-15.4 AnnualNetR=-3.8 MaxDD=55.7R Calmar=-0.07
+USTEC STATIC(best full=('frac', 0.75, 2.0, 'with'), in-sample look) 2023-26: n=537 netR=+30.6 AnnualNetR=+7.7 MaxDD=16.3R Calmar=0.47

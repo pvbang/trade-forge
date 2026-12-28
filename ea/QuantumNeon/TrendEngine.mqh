@@ -10,6 +10,7 @@
 #define QN_TREND_MQH
 
 #include "Exec.mqh"
+#include "StratUtil.mqh"
 
 #define QN_TR_SESS_START_UTC   12
 #define QN_TR_SESS_END_UTC     20
@@ -58,36 +59,10 @@ datetime   g_trPendBar = 0;
 int        g_trPendTries = 0;
 datetime   g_trPendLastTry = 0;
 
-//--- UTC conversion (EU DST, server = UTC+2 winter / UTC+3 summer)
-datetime QN_LastSundayOfMonth(int year, int month)
-{
-   MqlDateTime d;
-   d.year = year; d.mon = month; d.day = 31; d.hour = 0; d.min = 0; d.sec = 0;
-   datetime t = StructToTime(d);
-   MqlDateTime d2;
-   TimeToStruct(t, d2);
-   d2.hour = 0;
-   int wd = (int)d2.day_of_week;
-   d2.day -= wd;
-   return StructToTime(d2);
-}
-
-bool QN_IsEuDstUtc(datetime utc)
-{
-   MqlDateTime d;
-   TimeToStruct(utc, d);
-   if(d.mon < 3 || d.mon > 10) return false;
-   if(d.mon > 3 && d.mon < 10) return true;
-   datetime start = QN_LastSundayOfMonth(d.year, 3) + 3600;
-   datetime end   = QN_LastSundayOfMonth(d.year, 10) + 3600;
-   return (utc >= start && utc < end);
-}
-
+//--- UTC conversion delegates to the shared auto-GMT helper (StratUtil.mqh).
 datetime QN_ServerToUtc(datetime serverTime)
 {
-   datetime approx = serverTime - 2 * 3600;
-   if(QN_IsEuDstUtc(approx - 3600)) return serverTime - 3 * 3600;
-   return serverTime - 2 * 3600;
+   return QN_SuToUtc(serverTime);
 }
 
 int QN_HourOfDay(datetime t)
@@ -309,8 +284,8 @@ void QN_TrendManage(datetime now, bool newBar)
    // ATR trail (bar close, from +0.5R)
    if(newBar && rMult >= QN_TR_TRAIL_START_R && g_trCtx.atr > 0.0)
    {
-      double newSl = (g_trDir > 0) ? (ref - QN_TR_TRAIL_ATR_MULT * g_trCtx.atr)
-                                   : (ref + QN_TR_TRAIL_ATR_MULT * g_trCtx.atr);
+      double newSl = BL_NormPrice((g_trDir > 0) ? (ref - QN_TR_TRAIL_ATR_MULT * g_trCtx.atr)
+                                                : (ref + QN_TR_TRAIL_ATR_MULT * g_trCtx.atr));
       double tighten = QN_TR_TRAIL_TIGHTEN_PTS * _Point;
       bool better = (g_trDir > 0) ? (newSl > sl + tighten) : (newSl < sl - tighten || sl == 0.0);
       if(better) BL_ModifySLTP(g_trTicket, newSl, tp, true);
@@ -325,7 +300,7 @@ void QN_TrendClearPending()
 //--- send the market entry for a signal; transient failures are retried within the same bar
 bool QN_TrendTrySend(datetime now, int dir, double sl, datetime barTime)
 {
-   if(g_trHas || !g_blAllowEntries || BL_NewsBlocked(now) || !BL_TradeSessionOpen(now) || BL_InMarketClosedCooldown(now))
+   if(g_trHas || !g_blAllowEntries || BL_NewsBlocked(now) || !BL_TradeSessionOpen(now) || BL_InMarketClosedCooldown(now) || !QN_RiskCapAllows(1.0))
    { QN_TrendClearPending(); return false; }
    long spread = SymbolInfoInteger(_Symbol, SYMBOL_SPREAD);
    int spreadLimit = (int)MathMin((double)g_blMaxSpreadPts, (double)QN_TR_SPREAD_MAX);

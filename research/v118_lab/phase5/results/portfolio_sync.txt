@@ -1,0 +1,86 @@
+== Component robust statistics (base cost; 2021-2026) ==
+XAU_IB_frac75_tp2         [CAP] n= 736 Net=  +71.6 Ann6= +11.9 DD= 13.3 Cal=0.90 PF=1.27 tpd=0.34 PosM=65% WstM=-5.5 CL= 8 MaxShare=  2.8% W99=+72/1.27 drop1%=+56/1.21 drop5t=+62 drop5%=+1/1.00 CI[+0.024,+0.172] PosY=4/6 PosQ=18/24 | 2021:+12 2022:+7 2023:+32 2024:-5 2025:+27 2026:-1
+USTEC_IB_tuned            [CAP] n=1551 Net=  +62.8 Ann6= +10.5 DD= 22.1 Cal=0.47 PF=1.13 tpd=0.71 PosM=67% WstM=-9.4 CL= 7 MaxShare=  5.9% W99=+59/1.12 drop1%=+35/1.07 drop5t=+51 drop5%=-56/0.89 CI[-0.001,+0.081] PosY=6/6 PosQ=19/24 | 2021:+23 2022:+15 2023:+11 2024:+1 2025:+7 2026:+7
+BTC_ShockCont             [CAP] n= 818 Net=  +45.6 Ann6=  +7.6 DD= 13.9 Cal=0.55 PF=1.19 tpd=0.37 PosM=58% WstM=-5.8 CL= 8 MaxShare=  4.3% W99=+46/1.19 drop1%=+28/1.12 drop5t=+36 drop5%=-32/0.87 CI[-0.002,+0.112] PosY=6/6 PosQ=15/23 | 2021:+1 2022:+8 2023:+3 2024:+7 2025:+17 2026:+9
+XAU_FlowFixed             [OPEN] n= 222 Net=  +24.5 Ann6=  +4.1 DD=  2.8 Cal=1.46 PF=1.64 tpd=0.10 PosM=69% WstM=-2.2 CL= 5 MaxShare= 12.1% W99=+22/1.58 drop1%=+17/1.44 drop5t=+14 drop5%=+6/1.16 CI[+0.028,+0.194] PosY=6/6 PosQ=19/24 | 2021:+0 2022:+3 2023:+4 2024:+8 2025:+4 2026:+5
+XAU_NR4_D1                [OPEN] n= 265 Net=  +46.5 Ann6=  +7.7 DD=  8.8 Cal=0.88 PF=1.96 tpd=0.12 PosM=60% WstM=-3.1 CL= 9 MaxShare=  6.2% W99=+46/1.95 drop1%=+39/1.80 drop5t=+34 drop5%=+22/1.46 CI[+0.093,+0.257] PosY=6/6 PosQ=13/19 | 2021:+2 2022:+2 2023:+8 2024:+18 2025:+17 2026:+0
+XAU_UBS_ATR_robust        [OPEN] n=1822 Net= +175.2 Ann6= +29.2 DD= 19.9 Cal=1.47 PF=1.69 tpd=0.83 PosM=82% WstM=-11.7 CL= 6 MaxShare=  0.5% W99=+175/1.69 drop1%=+160/1.63 drop5t=+171 drop5%=+103/1.41 CI[+0.075,+0.118] PosY=6/6 PosQ=19/23 | 2021:+11 2022:+35 2023:+2 2024:+14 2025:+53 2026:+60
+XAU_UBS_ATR_g30           [OPEN] n=3188 Net= +260.2 Ann6= +43.4 DD= 27.2 Cal=1.59 PF=1.54 tpd=1.45 PosM=82% WstM=-18.4 CL=10 MaxShare=  0.3% W99=+260/1.54 drop1%=+235/1.49 drop5t=+256 drop5%=+134/1.28 CI[+0.064,+0.099] PosY=6/6 PosQ=19/23 | 2021:+18 2022:+37 2023:+17 2024:+37 2025:+71 2026:+79
+
+== daily R correlation (zero-filled) ==
+             XAU_IB_frac75_ USTEC_IB_tuned  BTC_ShockCont  XAU_FlowFixed     XAU_NR4_D1 XAU_UBS_ATR_ro XAU_UBS_ATR_g3
+XAU_IB_frac75_          +1.00          -0.01          -0.02          -0.01          +0.04          +0.03          +0.02
+USTEC_IB_tuned          -0.01          +1.00          +0.01          -0.01          +0.01          +0.03          +0.04
+ BTC_ShockCont          -0.02          +0.01          +1.00          +0.04          +0.03          +0.01          +0.01
+ XAU_FlowFixed          -0.01          -0.01          +0.04          +1.00          +0.00          -0.01          +0.01
+    XAU_NR4_D1          +0.04          +0.01          +0.03          +0.00          +1.00          -0.02          -0.06
+XAU_UBS_ATR_ro          +0.03          +0.03          +0.01          -0.01          -0.02          +1.00          +0.69
+XAU_UBS_ATR_g3          +0.02          +0.04          +0.01          +0.01          -0.06          +0.69          +1.00
+
+== Core 5 synchronous portfolios ==
+EW5 equal cap3 skip                n=3319 Net= +246.2 Ann6= +41.0 DD= 24.9 Cal=1.65 tpd=1.51 PosM=69% WstM=-14.6 CL=10 maxOpen=3/3.0R skipCap=273 scale=0 | 2021:+42 2022:+28 2023:+71 2024:+22 2025:+67 2026:+17
+   robust: EW5 equal cap3 skip       [CAP] n=3319 Net= +246.2 Ann6= +41.0 DD= 24.9 Cal=1.65 PF=1.25 tpd=1.51 PosM=69% WstM=-14.6 CL=10 MaxShare=  1.5% W99=+240/1.24 drop1%=+173/1.17 drop5t=+231 drop5%=-75/0.93 CI[+0.046,+0.103] PosY=6/6 PosQ=20/24 | 2021:+42 2022:+28 2023:+71 2024:+22 2025:+67 2026:+17
+   STRESS 1.5x: n=3319 Net=+187.6 Ann=+31.3 DD=29.7 Cal=1.05 PosM=68% WstM=-15.3 maxOpen=3/3.0
+   STRESS 2.0x: n=3319 Net=+129.5 Ann=+21.6 DD=34.7 Cal=0.62 PosM=57% WstM=-15.9 maxOpen=3/3.0
+EW5 equal cap3 scale               n=3319 Net= +246.2 Ann6= +41.0 DD= 24.9 Cal=1.65 tpd=1.51 PosM=69% WstM=-14.6 CL=10 maxOpen=3/3.0R skipCap=273 scale=0 | 2021:+42 2022:+28 2023:+71 2024:+22 2025:+67 2026:+17
+   robust: EW5 equal cap3 scale      [CAP] n=3319 Net= +246.2 Ann6= +41.0 DD= 24.9 Cal=1.65 PF=1.25 tpd=1.51 PosM=69% WstM=-14.6 CL=10 MaxShare=  1.5% W99=+240/1.24 drop1%=+173/1.17 drop5t=+231 drop5%=-75/0.93 CI[+0.046,+0.103] PosY=6/6 PosQ=20/24 | 2021:+42 2022:+28 2023:+71 2024:+22 2025:+67 2026:+17
+   STRESS 1.5x: n=3319 Net=+187.6 Ann=+31.3 DD=29.7 Cal=1.05 PosM=68% WstM=-15.3 maxOpen=3/3.0
+   STRESS 2.0x: n=3319 Net=+129.5 Ann=+21.6 DD=34.7 Cal=0.62 PosM=57% WstM=-15.9 maxOpen=3/3.0
+RP5 invVol15 clip.25-1.5 cap3      n=3047 Net= +207.4 Ann6= +34.6 DD= 21.5 Cal=1.61 tpd=1.39 PosM=72% WstM=-13.1 CL= 9 maxOpen=5/3.0R skipCap=545 scale=0 | 2021:+23 2022:+30 2023:+49 2024:+25 2025:+64 2026:+16
+   robust: RP5 invVol15 clip.25-1.5 cap3[CAP] n=3047 Net= +207.4 Ann6= +34.6 DD= 21.5 Cal=1.61 PF=1.28 tpd=1.39 PosM=72% WstM=-13.1 CL= 9 MaxShare=  2.1% W99=+184/1.25 drop1%=+122/1.16 drop5t=+188 drop5%=-85/0.89 CI[+0.042,+0.094] PosY=6/6 PosQ=21/24 | 2021:+23 2022:+30 2023:+49 2024:+25 2025:+64 2026:+16
+   STRESS 1.5x: n=3047 Net=+163.1 Ann=+27.2 DD=25.3 Cal=1.07 PosM=61% WstM=-13.7 maxOpen=5/3.0
+   STRESS 2.0x: n=3047 Net=+119.2 Ann=+19.9 DD=29.7 Cal=0.67 PosM=57% WstM=-14.3 maxOpen=5/3.0
+RP5 invVol15 scale cap3            n=3257 Net= +212.2 Ann6= +35.4 DD= 22.0 Cal=1.61 tpd=1.49 PosM=74% WstM=-14.2 CL=10 maxOpen=5/3.0R skipCap=335 scale=223 | 2021:+24 2022:+27 2023:+54 2024:+26 2025:+66 2026:+16
+   robust: RP5 invVol15 scale cap3   [CAP] n=3257 Net= +212.2 Ann6= +35.4 DD= 22.0 Cal=1.61 PF=1.27 tpd=1.49 PosM=74% WstM=-14.2 CL=10 MaxShare=  2.1% W99=+188/1.24 drop1%=+123/1.16 drop5t=+192 drop5%=-95/0.88 CI[+0.040,+0.092] PosY=6/6 PosQ=21/24 | 2021:+24 2022:+27 2023:+54 2024:+26 2025:+66 2026:+16
+   STRESS 1.5x: n=3257 Net=+165.8 Ann=+27.6 DD=25.9 Cal=1.07 PosM=64% WstM=-14.8 maxOpen=5/3.0
+   STRESS 2.0x: n=3257 Net=+119.7 Ann=+19.9 DD=30.4 Cal=0.66 PosM=58% WstM=-15.4 maxOpen=5/3.0
+RP5 invVol15 cap2.5                n=2920 Net= +179.0 Ann6= +29.8 DD= 18.5 Cal=1.61 tpd=1.33 PosM=71% WstM=-11.7 CL= 9 maxOpen=4/2.5R skipCap=672 scale=0 | 2021:+23 2022:+25 2023:+44 2024:+19 2025:+50 2026:+19
+   robust: RP5 invVol15 cap2.5       [CAP] n=2920 Net= +179.0 Ann6= +29.8 DD= 18.5 Cal=1.61 PF=1.25 tpd=1.33 PosM=71% WstM=-11.7 CL= 9 MaxShare=  2.3% W99=+162/1.23 drop1%=+103/1.14 drop5t=+161 drop5%=-93/0.87 CI[+0.036,+0.088] PosY=6/6 PosQ=20/24 | 2021:+23 2022:+25 2023:+44 2024:+19 2025:+50 2026:+19
+   STRESS 1.5x: n=2920 Net=+136.5 Ann=+22.7 DD=19.7 Cal=1.15 PosM=60% WstM=-12.2 maxOpen=4/2.5
+   STRESS 2.0x: n=2920 Net=+94.3 Ann=+15.7 DD=20.9 Cal=0.75 PosM=57% WstM=-12.8 maxOpen=4/2.5
+RP5 invVol15 cap4                  n=3429 Net= +221.3 Ann6= +36.9 DD= 21.0 Cal=1.75 tpd=1.56 PosM=71% WstM=-14.6 CL=10 maxOpen=5/4.0R skipCap=163 scale=0 | 2021:+24 2022:+27 2023:+54 2024:+29 2025:+65 2026:+21
+   robust: RP5 invVol15 cap4         [CAP] n=3429 Net= +221.3 Ann6= +36.9 DD= 21.0 Cal=1.75 PF=1.26 tpd=1.56 PosM=71% WstM=-14.6 CL=10 MaxShare=  2.0% W99=+195/1.23 drop1%=+126/1.15 drop5t=+201 drop5%=-109/0.87 CI[+0.040,+0.090] PosY=6/6 PosQ=21/24 | 2021:+24 2022:+27 2023:+54 2024:+29 2025:+65 2026:+21
+   STRESS 1.5x: n=3429 Net=+171.4 Ann=+28.6 DD=23.6 Cal=1.21 PosM=67% WstM=-15.2 maxOpen=5/4.0
+   STRESS 2.0x: n=3429 Net=+121.9 Ann=+20.3 DD=27.6 Cal=0.74 PosM=60% WstM=-15.9 maxOpen=5/4.0
+RP5 invDD250 clip.25-1.5 cap3      n=3130 Net= +189.3 Ann6= +31.6 DD= 27.9 Cal=1.13 tpd=1.43 PosM=69% WstM=-15.3 CL= 9 maxOpen=4/3.0R skipCap=462 scale=0 | 2021:+25 2022:+26 2023:+41 2024:+24 2025:+66 2026:+8
+   robust: RP5 invDD250 clip.25-1.5 cap3[CAP] n=3130 Net= +189.3 Ann6= +31.6 DD= 27.9 Cal=1.13 PF=1.26 tpd=1.43 PosM=69% WstM=-15.3 CL= 9 MaxShare=  2.4% W99=+168/1.23 drop1%=+96/1.13 drop5t=+169 drop5%=-111/0.84 CI[+0.036,+0.084] PosY=6/6 PosQ=21/24 | 2021:+25 2022:+26 2023:+41 2024:+24 2025:+66 2026:+8
+   STRESS 1.5x: n=3130 Net=+148.2 Ann=+24.7 DD=31.9 Cal=0.77 PosM=62% WstM=-15.8 maxOpen=4/3.0
+   STRESS 2.0x: n=3130 Net=+107.4 Ann=+17.9 DD=35.9 Cal=0.50 PosM=61% WstM=-16.4 maxOpen=4/3.0
+RP5 invDD250 cap2.5                n=2984 Net= +149.7 Ann6= +24.9 DD= 24.8 Cal=1.01 tpd=1.36 PosM=68% WstM=-14.5 CL= 9 maxOpen=4/2.5R skipCap=608 scale=0 | 2021:+23 2022:+30 2023:+38 2024:+11 2025:+41 2026:+6
+   robust: RP5 invDD250 cap2.5       [CAP] n=2984 Net= +149.7 Ann6= +24.9 DD= 24.8 Cal=1.01 PF=1.22 tpd=1.36 PosM=68% WstM=-14.5 CL= 9 MaxShare=  2.8% W99=+128/1.19 drop1%=+68/1.10 drop5t=+132 drop5%=-123/0.82 CI[+0.026,+0.074] PosY=6/6 PosQ=18/24 | 2021:+23 2022:+30 2023:+38 2024:+11 2025:+41 2026:+6
+   STRESS 1.5x: n=2984 Net=+110.3 Ann=+18.4 DD=28.0 Cal=0.66 PosM=62% WstM=-15.0 maxOpen=4/2.5
+   STRESS 2.0x: n=2984 Net=+71.2 Ann=+11.9 DD=31.3 Cal=0.38 PosM=61% WstM=-15.5 maxOpen=4/2.5
+RP5 invDD250 cap4                  n=3450 Net= +197.5 Ann6= +32.9 DD= 30.2 Cal=1.09 tpd=1.57 PosM=69% WstM=-14.8 CL=10 maxOpen=5/4.0R skipCap=142 scale=0 | 2021:+25 2022:+29 2023:+40 2024:+27 2025:+67 2026:+10
+   robust: RP5 invDD250 cap4         [CAP] n=3450 Net= +197.5 Ann6= +32.9 DD= 30.2 Cal=1.09 PF=1.25 tpd=1.57 PosM=69% WstM=-14.8 CL=10 MaxShare=  2.3% W99=+175/1.22 drop1%=+97/1.12 drop5t=+178 drop5%=-135/0.83 CI[+0.034,+0.081] PosY=6/6 PosQ=20/24 | 2021:+25 2022:+29 2023:+40 2024:+27 2025:+67 2026:+10
+   STRESS 1.5x: n=3450 Net=+151.9 Ann=+25.3 DD=33.8 Cal=0.75 PosM=62% WstM=-15.4 maxOpen=5/4.0
+   STRESS 2.0x: n=3450 Net=+106.5 Ann=+17.8 DD=37.5 Cal=0.47 PosM=58% WstM=-16.0 maxOpen=5/4.0
+
+== Add robust ATR-UBS gated (Task 1 Variant B) sensitivity ==
+EW6 +XAU_UBS_ATR_robust            n=4585 Net= +366.0 Ann6= +61.0 DD= 26.1 Cal=2.34 tpd=2.09 PosM=82% WstM=-12.3 CL= 9 maxOpen=3/3.0R skipCap=829 scale=0 | 2021:+51 2022:+53 2023:+78 2024:+28 2025:+96 2026:+60
+   robust: EW6 +XAU_UBS_ATR_robust   [CAP] n=4585 Net= +366.0 Ann6= +61.0 DD= 26.1 Cal=2.34 PF=1.31 tpd=2.09 PosM=82% WstM=-12.3 CL= 9 MaxShare=  1.0% W99=+359/1.31 drop1%=+269/1.23 drop5t=+351 drop5%=-51/0.96 CI[+0.058,+0.102] PosY=6/6 PosQ=22/24 | 2021:+51 2022:+53 2023:+78 2024:+28 2025:+96 2026:+60
+   STRESS 1.5x: n=4585 Net=+283.4 Ann=+47.2 DD=28.9 Cal=1.64 PosM=72% WstM=-13.1 maxOpen=3/3.0
+   STRESS 2.0x: n=4584 Net=+204.2 Ann=+34.0 DD=31.5 Cal=1.08 PosM=64% WstM=-14.0 maxOpen=3/3.0
+RP6 +XAU_UBS_ATR_robust invVol cap3 n=4160 Net= +324.8 Ann6= +54.1 DD= 17.9 Cal=3.02 tpd=1.90 PosM=81% WstM=-10.7 CL= 9 maxOpen=5/3.0R skipCap=1254 scale=0 | 2021:+41 2022:+47 2023:+60 2024:+32 2025:+91 2026:+54
+   robust: RP6 +XAU_UBS_ATR_robust invVol cap3[CAP] n=4160 Net= +324.8 Ann6= +54.1 DD= 17.9 Cal=3.02 PF=1.37 tpd=1.90 PosM=81% WstM=-10.7 CL= 9 MaxShare=  1.4% W99=+299/1.34 drop1%=+216/1.24 drop5t=+305 drop5%=-54/0.94 CI[+0.057,+0.099] PosY=6/6 PosQ=21/24 | 2021:+41 2022:+47 2023:+60 2024:+32 2025:+91 2026:+54
+   STRESS 1.5x: n=4161 Net=+259.5 Ann=+43.3 DD=19.8 Cal=2.18 PosM=72% WstM=-11.4 maxOpen=5/3.0
+   STRESS 2.0x: n=4161 Net=+197.2 Ann=+32.9 DD=21.7 Cal=1.51 PosM=65% WstM=-12.1 maxOpen=5/3.0
+RP6 +XAU_UBS_ATR_robust x0.5 invVol cap3 n=4490 Net= +295.2 Ann6= +49.2 DD= 17.2 Cal=2.86 tpd=2.05 PosM=85% WstM=-11.0 CL= 9 maxOpen=6/3.0R skipCap=924 scale=0 | 2021:+41 2022:+40 2023:+56 2024:+30 2025:+87 2026:+42
+   robust: RP6 +XAU_UBS_ATR_robust x0.5 invVol cap3[CAP] n=4490 Net= +295.2 Ann6= +49.2 DD= 17.2 Cal=2.86 PF=1.35 tpd=2.05 PosM=85% WstM=-11.0 CL= 9 MaxShare=  1.5% W99=+269/1.32 drop1%=+180/1.21 drop5t=+275 drop5%=-105/0.88 CI[+0.048,+0.085] PosY=6/6 PosQ=20/24 | 2021:+41 2022:+40 2023:+56 2024:+30 2025:+87 2026:+42
+   STRESS 1.5x: n=4490 Net=+236.9 Ann=+39.5 DD=18.9 Cal=2.08 PosM=74% WstM=-11.6 maxOpen=6/3.0
+   STRESS 2.0x: n=4490 Net=+180.4 Ann=+30.1 DD=20.7 Cal=1.45 PosM=64% WstM=-12.3 maxOpen=6/3.0
+EW6 +XAU_UBS_ATR_g30               n=5598 Net= +438.8 Ann6= +73.1 DD= 28.3 Cal=2.58 tpd=2.55 PosM=79% WstM=-15.1 CL= 9 maxOpen=3/3.0R skipCap=1182 scale=0 | 2021:+61 2022:+62 2023:+86 2024:+43 2025:+112 2026:+75
+   robust: EW6 +XAU_UBS_ATR_g30      [CAP] n=5598 Net= +438.8 Ann6= +73.1 DD= 28.3 Cal=2.58 PF=1.33 tpd=2.55 PosM=79% WstM=-15.1 CL= 9 MaxShare=  0.8% W99=+432/1.33 drop1%=+322/1.24 drop5t=+424 drop5%=-51/0.96 CI[+0.060,+0.097] PosY=6/6 PosQ=22/24 | 2021:+61 2022:+62 2023:+86 2024:+43 2025:+112 2026:+75
+   STRESS 1.5x: n=5599 Net=+339.3 Ann=+56.6 DD=31.4 Cal=1.80 PosM=75% WstM=-16.5 maxOpen=3/3.0
+   STRESS 2.0x: n=5597 Net=+239.2 Ann=+39.9 DD=34.3 Cal=1.16 PosM=65% WstM=-17.7 maxOpen=3/3.0
+RP6 +XAU_UBS_ATR_g30 invVol cap3   n=5394 Net= +353.6 Ann6= +58.9 DD= 21.6 Cal=2.73 tpd=2.46 PosM=79% WstM=-15.4 CL= 9 maxOpen=5/3.0R skipCap=1386 scale=0 | 2021:+51 2022:+50 2023:+64 2024:+34 2025:+100 2026:+56
+   robust: RP6 +XAU_UBS_ATR_g30 invVol cap3[CAP] n=5394 Net= +353.6 Ann6= +58.9 DD= 21.6 Cal=2.73 PF=1.36 tpd=2.46 PosM=79% WstM=-15.4 CL= 9 MaxShare=  1.3% W99=+325/1.33 drop1%=+219/1.22 drop5t=+334 drop5%=-107/0.89 CI[+0.050,+0.081] PosY=6/6 PosQ=22/24 | 2021:+51 2022:+50 2023:+64 2024:+34 2025:+100 2026:+56
+   STRESS 1.5x: n=5395 Net=+279.7 Ann=+46.6 DD=23.9 Cal=1.95 PosM=76% WstM=-16.5 maxOpen=5/3.0
+   STRESS 2.0x: n=5394 Net=+207.0 Ann=+34.5 DD=26.0 Cal=1.32 PosM=72% WstM=-17.4 maxOpen=5/3.0
+RP6 +XAU_UBS_ATR_g30 x0.5 invVol cap3 n=5732 Net= +304.2 Ann6= +50.7 DD= 19.0 Cal=2.67 tpd=2.62 PosM=79% WstM=-12.2 CL=11 maxOpen=6/3.0R skipCap=1048 scale=0 | 2021:+44 2022:+40 2023:+61 2024:+32 2025:+88 2026:+40
+   robust: RP6 +XAU_UBS_ATR_g30 x0.5 invVol cap3[CAP] n=5732 Net= +304.2 Ann6= +50.7 DD= 19.0 Cal=2.67 PF=1.34 tpd=2.62 PosM=79% WstM=-12.2 CL=11 MaxShare=  1.5% W99=+275/1.30 drop1%=+162/1.18 drop5t=+284 drop5%=-177/0.80 CI[+0.038,+0.069] PosY=6/6 PosQ=21/24 | 2021:+44 2022:+40 2023:+61 2024:+32 2025:+88 2026:+40
+   STRESS 1.5x: n=5732 Net=+241.2 Ann=+40.2 DD=21.0 Cal=1.92 PosM=74% WstM=-13.1 maxOpen=6/3.0
+   STRESS 2.0x: n=5730 Net=+179.1 Ann=+29.9 DD=22.9 Cal=1.30 PosM=68% WstM=-13.9 maxOpen=6/3.0
+RP7 +both UBS invVol cap3          n=5553 Net= +393.4 Ann6= +65.6 DD= 27.0 Cal=2.43 tpd=2.53 PosM=83% WstM=-19.3 CL= 9 maxOpen=5/3.0R skipCap=3049 scale=0 | 2021:+51 2022:+60 2023:+61 2024:+39 2025:+113 2026:+69
+   robust: RP7 +both UBS invVol cap3 [CAP] n=5553 Net= +393.4 Ann6= +65.6 DD= 27.0 Cal=2.43 PF=1.37 tpd=2.53 PosM=83% WstM=-19.3 CL= 9 MaxShare=  1.1% W99=+363/1.34 drop1%=+252/1.23 drop5t=+373 drop5%=-97/0.91 CI[+0.054,+0.088] PosY=6/6 PosQ=22/24 | 2021:+51 2022:+60 2023:+61 2024:+39 2025:+113 2026:+69
+   STRESS 1.5x: n=5552 Net=+310.2 Ann=+51.7 DD=29.6 Cal=1.74 PosM=79% WstM=-20.5 maxOpen=5/3.0
+   STRESS 2.0x: n=5551 Net=+227.0 Ann=+37.8 DD=32.2 Cal=1.18 PosM=74% WstM=-21.6 maxOpen=5/3.0

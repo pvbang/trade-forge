@@ -1,0 +1,28 @@
+=== Rolling WFO test folds (rules fixed a priori; test windows 2023H1..2026H2) ===
+
+## NY-ORE
+  fold 2023H1: n= 56 WR= 62.5% PF=1.42 expR=+0.080 netR=  +4.5
+  fold 2023H2: n= 47 WR= 55.3% PF=1.33 expR=+0.068 netR=  +3.2
+  fold 2024H1: n= 55 WR= 63.6% PF=1.02 expR=+0.006 netR=  +0.3
+  fold 2024H2: n= 57 WR= 63.2% PF=1.04 expR=+0.007 netR=  +0.4
+  fold 2025H1: n= 62 WR= 64.5% PF=0.76 expR=-0.065 netR=  -4.0
+  fold 2025H2: n= 66 WR= 68.2% PF=1.67 expR=+0.112 netR=  +7.4
+  fold 2026H1: n= 66 WR= 66.7% PF=1.20 expR=+0.046 netR=  +3.0
+  fold 2026H2: n= 63 WR= 60.3% PF=0.80 expR=-0.049 netR=  -3.1
+  STITCHED 2023-2026:                            n= 472 WR= 63.3% PF=1.11 expR=+0.025 netR= +11.6 maxCL= 5 tpd=0.32
+
+## NY-ORE+SilverLead(vr>1)
+  fold 2023H1: n=150 WR= 51.3% PF=1.00 expR=-0.000 netR=  -0.0
+  fold 2023H2: n=145 WR= 46.2% PF=0.90 expR=-0.035 netR=  -5.0
+  fold 2024H1: n=149 WR= 51.0% PF=1.10 expR=+0.030 netR=  +4.4
+  fold 2024H2: n=145 WR= 57.2% PF=1.10 expR=+0.022 netR=  +3.1
+  fold 2025H1: n=147 WR= 57.8% PF=1.08 expR=+0.018 netR=  +2.7
+  fold 2025H2: n=146 WR= 63.0% PF=1.67 expR=+0.135 netR= +19.8
+  fold 2026H1: n=145 WR= 55.2% PF=0.92 expR=-0.025 netR=  -3.6
+  fold 2026H2: n=158 WR= 51.3% PF=0.96 expR=-0.011 netR=  -1.8
+  STITCHED 2023-2026:                            n=1185 WR= 54.1% PF=1.06 expR=+0.017 netR= +19.6 maxCL= 7 tpd=0.81
+
+=== Additional Phase 2 candidates (full 2021-2026 tick-exact) ===
+QuietBarLong tv<-0.8 h60   n=6827 WR= 42.4% PF=0.74 expR=-0.059 netR=-399.5 maxCL=19 tpd=3.12
+SilverLead xz>2.5 h60      n=2854 WR= 46.8% PF=0.99 expR=-0.004 netR= -10.9 maxCL=10 tpd=1.30
+NY-ORE + flowexit(w .2)    n= 645 WR= 60.2% PF=1.20 expR=+0.039 netR= +25.3 maxCL= 7 tpd=0.29

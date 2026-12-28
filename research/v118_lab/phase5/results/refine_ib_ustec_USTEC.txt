@@ -1,0 +1,54 @@
+== USTEC IB refinement grid (40 configs, tick-exact, base cost) ==
+sl0.75 tp2.0 tr=with dir=both off=0.05 exp=36 n= 788 net=  +63.4 seg[IS +63.6/1.34 VAL -2.5/0.96 OOS +2.3/1.04] sh=7.7% w99=+59 d1=+43 ci[+0.012,+0.154] Q14/24 Y5/6
+sl0.75 tp2.0 tr=none dir=both off=0.05 exp=36 n=1551 net=  +63.3 seg[IS +47.6/1.12 VAL +6.2/1.05 OOS +9.6/1.08] sh=7.8% w99=+58 d1=+26 ci[-0.011,+0.091] Q16/24 Y6/6
+sl1.0 tp1.5 tr=none dir=both off=0.05 exp=36 n=1551 net=  +62.8 seg[IS +46.2/1.15 VAL +6.7/1.07 OOS +10.0/1.11] sh=5.9% w99=+59 d1=+35 ci[-0.001,+0.081] Q19/24 Y6/6
+sl0.75 tp2.5 tr=with dir=both off=0.05 exp=36 n= 788 net=  +62.7 seg[IS +61.2/1.33 VAL -2.6/0.96 OOS +4.1/1.07] sh=7.8% w99=+59 d1=+39 ci[+0.008,+0.152] Q14/24 Y5/6
+sl1.0 tp1.5 tr=with dir=both off=0.1 exp=48 n= 817 net=  +58.9 seg[IS +57.0/1.37 VAL -1.8/0.96 OOS +3.8/1.08] sh=6.2% w99=+55 d1=+42 ci[+0.016,+0.132] Q20/24 Y5/6
+sl0.75 tp3.0 tr=with dir=both off=0.05 exp=36 n= 788 net=  +58.3 seg[IS +61.0/1.33 VAL -3.1/0.95 OOS +0.4/1.01] sh=8.4% w99=+56 d1=+32 ci[+0.001,+0.147] Q14/24 Y5/6
+sl0.75 tp1.5 tr=with dir=both off=0.1 exp=48 n= 817 net=  +56.0 seg[IS +55.7/1.30 VAL +0.9/1.01 OOS -0.6/0.99] sh=8.7% w99=+50 d1=+36 ci[+0.005,+0.136] Q17/24 Y5/6
+sl0.75 tp2.5 tr=none dir=both off=0.05 exp=36 n=1551 net=  +54.7 seg[IS +42.8/1.11 VAL +3.5/1.03 OOS +8.4/1.07] sh=9.0% w99=+51 d1=+11 ci[-0.019,+0.085] Q16/24 Y6/6
+sl0.75 tp1.5 tr=none dir=both off=0.05 exp=36 n=1551 net=  +52.2 seg[IS +40.0/1.10 VAL +6.3/1.05 OOS +5.9/1.05] sh=9.4% w99=+45 d1=+21 ci[-0.016,+0.081] Q14/24 Y5/6
+sl0.75 tp1.5 tr=with dir=both off=0.05 exp=36 n= 788 net=  +48.5 seg[IS +51.7/1.29 VAL -1.3/0.98 OOS -1.9/0.97] sh=10.1% w99=+42 d1=+30 ci[-0.003,+0.132] Q16/24 Y5/6
+sl0.5 tp3.0 tr=with dir=both off=0.05 exp=36 n= 788 net=  +47.8 seg[IS +48.2/1.19 VAL -6.4/0.92 OOS +6.0/1.07] sh=9.5% w99=+46 d1=+22 ci[-0.029,+0.157] Q15/24 Y4/6
+sl1.0 tp2.0 tr=none dir=both off=0.05 exp=36 n=1551 net=  +47.1 seg[IS +36.1/1.11 VAL +1.7/1.02 OOS +9.4/1.11] sh=7.8% w99=+44 d1=+13 ci[-0.013,+0.072] Q19/24 Y5/6
+sl1.0 tp1.5 tr=with dir=both off=0.05 exp=36 n= 788 net=  +47.0 seg[IS +50.9/1.35 VAL -4.3/0.92 OOS +0.3/1.01] sh=7.8% w99=+44 d1=+32 ci[+0.002,+0.117] Q16/24 Y5/6
+sl0.75 tp3.0 tr=none dir=both off=0.05 exp=36 n=1551 net=  +46.0 seg[IS +36.1/1.09 VAL +4.9/1.04 OOS +5.1/1.04] sh=10.7% w99=+44 d1=-4 ci[-0.023,+0.081] Q14/24 Y5/6
+sl1.0 tp2.0 tr=with dir=both off=0.05 exp=36 n= 788 net=  +44.9 seg[IS +47.5/1.32 VAL -4.0/0.93 OOS +1.4/1.03] sh=8.2% w99=+43 d1=+27 ci[-0.003,+0.117] Q15/24 Y5/6
+sl1.0 tp3.0 tr=none dir=both off=0.05 exp=36 n=1551 net=  +43.8 seg[IS +36.4/1.11 VAL +3.2/1.03 OOS +4.1/1.05] sh=8.4% w99=+42 d1=-4 ci[-0.016,+0.070] Q19/24 Y5/6
+sl1.0 tp2.5 tr=with dir=both off=0.05 exp=36 n= 788 net=  +43.3 seg[IS +48.8/1.33 VAL -4.6/0.91 OOS -0.9/0.98] sh=8.5% w99=+42 d1=+22 ci[-0.005,+0.113] Q16/24 Y4/6
+sl1.0 tp2.5 tr=none dir=both off=0.05 exp=36 n=1551 net=  +42.7 seg[IS +35.7/1.11 VAL +1.4/1.01 OOS +5.6/1.06] sh=8.6% w99=+41 d1=+2 ci[-0.017,+0.069] Q19/24 Y5/6
+sl1.0 tp3.0 tr=with dir=both off=0.05 exp=36 n= 788 net=  +42.7 seg[IS +46.9/1.31 VAL -3.8/0.93 OOS -0.4/0.99] sh=8.6% w99=+41 d1=+18 ci[-0.006,+0.114] Q14/24 Y5/6
+sl0.5 tp3.0 tr=none dir=both off=0.05 exp=36 n=1551 net=  +40.1 seg[IS +27.0/1.05 VAL -4.5/0.97 OOS +17.6/1.11] sh=11.4% w99=+37 d1=-11 ci[-0.043,+0.095] Q13/24 Y4/6
+sl1.0 tp1.5 tr=with dir=both off=0.0 exp=24 n= 743 net=  +40.0 seg[IS +46.2/1.32 VAL -4.9/0.91 OOS -1.3/0.97] sh=9.3% w99=+37 d1=+25 ci[-0.005,+0.115] Q15/24 Y4/6
+sl0.75 tp2.0 tr=with dir=long off=0.05 exp=36 n= 554 net=  +37.6 seg[IS +45.8/1.37 VAL -10.1/0.80 OOS +1.9/1.06] sh=6.0% w99=+37 d1=+25 ci[-0.013,+0.147] Q13/24 Y4/6
+sl0.5 tp2.5 tr=with dir=both off=0.05 exp=36 n= 788 net=  +31.9 seg[IS +37.4/1.14 VAL -11.1/0.87 OOS +5.6/1.07] sh=14.3% w99=+29 d1=+9 ci[-0.046,+0.132] Q14/24 Y4/6
+sl1.25 tp3.0 tr=with dir=both off=0.05 exp=36 n= 788 net=  +31.1 seg[IS +36.2/1.28 VAL -3.6/0.92 OOS -1.4/0.96] sh=9.6% w99=+27 d1=+10 ci[-0.011,+0.090] Q13/24 Y5/6
+sl0.75 tp1.5 tr=with dir=both off=0.0 exp=24 n= 743 net=  +31.0 seg[IS +43.9/1.25 VAL -6.7/0.90 OOS -6.2/0.89] sh=10.2% w99=+29 d1=+17 ci[-0.026,+0.110] Q15/24 Y4/6
+sl1.25 tp2.5 tr=with dir=both off=0.05 exp=36 n= 788 net=  +30.4 seg[IS +35.7/1.28 VAL -3.3/0.93 OOS -1.9/0.95] sh=9.7% w99=+29 d1=+10 ci[-0.011,+0.089] Q13/24 Y5/6
+sl1.0 tp1.5 tr=with dir=long off=0.05 exp=36 n= 554 net=  +30.1 seg[IS +38.8/1.41 VAL -8.2/0.80 OOS -0.5/0.98] sh=5.6% w99=+30 d1=+21 ci[-0.012,+0.116] Q14/24 Y4/6
+sl1.25 tp3.0 tr=none dir=both off=0.05 exp=36 n=1551 net=  +29.5 seg[IS +25.7/1.09 VAL +1.6/1.02 OOS +2.3/1.03] sh=10.1% w99=+19 d1=-15 ci[-0.016,+0.057] Q17/24 Y5/6
+sl0.75 tp1.5 tr=with dir=long off=0.05 exp=36 n= 554 net=  +27.8 seg[IS +36.6/1.30 VAL -10.6/0.79 OOS +1.7/1.05] sh=8.1% w99=+27 d1=+18 ci[-0.027,+0.124] Q14/24 Y3/6
+sl1.25 tp1.5 tr=with dir=both off=0.05 exp=36 n= 788 net=  +27.4 seg[IS +31.7/1.25 VAL -3.8/0.91 OOS -0.4/0.99] sh=10.7% w99=+25 d1=+13 ci[-0.014,+0.084] Q13/24 Y5/6
+sl1.25 tp2.5 tr=none dir=both off=0.05 exp=36 n=1551 net=  +27.4 seg[IS +24.0/1.09 VAL +0.9/1.01 OOS +2.5/1.03] sh=10.8% w99=+26 d1=-13 ci[-0.018,+0.054] Q17/24 Y4/6
+sl1.25 tp1.5 tr=none dir=both off=0.05 exp=36 n=1551 net=  +27.3 seg[IS +20.7/1.08 VAL +0.5/1.01 OOS +6.1/1.08] sh=10.8% w99=+25 d1=+1 ci[-0.017,+0.054] Q15/24 Y4/6
+sl1.25 tp2.0 tr=with dir=both off=0.05 exp=36 n= 788 net=  +27.0 seg[IS +33.5/1.26 VAL -4.0/0.91 OOS -2.4/0.94] sh=10.9% w99=+26 d1=+10 ci[-0.016,+0.085] Q13/24 Y4/6
+sl1.0 tp2.0 tr=with dir=long off=0.05 exp=36 n= 554 net=  +27.0 seg[IS +36.4/1.37 VAL -9.2/0.77 OOS -0.2/0.99] sh=7.6% w99=+27 d1=+15 ci[-0.018,+0.114] Q16/24 Y4/6
+sl1.25 tp2.0 tr=none dir=both off=0.05 exp=36 n=1551 net=  +21.2 seg[IS +18.7/1.07 VAL -0.8/0.99 OOS +3.4/1.05] sh=13.9% w99=+20 d1=-11 ci[-0.021,+0.050] Q17/24 Y4/6
+sl0.5 tp2.5 tr=none dir=both off=0.05 exp=36 n=1551 net=  +11.6 seg[IS +9.8/1.02 VAL -14.2/0.91 OOS +16.0/1.10] sh=39.4% w99=+8 d1=-31 ci[-0.056,+0.073] Q12/24 Y3/6
+sl0.5 tp2.0 tr=with dir=both off=0.05 exp=36 n= 788 net=  +10.7 seg[IS +20.0/1.08 VAL -7.3/0.91 OOS -2.0/0.98] sh=22.2% w99=+10 d1=-6 ci[-0.070,+0.098] Q12/24 Y3/6
+sl0.5 tp1.5 tr=none dir=both off=0.05 exp=36 n=1551 net=   +6.6 seg[IS -3.3/0.99 VAL +9.6/1.06 OOS +0.3/1.00] sh=37.3% w99=+2 d1=-22 ci[-0.052,+0.059] Q13/24 Y3/6
+sl0.5 tp1.5 tr=with dir=both off=0.05 exp=36 n= 788 net=   +6.3 seg[IS +18.1/1.07 VAL +0.6/1.01 OOS -12.4/0.84] sh=37.7% w99=+3 d1=-8 ci[-0.069,+0.086] Q12/24 Y4/6
+sl0.5 tp2.0 tr=none dir=both off=0.05 exp=36 n=1551 net=   +2.1 seg[IS -8.6/0.98 VAL -3.6/0.98 OOS +14.3/1.09] sh=119.4% w99=+0 d1=-32 ci[-0.059,+0.060] Q10/24 Y3/6
+-- stress wrappers on top candidates --
+  STRESS 1.5x {'sl_frac': 0.75, 'tp_r': 2.0, 'trend': 'with', 'direction': 'both'}: n=788 Net=+46.7 PF=1.15 DD=19.4 seg[IS +51.8 VAL -5.4 OOS +0.3]
+  STRESS 2.0x {'sl_frac': 0.75, 'tp_r': 2.0, 'trend': 'with', 'direction': 'both'}: n=788 Net=+30.1 PF=1.09 DD=22.4 seg[IS +40.2 VAL -8.3 OOS -1.7]
+  STRESS 1.5x {'sl_frac': 0.75, 'tp_r': 2.0, 'trend': 'none', 'direction': 'both'}: n=1551 Net=+31.3 PF=1.05 DD=30.1 seg[IS +24.8 VAL +0.9 OOS +5.7]
+  STRESS 2.0x {'sl_frac': 0.75, 'tp_r': 2.0, 'trend': 'none', 'direction': 'both'}: n=1551 Net=-0.3 PF=1.00 DD=47.3 seg[IS +2.3 VAL -4.4 OOS +1.8]
+  STRESS 1.5x {'sl_frac': 1.0, 'tp_r': 1.5, 'trend': 'none', 'direction': 'both'}: n=1551 Net=+38.8 PF=1.08 DD=24.9 seg[IS +29.0 VAL +2.6 OOS +7.1]
+  STRESS 2.0x {'sl_frac': 1.0, 'tp_r': 1.5, 'trend': 'none', 'direction': 'both'}: n=1551 Net=+14.8 PF=1.03 DD=27.6 seg[IS +12.0 VAL -1.3 OOS +4.2]
+  STRESS 1.5x {'sl_frac': 0.75, 'tp_r': 2.5, 'trend': 'with', 'direction': 'both'}: n=788 Net=+45.8 PF=1.14 DD=18.7 seg[IS +49.3 VAL -5.6 OOS +2.0]
+  STRESS 2.0x {'sl_frac': 0.75, 'tp_r': 2.5, 'trend': 'with', 'direction': 'both'}: n=788 Net=+29.1 PF=1.09 DD=22.4 seg[IS +37.6 VAL -8.5 OOS +0.0]
+  STRESS 1.5x {'sl_frac': 1.0, 'tp_r': 1.5, 'trend': 'with', 'direction': 'both', 'offset': 0.1, 'expire': 48}: n=817 Net=+46.0 PF=1.18 DD=11.4 seg[IS +47.8 VAL -4.1 OOS +2.3]
+  STRESS 2.0x {'sl_frac': 1.0, 'tp_r': 1.5, 'trend': 'with', 'direction': 'both', 'offset': 0.1, 'expire': 48}: n=817 Net=+33.1 PF=1.13 DD=12.7 seg[IS +38.7 VAL -6.4 OOS +0.9]
+  STRESS 1.5x {'sl_frac': 0.75, 'tp_r': 3.0, 'trend': 'with', 'direction': 'both'}: n=788 Net=+41.4 PF=1.13 DD=20.3 seg[IS +49.2 VAL -6.1 OOS -1.7]
+  STRESS 2.0x {'sl_frac': 0.75, 'tp_r': 3.0, 'trend': 'with', 'direction': 'both'}: n=788 Net=+24.7 PF=1.08 DD=23.3 seg[IS +37.4 VAL -9.0 OOS -3.7]

@@ -6,3 +6,7 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# v118 quant research workspace: heavy tick/bar data & caches
+research/v118_lab/data/
+research/v118_lab/**/__pycache__/

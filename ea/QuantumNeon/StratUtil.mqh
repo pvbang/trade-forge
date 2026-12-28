@@ -1,6 +1,5 @@
 //+------------------------------------------------------------------+
-//| StratUtil.mqh — shared helpers for indicator-derived strategies  |
-//| (DeMark TD, Market Maker sweep, Pivot & Key Levels)              |
+//| StratUtil.mqh — shared clock, entry gates, M5 trail & risk cap   |
 //+------------------------------------------------------------------+
 #ifndef QN_STRATUTIL_MQH
 #define QN_STRATUTIL_MQH
@@ -25,17 +24,91 @@ bool QN_SuIsUSDST(const MqlDateTime &dt)
    return (m == 3) ? (dt.day > sun) : (dt.day < sun);
 }
 
-int QN_SuServerOffsetMin(datetime serverTime)
+//--- v1.19: auto-detect broker clock offset to GMT from the terminal clocks.
+//    Works for Exness GMT+0, Vantage UTC+2/+3, and other whole/quarter-hour server
+//    offsets without assuming a broker name or a DST calendar. Base offset is inferred
+//    once from the observed (server - GMT) delta; if the broker shifts for US DST the
+//    base is recovered by removing the current DST hour, then re-applied per timestamp.
+int QN_SuObservedOffsetSec()
 {
-   MqlDateTime dt;
-   TimeToStruct(serverTime, dt);
-   return QN_SuIsUSDST(dt) ? 180 : 120;
+   datetime srv = TimeTradeServer();
+   datetime gmt = TimeGMT();
+   if(srv > 0 && gmt > 0)
+   {
+      long diff = (long)srv - (long)gmt;
+      if(diff > -14 * 3600 && diff < 15 * 3600)
+         return (int)(MathRound((double)diff / 900.0) * 900.0);
+   }
+   return -999999;
 }
 
-//--- server time -> broker-clock UTC (session clock used by the EAFree guides)
+int g_suTesterBaseOffSec = 7200; // Tester broker base offset: 7200 (Vantage UTC+2/+3 DST) or 0 (Exness UTC+0)
+
+int QN_SuServerBaseOffsetSec()
+{
+   static datetime lastCalc = 0;
+   static int cachedBase = -999999;
+   datetime nowSrv = TimeTradeServer();
+   // Strategy Tester sets TimeTradeServer()==TimeGMT() (offset 0) regardless of the real
+   // broker clock. Use InpTesterGmt (default 7200 Vantage UTC+2/+3 US-DST; 0 for Exness UTC+0).
+   // Live terminals are auto-detected from the real server/GMT clocks.
+   if(MQLInfoInteger(MQL_TESTER))
+      return g_suTesterBaseOffSec;
+   if(cachedBase != -999999 && lastCalc > 0 && MathAbs((long)nowSrv - (long)lastCalc) < 1800)
+      return cachedBase;
+   int obs = QN_SuObservedOffsetSec();
+   int base = obs;
+   if(obs != -999999)
+   {
+      MqlDateTime d;
+      TimeToStruct(nowSrv, d);
+      bool usDstNow = QN_SuIsUSDST(d);
+      // Only servers at/above GMT+2 can carry the UTC+2/+3 US-DST shift; GMT+0 is constant.
+      if(obs >= 7200 && obs <= 16 * 3600 && usDstNow) base = obs - 3600;
+      cachedBase = base;
+      lastCalc = nowSrv;
+      return base;
+   }
+   // Fallback only if terminal clocks are unavailable/nonsensical:
+   // legacy Vantage-style UTC+2/+3 assumption with US DST.
+   MqlDateTime dt;
+   TimeToStruct(nowSrv, dt);
+   cachedBase = QN_SuIsUSDST(dt) ? 7200 : 7200; // base UTC+2, DST added per timestamp
+   base = cachedBase;
+   lastCalc = nowSrv;
+   return base;
+}
+
+int QN_SuOffsetFromBaseSec(datetime serverTime, int baseSec)
+{
+   if(baseSec <= 0) return baseSec;
+   MqlDateTime dt;
+   TimeToStruct(serverTime, dt);
+   return baseSec + (QN_SuIsUSDST(dt) ? 3600 : 0);
+}
+
+int QN_SuServerOffsetSec(datetime serverTime)
+{
+   int obs = QN_SuObservedOffsetSec();
+   if(obs != -999999)
+   {
+      int base = QN_SuServerBaseOffsetSec();
+      if(base != -999999) return QN_SuOffsetFromBaseSec(serverTime, base);
+      return obs;
+   }
+   int base = QN_SuServerBaseOffsetSec();
+   return QN_SuOffsetFromBaseSec(serverTime, base);
+}
+
+int QN_SuServerOffsetMin(datetime serverTime)
+{
+   return QN_SuServerOffsetSec(serverTime) / 60;
+}
+
+//--- server time -> UTC (session clock used by all engines)
 datetime QN_SuToUtc(datetime serverTime)
 {
-   return (datetime)((long)serverTime - (long)QN_SuServerOffsetMin(serverTime) * 60);
+   return (datetime)((long)serverTime - (long)QN_SuServerOffsetSec(serverTime));
 }
 
 int QN_SuUtcHour(datetime serverTime)
@@ -88,15 +161,6 @@ double QN_SuAtrRatio(ENUM_TIMEFRAMES tf, int shift = 1, int period = 14, int avg
    double prevMean = prevSum / avgLen;
    if(prevMean <= 0.0) return 0.0;
    return atr0 / prevMean;
-}
-
-//--- single indicator-buffer value at shift (0 if unavailable)
-double QN_SuBuf1(int handle, int shift = 1)
-{
-   if(handle == INVALID_HANDLE) return 0.0;
-   double b[1];
-   if(CopyBuffer(handle, 0, shift, 1, b) != 1) return 0.0;
-   return b[0];
 }
 
 double QN_SuClamp(double x, double lo, double hi)
@@ -176,111 +240,6 @@ double QN_SuScaledLots(int side, double entry, double sl, double riskMult = 1.0)
    }
    return BL_LotForOrder(side, entry, sl, false, g_blFixedLot, g_blRiskPct * riskMult);
 }
-
-//--- market entry bracketed from the signal bar close / ATR:
-//    SL = signalClose - side*slMult*atr ; TP = fill + side*tpR*|fill - SL|
-bool QN_SuSendBracket(int side, double sigClose, double atrVal, double slMult, double tpR,
-                      long magic, string comment, double &slOut, double &tpOut, double riskMult = 1.0)
-{
-   slOut = 0.0; tpOut = 0.0;
-   if(side == 0 || atrVal <= 0.0 || sigClose <= 0.0) return false;
-   MqlTick tk;
-   if(!SymbolInfoTick(_Symbol, tk)) return false;
-   double entryPx = (side > 0) ? tk.ask : tk.bid;
-   if(entryPx <= 0.0) return false;
-   if(!g_blAllowOverlap && BL_CountSameSideNearPrice(side > 0, entryPx, BL_DefaultOverlapTol(entryPx)) >= 1)
-   {
-      g_blLastRetcode = TRADE_RETCODE_REJECT;
-      return false;
-   }
-   double sl = sigClose - (double)side * slMult * atrVal;
-   if((side > 0 && sl >= entryPx) || (side < 0 && sl <= entryPx)) return false;
-   double risk = MathAbs(entryPx - sl);
-   if(risk <= 0.0) return false;
-   double tp = entryPx + (double)side * tpR * risk;
-   if(riskMult <= 0.0) riskMult = 1.0;
-   double lots = QN_SuScaledLots(side, entryPx, sl, riskMult);
-   if(lots <= 0.0) return false;
-   if(!BL_MoneyOk(side > 0, lots, entryPx)) return false;
-   ulong pos = 0;
-   if(!BL_SendMarket(side > 0, lots, sl, tp, magic, comment, pos)) return false;
-   slOut = NormalizeDouble(sl, g_blDigits);
-   tpOut = NormalizeDouble(tp, g_blDigits);
-   return true;
-}
-
-//--- previous completed week high/low (server calendar week, Mon-Sun) from D1 bars
-bool QN_SuPrevWeekHL(datetime refServerTime, double &pwh, double &pwl)
-{
-   pwh = 0.0; pwl = 0.0;
-   MqlDateTime dt;
-   TimeToStruct(refServerTime, dt);
-   int dow = dt.day_of_week;                 // 0=Sun, 1=Mon ... 6=Sat
-   int daysSinceMon = (dow == 0) ? 6 : (dow - 1);
-   datetime refDay = (datetime)((long)refServerTime / 86400 * 86400);
-   datetime weekStart = (datetime)((long)refDay - (long)daysSinceMon * 86400);
-   datetime prevStart = (datetime)((long)weekStart - 7 * 86400);
-   bool any = false;
-   double hi = 0.0, lo = 0.0;
-   for(int k = 1; k <= 30; k++)
-   {
-      datetime t = iTime(_Symbol, PERIOD_D1, k);
-      if(t <= 0) break;
-      if(t >= weekStart) continue;
-      if(t < prevStart) break;
-      double h = iHigh(_Symbol, PERIOD_D1, k);
-      double l = iLow(_Symbol, PERIOD_D1, k);
-      if(h <= 0.0 || l <= 0.0) continue;
-      if(!any) { hi = h; lo = l; any = true; }
-      else { if(h > hi) hi = h; if(l < lo) lo = l; }
-   }
-   if(!any) return false;
-   pwh = hi; pwl = lo;
-   return true;
-}
-
-//--- EMA trend helper: sign of fast EMA vs slow EMA at last closed bar (shift 1)
-int QN_SuEmaTrend(int hFast, int hSlow)
-{
-   if(hFast == INVALID_HANDLE || hSlow == INVALID_HANDLE) return 0;
-   double a[1], b[1];
-   if(CopyBuffer(hFast, 0, 1, 1, a) != 1) return 0;
-   if(CopyBuffer(hSlow, 0, 1, 1, b) != 1) return 0;
-   if(a[0] > b[0]) return 1;
-   if(a[0] < b[0]) return -1;
-   return 0;
-}
-
-//--- bracket entry from an explicit structural SL price; TP = tpR * |fill - SL|
-bool QN_SuSendBracketSL(int side, double slPrice, double tpR, long magic, string comment,
-                        double &slOut, double &tpOut, double riskMult = 1.0)
-{
-   slOut = 0.0; tpOut = 0.0;
-   if(side == 0 || slPrice <= 0.0 || tpR <= 0.0) return false;
-   MqlTick tk;
-   if(!SymbolInfoTick(_Symbol, tk)) return false;
-   double entryPx = (side > 0) ? tk.ask : tk.bid;
-   if(entryPx <= 0.0) return false;
-   if(!g_blAllowOverlap && BL_CountSameSideNearPrice(side > 0, entryPx, BL_DefaultOverlapTol(entryPx)) >= 1)
-   {
-      g_blLastRetcode = TRADE_RETCODE_REJECT;
-      return false;
-   }
-   if((side > 0 && slPrice >= entryPx) || (side < 0 && slPrice <= entryPx)) return false;
-   double risk = MathAbs(entryPx - slPrice);
-   if(risk <= 0.0) return false;
-   double tp = entryPx + (double)side * tpR * risk;
-   if(riskMult <= 0.0) riskMult = 1.0;
-   double lots = QN_SuScaledLots(side, entryPx, slPrice, riskMult);
-   if(lots <= 0.0) return false;
-   if(!BL_MoneyOk(side > 0, lots, entryPx)) return false;
-   ulong pos = 0;
-   if(!BL_SendMarket(side > 0, lots, slPrice, tp, magic, comment, pos)) return false;
-   slOut = NormalizeDouble(slPrice, g_blDigits);
-   tpOut = NormalizeDouble(tp, g_blDigits);
-   return true;
-}
-
 
 //+------------------------------------------------------------------+
 //| v1.09 shared trade management: M5-bar-close trailing stop and    |
@@ -419,13 +378,14 @@ void QN_SuTrailTick(long magic, bool useTrail, double trailMult, double startR,
          bool reached = isBuy ? (fav >= entry + beR * riskS) : (fav <= entry - beR * riskS);
          if(reached)
          {
-            double cand = entry;
+            double cand = BL_NormPrice(entry);
             bool better = isBuy ? (curSL <= 0.0 || cand > curSL + 1e-9) : (curSL <= 0.0 || cand < curSL - 1e-9);
             if(!better) g_suTrBeDone[slot] = true;
             else
             {
                bool okDist = isBuy ? (cand <= tk.bid - minDist - _Point) : (cand >= tk.ask + minDist + _Point);
-               if(okDist && BL_ModifySLTP(tkt, cand, curTP, true)) { curSL = cand; g_suTrBeDone[slot] = true; }
+               if(okDist && !BL_IsPositionFrozen(tkt, tk) && BL_ModifySLTP(tkt, cand, curTP, true))
+               { curSL = cand; g_suTrBeDone[slot] = true; }
             }
          }
       }
@@ -461,6 +421,7 @@ void QN_SuTrailTick(long magic, bool useTrail, double trailMult, double startR,
                if(isBuy) cand = MathMax(cand, floorPx);
                else cand = MathMin(cand, floorPx);
             }
+            cand = BL_NormPrice(cand);
             double eps = (atv > 0.0 ? 0.01 * atv : 0.01 * riskS);
             bool better = isBuy ? (curSL <= 0.0 || cand > curSL + eps) : (curSL <= 0.0 || cand < curSL - eps);
             if(better)
@@ -468,7 +429,7 @@ void QN_SuTrailTick(long magic, bool useTrail, double trailMult, double startR,
                bool okDist = isBuy ? (cand <= tk.bid - minDist - _Point) : (cand >= tk.ask + minDist + _Point);
                if(okDist)
                {
-                  if(BL_ModifySLTP(tkt, cand, curTP, true)) curSL = cand;
+                  if(!BL_IsPositionFrozen(tkt, tk) && BL_ModifySLTP(tkt, cand, curTP, true)) curSL = cand;
                }
                else
                {
@@ -495,6 +456,72 @@ void QN_SuTrailTick(long magic, bool useTrail, double trailMult, double startR,
          g_suTrTicket[s] = 0; g_suTrRisk[s] = 0.0; g_suTrAtr[s] = 0.0; g_suTrMfe[s] = 0.0;
          g_suTrActive[s] = false; g_suTrBeDone[s] = false; g_suTrTpCleared[s] = false;
       }
+   }
+}
+
+//+------------------------------------------------------------------+
+//| v1.19 universal portfolio open-risk cap (BE+ aware)              |
+//|  - Excludes open positions whose broker SL is already at BE+     |
+//|    (Buy: SL >= openPx; Sell: SL <= openPx) since downside = 0R.  |
+//|  - Cancels resting pending orders whenever ActiveRiskR >= cap    |
+//|    to prevent simultaneous pending-cluster fills breaching cap.  |
+//+------------------------------------------------------------------+
+double g_qnRiskCapR     = 0.0;   // 0 = off; Flagship Trio default = 3.0R
+bool   g_ubsaActiveMode = false; // true = UBS-ATR Active (Soft250), false = Strict
+
+bool QN_PosIsBreakEvenPlus(bool isBuy, double openPx, double sl)
+{
+   if(openPx <= 0.0 || sl <= 0.0) return false;
+   return isBuy ? (sl >= openPx - 1e-9) : (sl <= openPx + 1e-9);
+}
+
+double QN_ActiveRiskR()
+{
+   double sum = 0.0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      long magic = PositionGetInteger(POSITION_MAGIC);
+      long off = magic - g_blMagic;
+      if(off < 0 || off > 80) continue;
+      bool isBuy = ((ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+      double openPx = PositionGetDouble(POSITION_PRICE_OPEN);
+      double sl     = PositionGetDouble(POSITION_SL);
+      if(QN_PosIsBreakEvenPlus(isBuy, openPx, sl)) continue;
+      sum += 1.0;
+   }
+   return sum;
+}
+
+bool QN_RiskCapAllows(double addRiskR = 1.0)
+{
+   if(g_qnRiskCapR <= 0.0) return true;
+   return (QN_ActiveRiskR() + addRiskR <= g_qnRiskCapR + 1e-9);
+}
+
+bool QN_RiskCapReached()
+{
+   if(g_qnRiskCapR <= 0.0) return false;
+   return (QN_ActiveRiskR() >= g_qnRiskCapR - 1e-9);
+}
+
+void QN_CancelPendingsAtRiskCap(datetime now)
+{
+   if(g_qnRiskCapR <= 0.0 || !QN_RiskCapReached()) return;
+   if(!BL_TradeSessionOpen(now) || BL_InMarketClosedCooldown(now)) return;
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+   {
+      ulong otk = OrderGetTicket(i);
+      if(otk == 0) continue;
+      if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
+      long off = OrderGetInteger(ORDER_MAGIC) - g_blMagic;
+      if(off < 0 || off > 80) continue;
+      ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
+      if(ot != ORDER_TYPE_BUY_STOP && ot != ORDER_TYPE_SELL_STOP &&
+         ot != ORDER_TYPE_BUY_LIMIT && ot != ORDER_TYPE_SELL_LIMIT) continue;
+      BL_DeleteOrder(otk, true);
    }
 }
 

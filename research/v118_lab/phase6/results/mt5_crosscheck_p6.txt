@@ -1,0 +1,80 @@
+=== p6_trio_10k_r1 (XAUUSD+ M15 2026.01.02..2026.12.24, Dep=$10000, rc=0, elapsed=161s) ===
+  Init: KR	0	22:04:01.740	Core 01	2026.01.02 00:00:00   QN_INIT version=1.18 strategy=QN_STRAT_P6_TRIO_SAFE lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% maxSpread=300 magic=909 channels=3 allowOverlap=1 hedging=1 news=0(30/30m)
+  Quality=98% real ticks Ticks=175001096
+  Net=23 849.41 (+238.49%) PF=3.48 WR=491 (90.42%) Trades=543
+  Long=218 (89.91%) | Short=325 (90.77%)
+  EqDD=2 713.94 (7.42%) BalDD=2 496.90 (6.87%) RF=8.79 Sharpe=13.49 LR=0.98
+  MaxConsLoss=5 (-1 769.27) MinLot0.01=0/543 (0.0%)
+  Monthly2026=[56, 32, 47, 30, 65, 63, 16, 72, 33, 49, 55, 25] (min=16)
+  ExecErrors=0
+
+=== p6_trio_50k_r1 (XAUUSD+ M15 2026.01.02..2026.12.24, Dep=$50000, rc=0, elapsed=162s) ===
+  Init: MK	0	22:06:41.443	Core 01	2026.01.02 00:00:00   QN_INIT version=1.18 strategy=QN_STRAT_P6_TRIO_SAFE lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% maxSpread=300 magic=909 channels=3 allowOverlap=1 hedging=1 news=0(30/30m)
+  Quality=98% real ticks Ticks=175001096
+  Net=135 121.48 (+270.24%) PF=3.50 WR=491 (90.42%) Trades=543
+  Long=218 (89.91%) | Short=325 (90.77%)
+  EqDD=15 186.22 (7.58%) BalDD=13 955.64 (7.01%) RF=8.90 Sharpe=13.68 LR=0.98
+  MaxConsLoss=5 (-9 880.99) MinLot0.01=0/543 (0.0%)
+  Monthly2026=[56, 32, 47, 30, 65, 63, 16, 72, 33, 49, 55, 25] (min=16)
+  ExecErrors=0
+
+=== p6_combo_10k_r1 (XAUUSD+ M15 2026.01.02..2026.12.24, Dep=$10000, rc=0, elapsed=98s) ===
+  Init: FL	0	22:09:22.949	Core 01	2026.01.02 00:00:00   QN_INIT version=1.18 strategy=QN_STRAT_P6_COMBO_SAFE lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% maxSpread=300 magic=909 channels=3 allowOverlap=1 hedging=1 news=0(30/30m)
+  Quality=98% real ticks Ticks=175001096
+  Net=9 619.83 (+96.20%) PF=4.94 WR=241 (91.63%) Trades=263
+  Long=100 (91.00%) | Short=163 (92.02%)
+  EqDD=685.64 (4.92%) BalDD=601.34 (2.97%) RF=14.03 Sharpe=12.43 LR=0.97
+  MaxConsLoss=3 (-599.48) MinLot0.01=0/263 (0.0%)
+  Monthly2026=[35, 10, 25, 7, 28, 35, 0, 49, 10, 26, 34, 4] (min=0)
+  ExecErrors=0
+
+=== p6_hiwr_10k_r1 (XAUUSD+ M15 2026.01.02..2026.12.24, Dep=$10000, rc=0, elapsed=73s) ===
+  Init: RL	0	22:11:00.991	Core 01	2026.01.02 00:00:00   QN_INIT version=1.18 strategy=QN_STRAT_P6_HIWR_V2 lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% maxSpread=300 magic=909 channels=2 allowOverlap=1 hedging=1 news=0(30/30m)
+  Quality=98% real ticks Ticks=175001096
+  Net=4 858.48 (+48.58%) PF=2.61 WR=220 (89.43%) Trades=246
+  Long=111 (86.49%) | Short=135 (91.85%)
+  EqDD=873.12 (6.04%) BalDD=524.58 (3.70%) RF=5.56 Sharpe=19.25 LR=0.95
+  MaxConsLoss=2 (-289.92) MinLot0.01=0/246 (0.0%)
+  Monthly2026=[31, 15, 28, 14, 19, 28, 12, 39, 10, 16, 24, 10] (min=10)
+  ExecErrors=0
+
+=== p6_titan_10k_r1 (XAUUSD+ M15 2026.01.02..2026.12.24, Dep=$10000, rc=0, elapsed=58s) ===
+  Init: RE	0	22:12:14.084	Core 01	2026.01.02 00:00:00   QN_INIT version=1.18 strategy=QN_STRAT_P6_TITAN_H1_PCT lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% maxSpread=300 magic=909 channels=0 allowOverlap=1 hedging=1 news=0(30/30m)
+  Quality=98% real ticks Ticks=175001096
+  Net=1 882.85 (+18.83%) PF=3.00 WR=62 (87.32%) Trades=71
+  Long=32 (90.62%) | Short=39 (84.62%)
+  EqDD=249.24 (2.05%) BalDD=216.30 (1.79%) RF=7.55 Sharpe=62.32 LR=0.98
+  MaxConsLoss=2 (-215.58) MinLot0.01=0/71 (0.0%)
+  Monthly2026=[7, 5, 6, 6, 10, 6, 5, 5, 6, 3, 5, 7] (min=3)
+  ExecErrors=0
+
+=== p6_ubsv2_50k_r1 (XAUUSD+ M15 2026.01.02..2026.12.24, Dep=$50000, rc=0, elapsed=90s) ===
+  Init: JI	0	22:13:12.057	Core 01	2026.01.02 00:00:00   QN_INIT version=1.18 strategy=QN_STRAT_P6_UBS_ATR_V2 lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% maxSpread=300 magic=909 channels=0 allowOverlap=1 hedging=1 news=0(30/30m)
+  Quality=98% real ticks Ticks=175001096
+  Net=35 592.32 (+71.18%) PF=2.24 WR=437 (86.71%) Trades=504
+  Long=207 (87.92%) | Short=297 (85.86%)
+  EqDD=4 241.74 (5.16%) BalDD=4 149.21 (5.04%) RF=8.39 Sharpe=27.77 LR=0.94
+  MaxConsLoss=6 (-1 902.09) MinLot0.01=0/504 (0.0%)
+  Monthly2026=[55, 27, 38, 28, 55, 35, 36, 40, 41, 77, 40, 32] (min=27)
+  ExecErrors=0
+
+=== p6_trio_10k_r1 (XAUUSD+ M15 2026.01.02..2026.12.24, Dep=$10000, rc=0, elapsed=158s) ===
+  Init: KG	0	22:19:13.855	Core 01	2026.01.02 00:00:00   QN_INIT version=1.18 strategy=QN_STRAT_P6_TRIO_SAFE lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% maxSpread=300 magic=909 channels=3 allowOverlap=1 hedging=1 news=0(30/30m)
+  Quality=98% real ticks Ticks=175001096
+  Net=23 788.08 (+237.88%) PF=3.47 WR=490 (90.24%) Trades=543
+  Long=218 (89.91%) | Short=325 (90.46%)
+  EqDD=2 713.94 (7.44%) BalDD=2 496.90 (6.88%) RF=8.77 Sharpe=13.49 LR=0.98
+  MaxConsLoss=5 (-1 769.27) MinLot0.01=0/543 (0.0%)
+  Monthly2026=[56, 32, 47, 30, 65, 63, 16, 72, 33, 49, 55, 25] (min=16)
+  ExecErrors=0
+
+=== p6_titan_10k_r1 (XAUUSD+ M15 2026.01.02..2026.12.24, Dep=$10000, rc=0, elapsed=57s) ===
+  Init: DM	0	22:21:51.344	Core 01	2026.01.02 00:00:00   QN_INIT version=1.18 strategy=QN_STRAT_P6_TITAN_H1_PCT lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% maxSpread=300 magic=909 channels=0 allowOverlap=1 hedging=1 news=0(30/30m)
+  Quality=98% real ticks Ticks=175001096
+  Net=1 838.32 (+18.38%) PF=2.91 WR=61 (85.92%) Trades=71
+  Long=32 (90.62%) | Short=39 (82.05%)
+  EqDD=249.24 (2.06%) BalDD=216.30 (1.79%) RF=7.38 Sharpe=62.92 LR=0.98
+  MaxConsLoss=2 (-215.58) MinLot0.01=0/71 (0.0%)
+  Monthly2026=[7, 5, 6, 6, 10, 6, 5, 5, 6, 3, 5, 7] (min=3)
+  ExecErrors=0
+

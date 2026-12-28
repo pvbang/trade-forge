@@ -1,0 +1,81 @@
+=== 1. AUTOMATED LOOKAHEAD BIAS AUDIT (TRUNCATION <= 2024-06-30 & FUTURE-CORRUPTION) ===
+  Core_HiWR_ComboSafe      LOOKAHEAD TRUNCATION=PASS CORRUPTION=PASS (checked=269 trades < 2024-06-01)
+  UBS_ATR_v2_Soft          LOOKAHEAD TRUNCATION=PASS CORRUPTION=PASS (checked=760 trades < 2024-06-01)
+  TitanH1_Pct              LOOKAHEAD TRUNCATION=PASS CORRUPTION=PASS (checked=95 trades < 2024-06-01)
+
+=== 2. FINALIST STANDALONE SUMMARY (BASE, STRESS 1.5x, STRESS 2.0x) ===
+ComboSafe_Clean                    n=1442 WR=84.9% PF=2.34 Net= +206.5 Ann=+34.4 DD= 11.4 Cal=3.01 CL= 7 tpd=0.66 PosM= 72% m26>= 0 SL90= 41.2 PosY=6/6 | 2021:+22 2022:+16 2023:+22 2024:+22 2025:+61 2026:+64 | IS=+66(1.62) VAL=+67(3.75) OOS=+73(4.31) drop5%=+67/1.44 CI[+0.107,+0.183]
+ComboSafe_Clean_S1.5x              n=1441 WR=81.7% PF=2.19 Net= +190.0 Ann=+31.7 DD= 11.8 Cal=2.68 CL= 8 tpd=0.66 PosM= 72% m26>= 0 SL90= 41.2 PosY=6/6 | 2021:+19 2022:+12 2023:+18 2024:+20 2025:+59 2026:+63
+ComboSafe_Clean_S2.0x              n=1441 WR=81.1% PF=2.03 Net= +168.8 Ann=+28.1 DD= 12.3 Cal=2.29 CL= 8 tpd=0.66 PosM= 68% m26>= 0 SL90= 41.2 PosY=6/6 | 2021:+15 2022:+9 2023:+14 2024:+14 2025:+55 2026:+61
+HiWR_v2                            n=1172 WR=82.3% PF=1.81 Net= +135.4 Ann=+22.6 DD=  8.9 Cal=2.52 CL= 4 tpd=0.53 PosM= 68% m26>= 9 SL90= 24.8 PosY=6/6 | 2021:+4 2022:+15 2023:+18 2024:+16 2025:+46 2026:+36 | IS=+39(1.34) VAL=+50(2.89) OOS=+47(2.65) drop5%=-1/0.99 CI[+0.073,+0.160]
+HiWR_v2_S1.5x                      n=1171 WR=78.8% PF=1.68 Net= +118.6 Ann=+19.8 DD= 10.2 Cal=1.93 CL= 4 tpd=0.53 PosM= 64% m26>= 9 SL90= 24.9 PosY=6/6 | 2021:+2 2022:+12 2023:+13 2024:+13 2025:+44 2026:+35
+HiWR_v2_S2.0x                      n=1170 WR=78.0% PF=1.57 Net= +102.3 Ann=+17.0 DD= 12.1 Cal=1.40 CL= 4 tpd=0.53 PosM= 60% m26>= 9 SL90= 24.9 PosY=5/6 | 2021:-1 2022:+13 2023:+9 2024:+6 2025:+42 2026:+33
+V3_B_750                           n= 602 WR=72.1% PF=2.25 Net= +173.8 Ann=+29.0 DD= 13.9 Cal=2.09 CL= 4 tpd=0.27 PosM= 54% m26>= 4 SL90= 15.4 PosY=6/6 | 2021:+25 2022:+23 2023:+24 2024:+12 2025:+51 2026:+38 | IS=+71(1.75) VAL=+56(3.71) OOS=+47(2.94) drop5%=-20/0.85 CI[+0.147,+0.434]
+V3_B_750_S1.5x                     n= 602 WR=68.6% PF=2.08 Net= +158.1 Ann=+26.3 DD= 14.8 Cal=1.78 CL= 5 tpd=0.27 PosM= 51% m26>= 4 SL90= 15.4 PosY=6/6 | 2021:+23 2022:+20 2023:+20 2024:+10 2025:+49 2026:+37
+V3_B_750_S2.0x                     n= 602 WR=67.3% PF=1.91 Net= +137.5 Ann=+22.9 DD= 15.7 Cal=1.46 CL= 6 tpd=0.27 PosM= 49% m26>= 4 SL90= 15.4 PosY=6/6 | 2021:+20 2022:+17 2023:+16 2024:+2 2025:+46 2026:+35
+UBS_P5_Hard250                     n=1830 WR=82.5% PF=1.69 Net= +174.4 Ann=+29.1 DD= 19.9 Cal=1.46 CL= 6 tpd=0.84 PosM= 82% m26>= 0 SL90= 38.4 PosY=6/6 | 2021:+10 2022:+35 2023:+2 2024:+14 2025:+53 2026:+60 | IS=+69(1.52) VAL=+31(1.41) OOS=+75(2.64) drop5%=+102/1.40 CI[+0.071,+0.119]
+UBS_P5_Hard250_S1.5x               n=1830 WR=78.5% PF=1.53 Net= +140.3 Ann=+23.4 DD= 21.2 Cal=1.10 CL= 8 tpd=0.84 PosM= 74% m26>= 0 SL90= 38.4 PosY=5/6 | 2021:+6 2022:+28 2023:-3 2024:+4 2025:+47 2026:+59
+UBS_P5_Hard250_S2.0x               n=1830 WR=74.1% PF=1.39 Net= +108.4 Ann=+18.1 DD= 22.4 Cal=0.81 CL= 8 tpd=0.84 PosM= 69% m26>= 0 SL90= 38.4 PosY=4/6 | 2021:+2 2022:+22 2023:-9 2024:-4 2025:+41 2026:+56
+UBS_v2_Soft250_g50                 n=3160 WR=77.9% PF=1.42 Net= +152.8 Ann=+25.5 DD= 23.8 Cal=1.07 CL= 7 tpd=1.44 PosM= 71% m26>=27 SL90= 33.7 PosY=5/6 | 2021:+2 2022:+33 2023:-11 2024:+13 2025:+54 2026:+62 | IS=+44(1.20) VAL=+32(1.37) OOS=+77(2.41) drop5%=+28/1.08 CI[+0.034,+0.063]
+UBS_v2_Soft250_g50_S1.5x           n=3160 WR=73.4% PF=1.28 Net= +107.3 Ann=+17.9 DD= 30.6 Cal=0.58 CL= 7 tpd=1.44 PosM= 64% m26>=27 SL90= 33.7 PosY=4/6 | 2021:-4 2022:+23 2023:-21 2024:+2 2025:+47 2026:+61
+UBS_v2_Soft250_g50_S2.0x           n=3160 WR=68.8% PF=1.15 Net=  +61.1 Ann=+10.2 DD= 46.8 Cal=0.22 CL=11 tpd=1.44 PosM= 57% m26>=27 SL90= 33.7 PosY=3/6 | 2021:-11 2022:+13 2023:-31 2024:-8 2025:+40 2026:+57
+UBS_v2_Soft250_g35                 n=4809 WR=77.9% PF=1.39 Net= +214.4 Ann=+35.7 DD= 29.5 Cal=1.21 CL= 8 tpd=2.19 PosM= 69% m26>=36 SL90= 33.9 PosY=5/6 | 2021:+16 2022:+22 2023:-11 2024:+34 2025:+72 2026:+80 | IS=+73(1.22) VAL=+38(1.29) OOS=+103(2.15) drop5%=+24/1.04 CI[+0.033,+0.056]
+UBS_v2_Soft250_g35_S1.5x           n=4809 WR=73.4% PF=1.26 Net= +146.6 Ann=+24.4 DD= 43.8 Cal=0.56 CL=11 tpd=2.19 PosM= 65% m26>=36 SL90= 33.9 PosY=5/6 | 2021:+6 2022:+7 2023:-25 2024:+19 2025:+62 2026:+77
+UBS_v2_Soft250_g35_S2.0x           n=4807 WR=68.8% PF=1.13 Net=  +78.8 Ann=+13.1 DD= 72.5 Cal=0.18 CL=12 tpd=2.19 PosM= 61% m26>=36 SL90= 33.9 PosY=3/6 | 2021:-5 2022:-7 2023:-41 2024:+7 2025:+53 2026:+72
+UBS_v2_med90_g30                   n=4217 WR=79.1% PF=1.37 Net= +258.2 Ann=+43.0 DD= 33.4 Cal=1.29 CL=10 tpd=1.92 PosM= 74% m26>= 0 SL90= 37.4 PosY=6/6 | 2021:+48 2022:+38 2023:+12 2024:+22 2025:+59 2026:+80 | IS=+129(1.29) VAL=+29(1.19) OOS=+100(1.97) drop5%=+92/1.13 CI[+0.045,+0.077]
+UBS_v2_med90_g30_S1.5x             n=4218 WR=75.2% PF=1.23 Net= +167.6 Ann=+27.9 DD= 40.5 Cal=0.69 CL=11 tpd=1.92 PosM= 67% m26>= 0 SL90= 37.4 PosY=5/6 | 2021:+28 2022:+16 2023:-7 2024:+2 2025:+52 2026:+77
+UBS_v2_med90_g30_S2.0x             n=4216 WR=71.1% PF=1.10 Net=  +78.2 Ann=+13.0 DD= 73.4 Cal=0.18 CL=11 tpd=1.92 PosM= 62% m26>= 0 SL90= 37.4 PosY=3/6 | 2021:+9 2022:-4 2023:-28 2024:-14 2025:+43 2026:+73
+TitanH1_Pct_Clean                  n= 443 WR=80.4% PF=1.61 Net=  +51.5 Ann= +8.6 DD=  4.3 Cal=2.01 CL= 3 tpd=0.20 PosM= 75% m26>= 3 SL90= 25.1 PosY=6/6 | 2021:+10 2022:+4 2023:+9 2024:+6 2025:+5 2026:+18 | IS=+28(1.54) VAL=+3(1.16) OOS=+21(2.70) drop5%=+36/1.43 CI[+0.060,+0.176]
+TitanH1_Pct_Clean_S1.5x            n= 443 WR=78.8% PF=1.49 Net=  +43.1 Ann= +7.2 DD=  4.4 Cal=1.62 CL= 4 tpd=0.20 PosM= 71% m26>= 3 SL90= 25.1 PosY=6/6 | 2021:+9 2022:+3 2023:+8 2024:+3 2025:+3 2026:+17
+TitanH1_Pct_Clean_S2.0x            n= 443 WR=77.4% PF=1.41 Net=  +36.9 Ann= +6.2 DD=  4.7 Cal=1.31 CL= 4 tpd=0.20 PosM= 68% m26>= 3 SL90= 25.1 PosY=6/6 | 2021:+8 2022:+2 2023:+7 2024:+1 2025:+2 2026:+17
+Reaper_Safe2347_Clean              n=1539 WR=87.0% PF=2.19 Net= +187.1 Ann=+31.2 DD= 14.2 Cal=2.20 CL= 7 tpd=0.70 PosM= 62% m26>=11 SL90= 40.9 PosY=6/6 | 2021:+35 2022:+14 2023:+39 2024:+29 2025:+25 2026:+45 | IS=+126(2.37) VAL=+4(1.08) OOS=+58(4.80) drop5%=-11/0.93 CI[+0.084,+0.162]
+Reaper_Safe2347_Clean_S1.5x        n=1539 WR=84.5% PF=2.03 Net= +166.2 Ann=+27.7 DD= 15.8 Cal=1.75 CL= 7 tpd=0.70 PosM= 61% m26>=11 SL90= 40.9 PosY=6/6 | 2021:+31 2022:+10 2023:+34 2024:+26 2025:+23 2026:+43
+Reaper_Safe2347_Clean_S2.0x        n=1539 WR=70.6% PF=1.83 Net= +139.1 Ann=+23.2 DD= 19.2 Cal=1.21 CL=10 tpd=0.70 PosM= 57% m26>=11 SL90= 40.9 PosY=6/6 | 2021:+25 2022:+5 2023:+26 2024:+22 2025:+20 2026:+41
+
+=== 3. DAILY R CORRELATION MATRIX ===
+                        ComboSafe   HiWR_v2  V3_B_750 UBS_P5_Ha UBS_v2_So UBS_v2_So TitanH1_P Reaper_Sa
+ComboSafe_Clean            +1.000    +0.568    +0.226    +0.169    +0.161    +0.160    +0.216    +0.277
+HiWR_v2                    +0.568    +1.000    +0.484    +0.194    +0.201    +0.203    +0.231    +0.343
+V3_B_750                   +0.226    +0.484    +1.000    +0.126    +0.135    +0.119    +0.088    +0.180
+UBS_P5_Hard250             +0.169    +0.194    +0.126    +1.000    +0.910    +0.690    +0.239    +0.151
+UBS_v2_Soft250_g50         +0.161    +0.201    +0.135    +0.910    +1.000    +0.737    +0.249    +0.128
+UBS_v2_Soft250_g35         +0.160    +0.203    +0.119    +0.690    +0.737    +1.000    +0.202    +0.111
+TitanH1_Pct_Clean          +0.216    +0.231    +0.088    +0.239    +0.249    +0.202    +1.000    +0.261
+Reaper_Safe2347_Clean      +0.277    +0.343    +0.180    +0.151    +0.128    +0.111    +0.261    +1.000
+
+=== 4. LEAN 1-3 STRATEGY PORTFOLIO TOURNAMENT (SYNCHRONOUS, CAP 3.0R) ===
+P1_ComboSafe_Solo                  n=1143 WR=83.2% PF=2.19 Net= +160.9 Ann=+26.8 DD= 10.9 Cal=2.46 CL= 7 tpd=0.52 PosM= 70% m26>= 0 SL90=  0.0 PosY=6/6 | 2021:+12 2022:+13 2023:+17 2024:+18 2025:+51 2026:+50 maxOpen=3 skipCap=299
+P1_ComboSafe_Solo_S1.5x            n=1142 WR=79.9% PF=2.05 Net= +147.0 Ann=+24.5 DD= 11.9 Cal=2.07 CL= 8 tpd=0.52 PosM= 69% m26>= 0 SL90=  0.0 PosY=6/6 | 2021:+10 2022:+10 2023:+13 2024:+16 2025:+49 2026:+49 maxOpen=3 skipCap=299
+P1_ComboSafe_Solo_S2.0x            n=1142 WR=79.3% PF=1.91 Net= +131.8 Ann=+22.0 DD= 12.8 Cal=1.71 CL= 8 tpd=0.52 PosM= 63% m26>= 0 SL90=  0.0 PosY=6/6 | 2021:+6 2022:+8 2023:+10 2024:+11 2025:+47 2026:+49 maxOpen=3 skipCap=299
+P2_UBS_Soft250_g50_Solo            n=3160 WR=77.9% PF=1.42 Net= +152.8 Ann=+25.5 DD= 23.8 Cal=1.07 CL= 7 tpd=1.44 PosM= 71% m26>=27 SL90=  0.0 PosY=5/6 | 2021:+2 2022:+33 2023:-11 2024:+13 2025:+54 2026:+62 maxOpen=3 skipCap=0
+P2_UBS_Soft250_g50_Solo_S1.5x      n=3160 WR=73.4% PF=1.28 Net= +107.3 Ann=+17.9 DD= 30.6 Cal=0.58 CL= 7 tpd=1.44 PosM= 64% m26>=27 SL90=  0.0 PosY=4/6 | 2021:-4 2022:+23 2023:-21 2024:+2 2025:+47 2026:+61 maxOpen=3 skipCap=0
+P2_UBS_Soft250_g50_Solo_S2.0x      n=3160 WR=68.8% PF=1.15 Net=  +61.1 Ann=+10.2 DD= 46.8 Cal=0.22 CL=11 tpd=1.44 PosM= 57% m26>=27 SL90=  0.0 PosY=3/6 | 2021:-11 2022:+13 2023:-31 2024:-8 2025:+40 2026:+57 maxOpen=3 skipCap=0
+P3_ComboSafe+UBS_Soft50            n=3686 WR=78.9% PF=1.53 Net= +222.9 Ann=+37.2 DD= 22.8 Cal=1.63 CL= 7 tpd=1.68 PosM= 69% m26>=34 SL90=  0.0 PosY=6/6 | 2021:+12 2022:+31 2023:+1 2024:+31 2025:+67 2026:+81 maxOpen=3 skipCap=916
+P3_ComboSafe+UBS_Soft50_S1.5x      n=3684 WR=74.5% PF=1.39 Net= +171.3 Ann=+28.5 DD= 28.7 Cal=0.99 CL= 8 tpd=1.68 PosM= 61% m26>=34 SL90=  0.0 PosY=5/6 | 2021:+4 2022:+18 2023:-9 2024:+20 2025:+59 2026:+79 maxOpen=3 skipCap=917
+P3_ComboSafe+UBS_Soft50_S2.0x      n=3684 WR=70.6% PF=1.26 Net= +119.8 Ann=+20.0 DD= 39.1 Cal=0.51 CL=14 tpd=1.68 PosM= 54% m26>=34 SL90=  0.0 PosY=4/6 | 2021:-5 2022:+8 2023:-21 2024:+8 2025:+52 2026:+78 maxOpen=3 skipCap=917
+P4_HiWRv2+UBS_Soft50               n=3797 WR=78.6% PF=1.44 Net= +202.5 Ann=+33.7 DD= 26.1 Cal=1.29 CL= 7 tpd=1.73 PosM= 75% m26>=33 SL90=  0.0 PosY=5/6 | 2021:+3 2022:+36 2023:-1 2024:+20 2025:+68 2026:+76 maxOpen=3 skipCap=535
+P4_HiWRv2+UBS_Soft50_S1.5x         n=3794 WR=74.1% PF=1.31 Net= +149.5 Ann=+24.9 DD= 32.0 Cal=0.78 CL= 8 tpd=1.73 PosM= 64% m26>=33 SL90=  0.0 PosY=4/6 | 2021:-5 2022:+24 2023:-12 2024:+8 2025:+60 2026:+74 maxOpen=3 skipCap=537
+P4_HiWRv2+UBS_Soft50_S2.0x         n=3793 WR=70.3% PF=1.20 Net=  +97.4 Ann=+16.2 DD= 41.5 Cal=0.39 CL=13 tpd=1.73 PosM= 57% m26>=33 SL90=  0.0 PosY=3/6 | 2021:-13 2022:+16 2023:-24 2024:-4 2025:+52 2026:+70 maxOpen=3 skipCap=537
+P5_ComboSafe+TitanPct              n=1472 WR=82.1% PF=1.90 Net= +189.2 Ann=+31.5 DD=  9.5 Cal=3.32 CL= 7 tpd=0.67 PosM= 71% m26>= 5 SL90=  0.0 PosY=6/6 | 2021:+19 2022:+12 2023:+24 2024:+19 2025:+54 2026:+62 maxOpen=3 skipCap=413
+P5_ComboSafe+TitanPct_S1.5x        n=1471 WR=79.3% PF=1.77 Net= +168.2 Ann=+28.0 DD= 10.4 Cal=2.69 CL= 7 tpd=0.67 PosM= 71% m26>= 5 SL90=  0.0 PosY=6/6 | 2021:+15 2022:+8 2023:+20 2024:+15 2025:+50 2026:+60 maxOpen=3 skipCap=413
+P5_ComboSafe+TitanPct_S2.0x        n=1471 WR=78.5% PF=1.66 Net= +148.6 Ann=+24.8 DD= 11.9 Cal=2.08 CL= 7 tpd=0.67 PosM= 67% m26>= 5 SL90=  0.0 PosY=6/6 | 2021:+11 2022:+6 2023:+16 2024:+8 2025:+48 2026:+60 maxOpen=3 skipCap=413
+P6_ComboSafe+UBS_Soft50+TitanPct   n=3826 WR=78.7% PF=1.51 Net= +243.9 Ann=+40.6 DD= 26.0 Cal=1.56 CL= 7 tpd=1.75 PosM= 74% m26>=37 SL90=  0.0 PosY=6/6 | 2021:+18 2022:+32 2023:+7 2024:+35 2025:+66 2026:+86 maxOpen=3 skipCap=1219
+P6_ComboSafe+UBS_Soft50+TitanPct_S1.5x n=3823 WR=74.5% PF=1.38 Net= +187.7 Ann=+31.3 DD= 31.3 Cal=1.00 CL= 9 tpd=1.74 PosM= 68% m26>=37 SL90=  0.0 PosY=5/6 | 2021:+10 2022:+18 2023:-4 2024:+22 2025:+58 2026:+84 maxOpen=3 skipCap=1221
+P6_ComboSafe+UBS_Soft50+TitanPct_S2.0x n=3823 WR=71.0% PF=1.26 Net= +135.8 Ann=+22.6 DD= 41.8 Cal=0.54 CL=12 tpd=1.74 PosM= 62% m26>=37 SL90=  0.0 PosY=5/6 | 2021:+0 2022:+8 2023:-16 2024:+10 2025:+51 2026:+83 maxOpen=3 skipCap=1221
+P7_HiWRv2+UBS_Soft50+TitanPct      n=3940 WR=78.4% PF=1.43 Net= +220.3 Ann=+36.7 DD= 29.3 Cal=1.25 CL= 7 tpd=1.80 PosM= 74% m26>=35 SL90=  0.0 PosY=6/6 | 2021:+7 2022:+35 2023:+4 2024:+24 2025:+67 2026:+83 maxOpen=3 skipCap=835
+P7_HiWRv2+UBS_Soft50+TitanPct_S1.5x n=3937 WR=74.2% PF=1.31 Net= +162.8 Ann=+27.1 DD= 34.6 Cal=0.78 CL= 9 tpd=1.80 PosM= 69% m26>=35 SL90=  0.0 PosY=4/6 | 2021:-2 2022:+22 2023:-7 2024:+10 2025:+58 2026:+80 maxOpen=3 skipCap=837
+P7_HiWRv2+UBS_Soft50+TitanPct_S2.0x n=3936 WR=70.7% PF=1.20 Net= +110.8 Ann=+18.5 DD= 44.1 Cal=0.42 CL=12 tpd=1.80 PosM= 68% m26>=35 SL90=  0.0 PosY=3/6 | 2021:-10 2022:+16 2023:-19 2024:-1 2025:+50 2026:+76 maxOpen=3 skipCap=837
+P8_ComboSafe+UBS_Soft35+TitanPct   n=5364 WR=78.6% PF=1.51 Net= +319.0 Ann=+53.2 DD= 30.6 Cal=1.74 CL=11 tpd=2.45 PosM= 78% m26>=48 SL90=  0.0 PosY=6/6 | 2021:+42 2022:+24 2023:+8 2024:+59 2025:+92 2026:+94 maxOpen=3 skipCap=1330
+P8_ComboSafe+UBS_Soft35+TitanPct_S1.5x n=5361 WR=74.4% PF=1.37 Net= +241.6 Ann=+40.3 DD= 38.7 Cal=1.04 CL=13 tpd=2.45 PosM= 75% m26>=48 SL90=  0.0 PosY=5/6 | 2021:+30 2022:+5 2023:-6 2024:+41 2025:+81 2026:+90 maxOpen=3 skipCap=1332
+P8_ComboSafe+UBS_Soft35+TitanPct_S2.0x n=5361 WR=70.6% PF=1.25 Net= +169.5 Ann=+28.3 DD= 64.7 Cal=0.44 CL=13 tpd=2.45 PosM= 72% m26>=48 SL90=  0.0 PosY=4/6 | 2021:+17 2022:-9 2023:-23 2024:+27 2025:+71 2026:+87 maxOpen=3 skipCap=1330
+P9_ComboSafe+ReaperSafe+TitanPct   n=2180 WR=84.1% PF=1.78 Net= +227.4 Ann=+37.9 DD= 11.3 Cal=3.37 CL= 6 tpd=0.99 PosM= 69% m26>=16 SL90=  0.0 PosY=6/6 | 2021:+25 2022:+14 2023:+23 2024:+34 2025:+51 2026:+80 maxOpen=3 skipCap=1244
+P9_ComboSafe+ReaperSafe+TitanPct_S1.5x n=2177 WR=81.4% PF=1.65 Net= +195.8 Ann=+32.6 DD= 12.6 Cal=2.59 CL=14 tpd=0.99 PosM= 68% m26>=16 SL90=  0.0 PosY=6/6 | 2021:+19 2022:+8 2023:+15 2024:+28 2025:+48 2026:+78 maxOpen=3 skipCap=1246
+P9_ComboSafe+ReaperSafe+TitanPct_S2.0x n=2178 WR=73.4% PF=1.53 Net= +165.0 Ann=+27.5 DD= 16.6 Cal=1.65 CL=14 tpd=0.99 PosM= 65% m26>=16 SL90=  0.0 PosY=6/6 | 2021:+13 2022:+3 2023:+10 2024:+20 2025:+43 2026:+75 maxOpen=3 skipCap=1245
+P10_HiWRv2+ReaperSafe+UBS_Soft50   n=4281 WR=80.4% PF=1.56 Net= +284.4 Ann=+47.4 DD= 21.1 Cal=2.25 CL= 7 tpd=1.95 PosM= 76% m26>=39 SL90=  0.0 PosY=6/6 | 2021:+19 2022:+35 2023:+13 2024:+46 2025:+79 2026:+93 maxOpen=3 skipCap=1590
+P10_HiWRv2+ReaperSafe+UBS_Soft50_S1.5x n=4276 WR=76.3% PF=1.42 Net= +222.9 Ann=+37.1 DD= 27.8 Cal=1.33 CL= 7 tpd=1.95 PosM= 69% m26>=39 SL90=  0.0 PosY=5/6 | 2021:+10 2022:+21 2023:-1 2024:+33 2025:+70 2026:+90 maxOpen=3 skipCap=1594
+P10_HiWRv2+ReaperSafe+UBS_Soft50_S2.0x n=4279 WR=70.0% PF=1.30 Net= +163.4 Ann=+27.2 DD= 38.7 Cal=0.70 CL=14 tpd=1.95 PosM= 64% m26>=39 SL90=  0.0 PosY=4/6 | 2021:-1 2022:+11 2023:-15 2024:+19 2025:+63 2026:+85 maxOpen=3 skipCap=1590
+
+=== 5. PARAMETER PLATEAU HEATMAPS (2D NEIGHBOR GRIDS) ===
+  HiWR_v2 Plateau (5x5 sl x be_arm): 25/25 positive, min=+62.1R, max=+188.3R
+  UBS_v2_Soft250 Plateau (4x4 sl x tp): 16/16 positive, min=+141.2R, max=+164.4R
+  TitanH1_Pct Plateau (4x4 sl x tp): 16/16 positive, min=+35.2R, max=+67.2R

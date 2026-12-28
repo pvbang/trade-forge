@@ -1,0 +1,26 @@
+== daily R correlation matrix ==
+             XAU_IB_mid_t XAU_IB_frac7 XAU_FlowFixe   XAU_NR4_D1 US30_IB_long BTC_ShockCon USTEC_IB_fra XAU_UBS_vol0 QN_Trend_fai
+XAU_IB_mid_t        +1.00        +0.90        -0.00        +0.02        -0.01        -0.02        +0.03        +0.02        +0.03
+XAU_IB_frac7        +0.90        +1.00        -0.01        +0.04        -0.02        -0.02        +0.01        +0.02        +0.04
+XAU_FlowFixe        -0.00        -0.01        +1.00        +0.00        -0.01        +0.04        +0.01        +0.00        +0.13
+  XAU_NR4_D1        +0.02        +0.04        +0.00        +1.00        +0.05        +0.03        +0.02        -0.02        +0.06
+US30_IB_long        -0.01        -0.02        -0.01        +0.05        +1.00        +0.00        +0.20        -0.02        +0.03
+BTC_ShockCon        -0.02        -0.02        +0.04        +0.03        +0.00        +1.00        +0.01        -0.00        +0.01
+USTEC_IB_fra        +0.03        +0.01        +0.01        +0.02        +0.20        +0.01        +1.00        -0.04        -0.03
+XAU_UBS_vol0        +0.02        +0.02        +0.00        -0.02        -0.02        -0.00        -0.04        +1.00        +0.03
+QN_Trend_fai        +0.03        +0.04        +0.13        +0.06        +0.03        +0.01        -0.03        +0.03        +1.00
+
+== single strategies (daily series, 2021-2026) ==
+XAU_IB_mid_tp3         net=  +80.3R Ann= +13.4R MaxDD= 22.7 Calmar=0.59 PF=1.22 PosM=65% WorstM=-8.2R
+USTEC_IB_frac75_tp2    net=  +63.4R Ann= +10.6R MaxDD= 16.3 Calmar=0.65 PF=1.20 PosM=62% WorstM=-6.4R
+BTC_ShockCont          net=  +45.6R Ann=  +7.6R MaxDD= 13.3 Calmar=0.57 PF=1.23 PosM=58% WorstM=-5.8R
+XAU_UBS_vol08          net= +376.7R Ann= +62.8R MaxDD= 38.4 Calmar=1.63 PF=2.11 PosM=60% WorstM=-11.1R
+XAU_FlowFixed          net=  +24.5R Ann=  +4.1R MaxDD=  2.8 Calmar=1.46 PF=1.64 PosM=69% WorstM=-2.2R
+XAU_NR4_D1             net=  +46.5R Ann=  +7.8R MaxDD=  8.8 Calmar=0.88 PF=1.97 PosM=60% WorstM=-3.1R
+
+== EQUAL-WEIGHT portfolio (6 strategies) ==
+EW: net= +637.1R Ann=+106.3R MaxDD= 32.6 Calmar=3.26 PF=1.78 PosM=71% WorstM=-14.5R
+ALLOC perf(alpha.5,look180): FULL net= +752.0R Ann=+125.4R MaxDD= 31.3 Calmar=4.01 PF=1.83 PosM=75% | 2023-26 Ann=+169.8R MaxDD= 25.3 Calmar=6.71
+ALLOC perf(alpha1,look120): FULL net= +714.9R Ann=+119.3R MaxDD= 29.1 Calmar=4.10 PF=1.83 PosM=72% | 2023-26 Ann=+165.8R MaxDD= 26.1 Calmar=6.35
+ALLOC perf+VolTarget: FULL net= +522.1R Ann= +87.1R MaxDD= 38.8 Calmar=2.25 PF=1.59 PosM=71% | 2023-26 Ann=+111.8R MaxDD= 27.5 Calmar=4.06
+EW 2023-26: Ann=+142.1R MaxDD= 32.6 Calmar=4.36

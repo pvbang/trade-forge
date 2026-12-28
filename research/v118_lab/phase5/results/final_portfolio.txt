@@ -1,0 +1,29 @@
+== SELECTED PORTFOLIO: RP6 invVol(look180,clip.25-1.5) + global concurrent risk cap 3.0R (skip if full) ==
+BASE                               n=4160 Net= +324.8 Ann6= +54.1 DD= 17.9 Cal=3.02 tpd=1.90 PosM=81% WstM=-10.7 CL= 9 maxOpen=5/3.0R skipCap=1254 scale=0 | 2021:+41 2022:+47 2023:+60 2024:+32 2025:+91 2026:+54
+  BASE robust               [CAP] n=4160 Net= +324.8 Ann6= +54.1 DD= 17.9 Cal=3.02 PF=1.37 tpd=1.90 PosM=81% WstM=-10.7 CL= 9 MaxShare=  1.4% W99=+299/1.34 drop1%=+216/1.24 drop5t=+305 drop5%=-54/0.94 CI[+0.057,+0.099] PosY=6/6 PosQ=21/24 | 2021:+41 2022:+47 2023:+60 2024:+32 2025:+91 2026:+54
+STRESS 1.5x                        n=4161 Net= +259.5 Ann6= +43.3 DD= 19.8 Cal=2.18 tpd=1.90 PosM=72% WstM=-11.4 CL= 9 maxOpen=5/3.0R skipCap=1253 scale=0 | 2021:+32 2022:+35 2023:+44 2024:+19 2025:+83 2026:+46
+STRESS 2.0x                        n=4161 Net= +197.2 Ann6= +32.9 DD= 21.7 Cal=1.51 tpd=1.90 PosM=65% WstM=-12.1 CL=12 maxOpen=5/3.0R skipCap=1253 scale=0 | 2021:+23 2022:+24 2023:+30 2024:+7 2025:+75 2026:+38
+-- segments base --
+  IS: n=2218 Net=+177.6 PF=1.37 DD=8.5
+  VAL: n=870 Net=+61.7 PF=1.37 DD=17.9
+  OOS: n=1072 Net=+85.5 PF=1.36 DD=16.9
+  STITCHED 2023-26             n=2933 Net= +235.8 Ann= +59.1 DD= 17.9 Cal=3.29 tpd=2.01 PosM=81% WstM=-10.7 CL= 9 PosQ=13/16 | 2021:+0 2022:+0 2023:+59 2024:+32 2025:+91 2026:+54
+-- component contribution (executed weighted R) --
+  XAU_IB_frac75_tp2      cand= 736 taken= 632 avgSize=0.90 baseR=  +52.0 s15R=  +40.6 s20R=  +29.3
+  USTEC_IB_tuned         cand=1551 taken=1195 avgSize=0.73 baseR=  +53.2 s15R=  +39.2 s20R=  +25.8
+  BTC_ShockCont          cand= 818 taken= 668 avgSize=0.95 baseR=  +44.1 s15R=  +28.6 s20R=  +13.5
+  XAU_FlowFixed          cand= 222 taken= 198 avgSize=1.49 baseR=  +29.4 s15R=  +26.5 s20R=  +23.8
+  XAU_NR4_D1             cand= 265 taken= 234 avgSize=1.46 baseR=  +61.4 s15R=  +57.8 s20R=  +54.2
+  XAU_UBS_ATR_robust     cand=1822 taken=1233 avgSize=0.72 baseR=  +84.7 s15R=  +66.8 s20R=  +50.5
+-- stress segments --
+  1.5x IS/VAL/OOS: {'IS': '+131.4/1.26', 'VAL': '+52.2/1.31', 'OOS': '+75.9/1.32'}
+  2.0x IS/VAL/OOS: {'IS': '+89.1/1.17', 'VAL': '+42.8/1.25', 'OOS': '+65.3/1.27'}
+
+== STANDALONE XAU UBS ATR-robust (cfg sl.25 tp.20 trail.06 gap.50, gate ATR>=250d median) ==
+  UBSrob base               [OPEN] n=1822 Net= +175.2 Ann6= +29.2 DD= 19.9 Cal=1.47 PF=1.69 tpd=0.83 PosM=82% WstM=-11.7 CL= 6 MaxShare=  0.5% W99=+175/1.69 drop1%=+160/1.63 drop5t=+171 drop5%=+103/1.41 CI[+0.075,+0.118] PosY=6/6 PosQ=19/23 | 2021:+11 2022:+35 2023:+2 2024:+14 2025:+53 2026:+60
+  STRESS 1.5x: UBSrob                    [OPEN] n=1822 Net= +141.3 Ann6= +23.5 DD= 21.2 Cal=1.11 PF=1.54 tpd=0.83 PosM=74% WstM=-12.3 CL= 8 MaxShare=  0.6% W99=+141/1.54 drop1%=+126/1.48 drop5t=+137 drop5%=+69/1.26 CI[+0.056,+0.100] PosY=5/6 PosQ=18/23 | 2021:+7 2022:+28 2023:-3 2024:+4 2025:+47 2026:+59
+  STRESS 2.0x: UBSrob                    [OPEN] n=1822 Net= +109.6 Ann6= +18.3 DD= 22.4 Cal=0.82 PF=1.40 tpd=0.83 PosM=69% WstM=-12.6 CL= 8 MaxShare=  0.7% W99=+110/1.40 drop1%=+95/1.34 drop5t=+106 drop5%=+38/1.14 CI[+0.038,+0.083] PosY=4/6 PosQ=17/23 | 2021:+4 2022:+22 2023:-9 2024:-4 2025:+41 2026:+56
+  segments: {'IS': {'n': 877, 'net': 69.59864284989548, 'pf': 1.5333715396089698}, 'VAL': {'n': 489, 'net': 31.048626839183424, 'pf': 1.406806061871051}, 'OOS': {'n': 456, 'net': 74.50477683176908, 'pf': 2.6434360260650194}}
+  STITCHED 2023-26 UBSrob      n=1366 Net= +129.5 Ann= +32.5 DD= 19.9 Cal=1.64 tpd=0.94 PosM=84% WstM=-11.7 CL= 6 PosQ=12/15 | 2021:+0 2022:+0 2023:+2 2024:+14 2025:+53 2026:+60
+  plateau: extended grid 6/6-positive 50/108; local neighbourhood (sl .18/.25, tp .20/.35, trail .04/.06, gap .30/.50): 12/16 6/6-positive
+  IS-2021-24 selected best cfg=(0.08, 0.35, 0.04, 0.04, 0.3): IS4y=+121.5 OOS25-26=+311.2 (base)

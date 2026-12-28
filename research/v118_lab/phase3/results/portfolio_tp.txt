@@ -1,0 +1,72 @@
+P3 tp1.0 mps1 capNone FULL                 n=1603 WR= 58.0% PF=1.32 expR=+0.063 netR= +101.1 mddR= 13.7 mdd%=13.0 CL= 7 tpd=0.73 yrs={2021: 26.8, 2022: 13.0, 2023: 16.1, 2024: 23.8, 2025: 26.3, 2026: -4.8}
+  STITCH                                   n=1100 WR= 58.5% PF=1.27 expR=+0.056 netR=  +61.3 mddR= 13.7 mdd%=13.0 CL= 6 tpd=0.75 yrs={2021: 0.0, 2022: 0.0, 2023: 16.1, 2024: 23.8, 2025: 26.3, 2026: -4.8}
+  OUTLIER: PF=1.05 netR=+15.6 expR=+0.010
+  top5%(81) wins sum=85.5R gross=418.1R share=20.5%
+    12M                                      n= 294 WR= 55.1% PF=0.94 expR=-0.014 netR=   -4.2 mddR= 13.7 mdd%=13.0 CL= 6 tpd=0.81 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.7, 2026: -4.8}
+    6M                                       n= 142 WR= 52.1% PF=0.87 expR=-0.029 netR=   -4.1 mddR=  8.7 mdd%= 8.5 CL= 5 tpd=0.78 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.0, 2026: -4.1}
+  STRESS 1.5x: full PF=1.26 netR=+85.5 | stitch PF=1.22 netR=+51.5
+  STRESS 2.0x: full PF=1.21 netR=+69.9 | stitch PF=1.18 netR=+41.7
+P3 tp1.0 mps2 cap4 FULL                    n=2054 WR= 58.0% PF=1.34 expR=+0.067 netR= +138.5 mddR= 15.8 mdd%=14.9 CL= 8 tpd=0.94 yrs={2021: 31.5, 2022: 18.6, 2023: 20.4, 2024: 28.4, 2025: 37.1, 2026: 2.6}
+  STITCH                                   n=1418 WR= 58.5% PF=1.31 expR=+0.062 netR=  +88.5 mddR= 15.8 mdd%=14.9 CL= 8 tpd=0.97 yrs={2021: 0.0, 2022: 0.0, 2023: 20.4, 2024: 28.4, 2025: 37.1, 2026: 2.6}
+  OUTLIER: PF=1.07 netR=+30.0 expR=+0.015
+  top5%(103) wins sum=108.5R gross=541.7R share=20.0%
+    12M                                      n= 381 WR= 57.0% PF=1.04 expR=+0.009 netR=   +3.3 mddR= 15.8 mdd%=14.9 CL= 7 tpd=1.04 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.7, 2026: 2.6}
+    6M                                       n= 181 WR= 51.9% PF=0.85 expR=-0.036 netR=   -6.5 mddR= 11.7 mdd%=11.3 CL= 6 tpd=0.99 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.0, 2026: -6.5}
+  STRESS 1.5x: full PF=1.29 netR=+119.5 | stitch PF=1.26 netR=+76.7
+  STRESS 2.0x: full PF=1.24 netR=+100.6 | stitch PF=1.22 netR=+64.9
+P3 tp1.0 mps3 cap5 FULL                    n=2195 WR= 57.9% PF=1.34 expR=+0.068 netR= +148.2 mddR= 17.7 mdd%=16.6 CL= 8 tpd=1.00 yrs={2021: 29.5, 2022: 17.7, 2023: 23.7, 2024: 34.0, 2025: 41.4, 2026: 1.9}
+  STITCH                                   n=1515 WR= 58.8% PF=1.33 expR=+0.067 netR= +101.0 mddR= 17.7 mdd%=16.6 CL= 8 tpd=1.04 yrs={2021: 0.0, 2022: 0.0, 2023: 23.7, 2024: 34.0, 2025: 41.4, 2026: 1.9}
+  OUTLIER: PF=1.08 netR=+32.5 expR=+0.016
+  top5%(110) wins sum=115.7R gross=580.9R share=19.9%
+    12M                                      n= 402 WR= 57.0% PF=1.03 expR=+0.006 netR=   +2.6 mddR= 17.7 mdd%=16.6 CL= 6 tpd=1.10 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.7, 2026: 1.9}
+    6M                                       n= 192 WR= 52.1% PF=0.83 expR=-0.041 netR=   -7.9 mddR= 13.0 mdd%=12.4 CL= 6 tpd=1.05 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.0, 2026: -7.9}
+  STRESS 1.5x: full PF=1.29 netR=+128.1 | stitch PF=1.29 netR=+88.6
+  STRESS 2.0x: full PF=1.24 netR=+108.1 | stitch PF=1.24 netR=+76.3
+P3 tp0.5 mps1 capNone FULL                 n=1719 WR= 61.0% PF=1.21 expR=+0.041 netR=  +71.1 mddR= 11.4 mdd%=10.9 CL= 7 tpd=0.79 yrs={2021: 26.0, 2022: 8.1, 2023: 7.1, 2024: 17.5, 2025: 14.9, 2026: -2.5}
+  STITCH                                   n=1187 WR= 60.7% PF=1.16 expR=+0.031 netR=  +37.1 mddR= 11.4 mdd%=10.9 CL= 7 tpd=0.81 yrs={2021: 0.0, 2022: 0.0, 2023: 7.1, 2024: 17.5, 2025: 14.9, 2026: -2.5}
+  OUTLIER: PF=1.00 netR=+1.4 expR=+0.001
+  top5%(86) wins sum=69.7R gross=403.2R share=17.3%
+    12M                                      n= 319 WR= 58.9% PF=0.98 expR=-0.004 netR=   -1.1 mddR= 11.4 mdd%=10.9 CL= 5 tpd=0.87 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 1.4, 2026: -2.5}
+    6M                                       n= 149 WR= 53.0% PF=0.81 expR=-0.044 netR=   -6.5 mddR= 11.4 mdd%=10.9 CL= 5 tpd=0.82 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.0, 2026: -6.5}
+  STRESS 1.5x: full PF=1.17 netR=+56.0 | stitch PF=1.11 netR=+27.5
+  STRESS 2.0x: full PF=1.12 netR=+40.9 | stitch PF=1.07 netR=+18.0
+P3 tp0.5 mps2 cap4 FULL                    n=2110 WR= 60.8% PF=1.23 expR=+0.043 netR=  +91.0 mddR= 16.1 mdd%=15.1 CL= 8 tpd=0.96 yrs={2021: 27.0, 2022: 11.5, 2023: 9.8, 2024: 21.0, 2025: 25.5, 2026: -3.8}
+  STITCH                                   n=1455 WR= 60.8% PF=1.18 expR=+0.036 netR=  +52.5 mddR= 16.1 mdd%=15.1 CL= 8 tpd=1.00 yrs={2021: 0.0, 2022: 0.0, 2023: 9.8, 2024: 21.0, 2025: 25.5, 2026: -3.8}
+  OUTLIER: PF=1.01 netR=+5.6 expR=+0.003
+  top5%(106) wins sum=85.3R gross=494.4R share=17.3%
+    12M                                      n= 388 WR= 58.8% PF=0.97 expR=-0.006 netR=   -2.4 mddR= 16.1 mdd%=15.1 CL= 6 tpd=1.06 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 1.4, 2026: -3.8}
+    6M                                       n= 184 WR= 53.3% PF=0.79 expR=-0.050 netR=   -9.1 mddR= 14.8 mdd%=13.9 CL= 6 tpd=1.01 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.0, 2026: -9.1}
+  STRESS 1.5x: full PF=1.18 netR=+73.2 | stitch PF=1.14 netR=+41.4
+  STRESS 2.0x: full PF=1.13 netR=+55.4 | stitch PF=1.10 netR=+30.3
+P3 tp0.5 mps3 cap5 FULL                    n=2211 WR= 60.9% PF=1.24 expR=+0.046 netR= +101.3 mddR= 15.9 mdd%=15.0 CL= 8 tpd=1.01 yrs={2021: 26.2, 2022: 11.4, 2023: 14.4, 2024: 25.0, 2025: 26.9, 2026: -2.7}
+  STITCH                                   n=1526 WR= 61.2% PF=1.22 expR=+0.042 netR=  +63.7 mddR= 15.9 mdd%=15.0 CL= 8 tpd=1.04 yrs={2021: 0.0, 2022: 0.0, 2023: 14.4, 2024: 25.0, 2025: 26.9, 2026: -2.7}
+  OUTLIER: PF=1.03 netR=+11.6 expR=+0.006
+  top5%(111) wins sum=89.7R gross=519.8R share=17.3%
+    12M                                      n= 402 WR= 59.2% PF=0.99 expR=-0.003 netR=   -1.3 mddR= 15.9 mdd%=15.0 CL= 6 tpd=1.10 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 1.4, 2026: -2.7}
+    6M                                       n= 192 WR= 54.2% PF=0.81 expR=-0.046 netR=   -8.7 mddR= 15.1 mdd%=14.2 CL= 6 tpd=1.05 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.0, 2026: -8.7}
+  STRESS 1.5x: full PF=1.19 netR=+82.9 | stitch PF=1.17 netR=+52.2
+  STRESS 2.0x: full PF=1.15 netR=+64.4 | stitch PF=1.13 netR=+40.8
+P3 tp1.5 mps1 capNone FULL                 n=1567 WR= 57.9% PF=1.36 expR=+0.071 netR= +111.8 mddR= 13.3 mdd%=12.7 CL= 8 tpd=0.72 yrs={2021: 28.3, 2022: 14.1, 2023: 19.4, 2024: 25.4, 2025: 25.2, 2026: -0.5}
+  STITCH                                   n=1075 WR= 58.3% PF=1.31 expR=+0.065 netR=  +69.5 mddR= 13.3 mdd%=12.7 CL= 8 tpd=0.74 yrs={2021: 0.0, 2022: 0.0, 2023: 19.4, 2024: 25.4, 2025: 25.2, 2026: -0.5}
+  OUTLIER: PF=1.01 netR=+3.1 expR=+0.002
+  top5%(79) wins sum=108.7R gross=422.8R share=25.7%
+    12M                                      n= 292 WR= 55.5% PF=1.00 expR=+0.001 netR=   +0.2 mddR= 13.3 mdd%=12.7 CL= 6 tpd=0.80 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.7, 2026: -0.5}
+    6M                                       n= 140 WR= 52.1% PF=0.89 expR=-0.026 netR=   -3.6 mddR=  9.2 mdd%= 8.9 CL= 5 tpd=0.77 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.0, 2026: -3.6}
+  STRESS 1.5x: full PF=1.30 netR=+96.0 | stitch PF=1.26 netR=+59.5
+  STRESS 2.0x: full PF=1.25 netR=+80.3 | stitch PF=1.21 netR=+49.6
+P3 tp1.5 mps2 cap4 FULL                    n=2037 WR= 57.8% PF=1.39 expR=+0.078 netR= +159.0 mddR= 14.4 mdd%=13.7 CL= 8 tpd=0.93 yrs={2021: 34.4, 2022: 22.3, 2023: 25.1, 2024: 32.0, 2025: 38.4, 2026: 6.8}
+  STITCH                                   n=1406 WR= 58.5% PF=1.36 expR=+0.073 netR= +102.3 mddR= 14.4 mdd%=13.7 CL= 8 tpd=0.96 yrs={2021: 0.0, 2022: 0.0, 2023: 25.1, 2024: 32.0, 2025: 38.4, 2026: 6.8}
+  OUTLIER: PF=1.03 netR=+13.8 expR=+0.007
+  top5%(102) wins sum=145.2R gross=561.6R share=25.9%
+    12M                                      n= 378 WR= 56.9% PF=1.09 expR=+0.020 netR=   +7.5 mddR= 14.4 mdd%=13.7 CL= 7 tpd=1.04 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.7, 2026: 6.8}
+    6M                                       n= 180 WR= 52.2% PF=0.88 expR=-0.029 netR=   -5.1 mddR= 10.8 mdd%=10.4 CL= 6 tpd=0.99 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.0, 2026: -5.1}
+  STRESS 1.5x: full PF=1.34 netR=+139.7 | stitch PF=1.31 netR=+90.3
+  STRESS 2.0x: full PF=1.29 netR=+120.5 | stitch PF=1.26 netR=+78.3
+P3 tp1.5 mps3 cap5 FULL                    n=2190 WR= 57.8% PF=1.40 expR=+0.079 netR= +173.0 mddR= 16.5 mdd%=15.6 CL= 8 tpd=1.00 yrs={2021: 33.1, 2022: 22.4, 2023: 29.6, 2024: 38.6, 2025: 42.3, 2026: 7.1}
+  STITCH                                   n=1511 WR= 58.7% PF=1.39 expR=+0.078 netR= +117.5 mddR= 16.5 mdd%=15.6 CL= 8 tpd=1.03 yrs={2021: 0.0, 2022: 0.0, 2023: 29.6, 2024: 38.6, 2025: 42.3, 2026: 7.1}
+  OUTLIER: PF=1.04 netR=+16.4 expR=+0.008
+  top5%(110) wins sum=156.5R gross=606.4R share=25.8%
+    12M                                      n= 400 WR= 57.0% PF=1.09 expR=+0.019 netR=   +7.8 mddR= 16.5 mdd%=15.6 CL= 6 tpd=1.10 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.7, 2026: 7.1}
+    6M                                       n= 191 WR= 52.4% PF=0.84 expR=-0.037 netR=   -7.1 mddR= 12.2 mdd%=11.7 CL= 6 tpd=1.05 yrs={2021: 0.0, 2022: 0.0, 2023: 0.0, 2024: 0.0, 2025: 0.0, 2026: -7.1}
+  STRESS 1.5x: full PF=1.34 netR=+152.4 | stitch PF=1.34 netR=+104.8
+  STRESS 2.0x: full PF=1.29 netR=+131.9 | stitch PF=1.29 netR=+92.1
