@@ -201,6 +201,7 @@ bool QN_SwingTrendOk(int dir)
 bool QN_SwingEntryAllowedNow(datetime now)
 {
    if(!g_blAllowEntries) return false;
+   if(BL_NewsBlocked(now)) return false;
    if(!BL_TradeSessionOpen(now) || BL_InMarketClosedCooldown(now)) return false;
    if(!BL_SpreadOk()) return false;
    if(SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) > SW_SPREAD_MAX) return false;
@@ -366,20 +367,31 @@ void QN_SwingManageLevels(datetime now, bool newH1)
          if(OrderSelect(ptk))
          {
             bool trendBad = (newH1 && !QN_SwingTrendOk(dir));
-            if(weekendFlat || friLateCancel || friLate || posCnt >= SW_MAX_POSITIONS || trendBad || !g_blAllowEntries)
+            bool newsBlk  = BL_NewsBlocked(now);
+            if(weekendFlat || friLateCancel || friLate || posCnt >= SW_MAX_POSITIONS || trendBad || !g_blAllowEntries || newsBlk)
             {
-               if(BL_DeleteOrder(ptk))
+               int i4Sec = MathMax(60, g_hslots[g_swLv[i].slot].i4);
+               datetime alignedCd = (datetime)((((long)now / i4Sec) + 1) * i4Sec);
+               datetime targetCd  = newsBlk ? MathMax(BL_NewsBlockUntil(now), alignedCd) : alignedCd;
+               if(targetCd > g_swLv[i].cooldownUntil) g_swLv[i].cooldownUntil = targetCd;
+               if(BL_DeleteOrder(ptk, true))
                {
-                  int i4Sec = MathMax(60, g_hslots[g_swLv[i].slot].i4);
                   g_swLv[i].state = 0;
                   g_swLv[i].ticket = 0;
-                  g_swLv[i].cooldownUntil = (datetime)((((long)now / i4Sec) + 1) * i4Sec);
                }
             }
             continue;
          }
-         // order gone -> filled, expired or removed; level is consumed either way
-         g_swLv[i].active = false;
+         // order gone: if cancelled (e.g. live async news/weekend/trend delete), return to waiting with cooldown
+         bool wasCanceled = (HistoryOrderSelect(ptk) &&
+                             HistoryOrderGetInteger(ptk, ORDER_STATE) == ORDER_STATE_CANCELED);
+         if(wasCanceled)
+         {
+            g_swLv[i].state = 0;
+            g_swLv[i].ticket = 0;
+         }
+         else
+            g_swLv[i].active = false;
          continue;
       }
    }

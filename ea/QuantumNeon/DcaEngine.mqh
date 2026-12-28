@@ -587,6 +587,7 @@ bool QN_DcaVolOk()
 bool QN_DcaEntryAllowedNow(datetime now)
 {
    if(!g_blAllowEntries) return false;
+   if(BL_NewsBlocked(now)) return false;
    if(!BL_TradeSessionOpen(now) || BL_InMarketClosedCooldown(now)) return false;
    if(!BL_SpreadOk()) return false;
    if(SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) > QN_DcaSpreadMax()) return false;

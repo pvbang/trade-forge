@@ -155,6 +155,7 @@ bool QN_SuTotalPosAllows()
 bool QN_SuEntryAllowed(long magic, int spreadMax, datetime now, int maxPos = 1)
 {
    if(!g_blAllowEntries) return false;
+   if(BL_NewsBlocked(now)) return false;
    if(!BL_TradeSessionOpen(now) || BL_InMarketClosedCooldown(now)) return false;
    if(!BL_SpreadOk()) return false;
    if(SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) > spreadMax) return false;
@@ -472,7 +473,7 @@ void QN_SuTrailTick(long magic, bool useTrail, double trailMult, double startR,
                else
                {
                   // price already at/beyond the trail or lock floor: exit at market (no TP removal needed)
-                  if(BL_ClosePosition(tkt, "QN|trail-stop")) closedNow = true;
+                  if(BL_ClosePosition(tkt, "QN|trail-stop", false, true)) closedNow = true;
                }
             }
          }

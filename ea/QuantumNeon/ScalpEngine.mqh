@@ -14,9 +14,6 @@
 #define SC_HOGGY_QUEUE           600
 #define SC_UBS_GROUPS            3
 #define SC_HOGGY_REF_PRICE       2500.0
-#define SC_HOGGY_REF_ATR_PCT     0.0040
-#define SC_HOGGY_VOL_MIN         0.85
-#define SC_HOGGY_VOL_MAX         1.50
 #define SC_HOGGY_MAX_AT_PRICE    1
 #define SC_HOGGY_MAX_SPREAD_FRAC 0.30
 
@@ -47,6 +44,7 @@ struct SHoggyItem
    double   itemVolMult;
    long     barIdx;
    ulong    ticket;
+   uint     asyncReqId;
    datetime setupTime;
    datetime cooldownUntil;
    bool     movedAway;
@@ -122,34 +120,29 @@ double BL_HoggyFallbackScale(double refPrice)
    return MathMax(10.0 * _Point, ps);
 }
 
-// Compute price + H1 ATR(14) regime scale once per H1 bar (0 per-tick cost).
+// Pure proportional price scale once per H1 bar (0 per-tick cost, symbol-agnostic).
+// Preserves Gold Beaver's exact geometric ratio (trailStart < |rawLvl - entry|; f3 un-inflated).
 void BL_HoggyRefreshScale(double refPrice)
 {
    double priceScale = (refPrice > 0.0) ? (refPrice / SC_HOGGY_REF_PRICE) : 1.0;
-   double volMult = 1.0;
-   MqlRates r[];
-   ArraySetAsSeries(r, true);
-   int n = CopyRates(_Symbol, PERIOD_H1, 1, 15, r);
-   if(n >= 15 && refPrice > 0.0)
+   g_hoggyVolMult = 1.0;
+   g_hoggyScale   = MathMax(10.0 * _Point, priceScale);
+}
+
+// Compute broker-side pending expiration in minutes, capped before Friday 22:00 server time.
+int BL_HoggyExpMinutes(datetime now, int i3Hours)
+{
+   int expMin = i3Hours * 60;
+   MqlDateTime dt;
+   TimeToStruct(now, dt);
+   if(dt.day_of_week >= 1 && dt.day_of_week <= 5)
    {
-      double sumTr = 0.0;
-      for(int k = 0; k < 14; k++)
-      {
-         double tr = MathMax(r[k].high - r[k].low,
-                     MathMax(MathAbs(r[k].high - r[k + 1].close), MathAbs(r[k].low - r[k + 1].close)));
-         sumTr += tr;
-      }
-      double h1Atr = sumTr / 14.0;
-      if(h1Atr > 0.0)
-      {
-         double atrPct = h1Atr / refPrice;
-         volMult = atrPct / SC_HOGGY_REF_ATR_PCT;
-         if(volMult < SC_HOGGY_VOL_MIN) volMult = SC_HOGGY_VOL_MIN;
-         if(volMult > SC_HOGGY_VOL_MAX) volMult = SC_HOGGY_VOL_MAX;
-      }
+      int daysToFri = 5 - dt.day_of_week;
+      int curMinOfDay = dt.hour * 60 + dt.min;
+      int minToFri22 = daysToFri * 1440 + (22 * 60 - curMinOfDay);
+      if(minToFri22 > 0 && minToFri22 < expMin) expMin = minToFri22;
    }
-   g_hoggyVolMult = volMult;
-   g_hoggyScale   = MathMax(10.0 * _Point, priceScale * volMult);
+   return MathMax(15, expMin);
 }
 
 void BL_HoggyReset()
@@ -163,7 +156,7 @@ void BL_HoggyReset()
    for(int i = 0; i < SC_HOGGY_QUEUE; i++)
    {
       g_hq[i].state = 3; g_hq[i].openPrice = 0.0; g_hq[i].slDist = 0.0;
-      g_hq[i].itemScale = 0.0; g_hq[i].itemVolMult = 1.0; g_hq[i].pendingSend = false;
+      g_hq[i].itemScale = 0.0; g_hq[i].itemVolMult = 1.0; g_hq[i].asyncReqId = 0; g_hq[i].pendingSend = false;
    }
 }
 
@@ -245,6 +238,7 @@ void BL_HoggyEnqueue(int slotIdx, double rawLvl, long itemBarIdx)
    g_hq[dst].itemVolMult   = 1.0;
    g_hq[dst].barIdx        = itemBarIdx;
    g_hq[dst].ticket        = 0;
+   g_hq[dst].asyncReqId    = 0;
    g_hq[dst].setupTime     = 0;
    g_hq[dst].cooldownUntil = 0;
    g_hq[dst].movedAway     = false;
@@ -294,7 +288,8 @@ bool BL_ClosedMoveOverThresh(ulong posId, double openPxHint, double dir, double 
 
 bool BL_HoggyTrail(const MqlTick &tk)
 {
-   bool sentReq = false;
+   bool sentSync = false;
+   bool isTester = (MQLInfoInteger(MQL_TESTER) != 0);
    for(int i = PositionsTotal() - 1; i >= 0; i--)
    {
       ulong posTk = PositionGetTicket(i);
@@ -311,13 +306,11 @@ bool BL_HoggyTrail(const MqlTick &tk)
       if(open <= 0.0 || curPx <= 0.0) continue;
 
       double scale = (g_hoggyScale > 0.0) ? g_hoggyScale : BL_HoggyFallbackScale(open);
-      double vMult = (g_hoggyVolMult > 0.0) ? g_hoggyVolMult : 1.0;
       for(int k = 0; k < g_hqCount; k++)
       {
          if(g_hq[k].state == 2 && g_hq[k].ticket == posTk)
          {
             if(g_hq[k].itemScale > 0.0) scale = g_hq[k].itemScale;
-            if(g_hq[k].itemVolMult > 0.0) vMult = g_hq[k].itemVolMult;
             break;
          }
       }
@@ -326,16 +319,19 @@ bool BL_HoggyTrail(const MqlTick &tk)
       double move = (curPx - open) * dir;
       if(move >= trailStart - 1e-9)
       {
-         double lockMove = MathMax(0.5 * move, move - open * (g_hslots[s].f3 * vMult / 100.0));
+         double lockMove = MathMax(0.5 * move, move - open * (g_hslots[s].f3 / 100.0));
          double candSL = BL_NormPrice(open + dir * lockMove);
-         if(curSL <= 0.0 || (candSL - curSL) * dir > 1e-9)
+         double virtSL = BL_VirtGetSL(posTk);
+         double effSL  = curSL;
+         if(virtSL > 0.0 && (effSL <= 0.0 || (virtSL - effSL) * dir > 1e-9)) effSL = virtSL;
+         if(effSL <= 0.0 || (candSL - effSL) * dir > 1e-9)
          {
-            BL_ModifySLTP(posTk, candSL, curTP, false, true);
-            sentReq = true;
+            if(BL_ModifySLTP(posTk, candSL, curTP, false, true) && isTester)
+               sentSync = true;
          }
       }
    }
-   return sentReq;
+   return sentSync;
 }
 
 void BL_HoggyReconcilePending()
@@ -389,6 +385,7 @@ void BL_HoggyReconcilePending()
       g_hq[dst].itemScale     = g_hoggyScale;
       g_hq[dst].itemVolMult   = g_hoggyVolMult;
       g_hq[dst].ticket        = tk;
+      g_hq[dst].asyncReqId    = 0;
       g_hq[dst].setupTime     = (datetime)OrderGetInteger(ORDER_TIME_SETUP);
       g_hq[dst].cooldownUntil = 0;
       g_hq[dst].movedAway     = false;
@@ -423,10 +420,15 @@ void BL_HoggyReconcilePositions()
       double slDist = (curSL > 0.0 && (openPx - curSL) * dir > 0.0) ? MathAbs(openPx - curSL) : (g_hslots[s].f1 * scale);
 
       int dst = -1;
+      double posMatchTol = MathMax(matchTol, slDist);
+      double bestDist = 1e18;
       for(int k = 0; k < g_hqCount; k++)
       {
-         if(g_hq[k].state == 0 && g_hq[k].slot == s && MathAbs(g_hq[k].entry - openPx) <= matchTol)
-         { dst = k; break; }
+         if(g_hq[k].state == 0 && g_hq[k].slot == s)
+         {
+            double d = MathAbs(g_hq[k].entry - openPx);
+            if(d <= posMatchTol && d < bestDist) { bestDist = d; dst = k; }
+         }
       }
       if(dst < 0)
       {
@@ -448,6 +450,7 @@ void BL_HoggyReconcilePositions()
       g_hq[dst].itemScale     = scale;
       g_hq[dst].itemVolMult   = g_hoggyVolMult;
       g_hq[dst].ticket        = tk;
+      g_hq[dst].asyncReqId    = 0;
       g_hq[dst].setupTime     = (datetime)PositionGetInteger(POSITION_TIME);
       g_hq[dst].cooldownUntil = 0;
       g_hq[dst].movedAway     = false;
@@ -501,6 +504,51 @@ void BL_HoggyInit(double bid, double ask, datetime now)
    g_hoggyPrevTickTime = now;
 }
 
+// Unified post-fill handler (called from both normal state 1->2 AND async-timeout position recovery):
+// records fillPx, restores missing ECN SL, caps adverse slippage >25% SL, and updates crossedRaw.
+void BL_HoggyOnFill(int k, ulong posTk, double bid, double ask)
+{
+   int s = g_hq[k].slot;
+   bool isBuy = (g_hslots[s].dir > 0);
+   double dir = isBuy ? 1.0 : -1.0;
+   g_hq[k].ticket = posTk;
+   g_hq[k].state  = 2;
+   if(PositionSelectByTicket(posTk))
+   {
+      double fillPx = PositionGetDouble(POSITION_PRICE_OPEN);
+      double curSL  = PositionGetDouble(POSITION_SL);
+      double curTP  = PositionGetDouble(POSITION_TP);
+      g_hq[k].openPrice = fillPx;
+      double slD = g_hq[k].slDist;
+      if(slD > 0.0 && fillPx > 0.0)
+      {
+         double advSlip = (fillPx - g_hq[k].entry) * dir;
+         if(advSlip > 0.25 * slD)
+         {
+            double newSL = BL_NormPrice(fillPx - dir * slD);
+            bool pastNewSL = isBuy ? (bid <= newSL + 1e-9) : (ask >= newSL - 1e-9);
+            if(pastNewSL)
+            {
+               // Arm Virtual SL FIRST so BL_VirtManage guarantees retry if async close fails
+               BL_ForceVirtSL(posTk, newSL);
+               BL_ClosePosition(posTk, "BL|slip-stop", true, true);
+            }
+            else if(curSL <= 0.0 || (newSL - curSL) * dir > 1e-9)
+               BL_ModifySLTP(posTk, newSL, curTP, false, true);
+         }
+         else if(curSL <= 0.0)
+         {
+            // ECN safety net: restore initial SL if broker stripped SL on stop fill
+            double initSL = BL_NormPrice(fillPx - dir * slD);
+            bool pastInit = isBuy ? (bid <= initSL + 1e-9) : (ask >= initSL - 1e-9);
+            if(pastInit) { BL_ForceVirtSL(posTk, initSL); BL_ClosePosition(posTk, "BL|slip-stop", true, true); }
+            else BL_ModifySLTP(posTk, initSL, curTP, false, true);
+         }
+      }
+   }
+   if(isBuy ? (bid > g_hq[k].rawLvl) : (bid < g_hq[k].rawLvl)) g_hq[k].crossedRaw = true;
+}
+
 void BL_HoggyTick(datetime now)
 {
    MqlTick tk;
@@ -538,7 +586,7 @@ void BL_HoggyTick(datetime now)
       }
       for(int k = 0; k < g_hqCount; k++)
       {
-         if(g_hq[k].state == 0)
+         if(g_hq[k].state == 0 && g_hq[k].asyncReqId == 0)
          {
             int s = g_hq[k].slot;
             if((g_hoggyBarCounter - g_hq[k].barIdx) > g_hslots[s].i2) g_hq[k].state = 3;
@@ -555,8 +603,11 @@ void BL_HoggyTick(datetime now)
 
    MqlDateTime dt;
    TimeToStruct(now, dt);
-   bool canPlace = (g_blAllowEntries && BL_TradeSessionOpen(now) && BL_SpreadOk() && !BL_InMarketClosedCooldown(now));
+   bool nearRoll = BL_NearSessionBoundary(now, 300, 300);
+   bool newsBlk  = BL_NewsBlocked(now);
+   bool canPlace = (g_blAllowEntries && !nearRoll && !newsBlk && BL_TradeSessionOpen(now) && BL_SpreadOk() && !BL_InMarketClosedCooldown(now));
    bool isTester = (MQLInfoInteger(MQL_TESTER) != 0);
+   ulong nowUs   = GetMicrosecondCount();
    int  sentStopsThisTick = 0;
 
    for(int k = 0; k < g_hqCount; k++)
@@ -569,6 +620,80 @@ void BL_HoggyTick(datetime now)
       int i4Sec = g_hslots[s].i4;
       double itemScale = (g_hq[k].itemScale > 0.0) ? g_hq[k].itemScale : scale;
 
+      // Live async pending-stop completion polling (non-blocking)
+      if(g_hq[k].asyncReqId != 0)
+      {
+         ulong ordOut = 0;
+         uint rcOut = 0;
+         int poll = BL_PollAsyncStop(g_hq[k].asyncReqId, ordOut, rcOut, nowUs);
+         if(poll == 0)
+         {
+            g_blTradeImminent = true;
+            continue;
+         }
+         g_hq[k].asyncReqId = 0;
+         if(poll == 1 && ordOut != 0)
+         {
+            g_hq[k].ticket    = ordOut;
+            g_hq[k].setupTime = now;
+            g_hq[k].state     = 1;
+            g_hq[k].tries     = 0;
+            st = 1; // fall through into state == 1 in case order already filled
+         }
+         else
+         {
+            // On timeout, reconcile against open orders AND positions before assuming failure
+            ulong foundOrd = 0;
+            ulong foundPos = 0;
+            if(rcOut == TRADE_RETCODE_TIMEOUT)
+            {
+               long wantMagic = g_blMagic + g_hslots[s].magicOff;
+               for(int oi = OrdersTotal() - 1; oi >= 0; oi--)
+               {
+                  ulong otk = OrderGetTicket(oi);
+                  if(otk == 0 || OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
+                  if(OrderGetInteger(ORDER_MAGIC) != wantMagic) continue;
+                  if(MathAbs(OrderGetDouble(ORDER_PRICE_OPEN) - g_hq[k].entry) <= 5.0 * _Point)
+                  { foundOrd = otk; break; }
+               }
+               if(foundOrd == 0)
+               {
+                  double posTol = MathMax(g_hq[k].slDist, 5.0 * _Point);
+                  for(int pi = PositionsTotal() - 1; pi >= 0; pi--)
+                  {
+                     ulong ptk = PositionGetTicket(pi);
+                     if(ptk == 0 || PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+                     if(PositionGetInteger(POSITION_MAGIC) != wantMagic) continue;
+                     bool claimed = false;
+                     for(int q = 0; q < g_hqCount; q++)
+                        if(q != k && g_hq[q].state == 2 && g_hq[q].ticket == ptk) { claimed = true; break; }
+                     if(claimed) continue;
+                     if(MathAbs(PositionGetDouble(POSITION_PRICE_OPEN) - g_hq[k].entry) <= posTol)
+                     { foundPos = ptk; break; }
+                  }
+               }
+            }
+            if(foundOrd != 0)
+            {
+               g_hq[k].ticket = foundOrd; g_hq[k].setupTime = now; g_hq[k].state = 1; g_hq[k].tries = 0;
+               st = 1;
+            }
+            else if(foundPos != 0)
+            {
+               g_hq[k].setupTime = now; g_hq[k].tries = 0;
+               BL_HoggyOnFill(k, foundPos, bid, ask);
+               st = 2;
+            }
+            else
+            {
+               g_hq[k].lastTry = now;
+               if(BL_IsTransientRetcode(rcOut)) g_hq[k].tries++;
+               else g_hq[k].tries = 0;
+               continue;
+            }
+         }
+      }
+
       if(st == 1)
       {
          ulong ordTk = g_hq[k].ticket;
@@ -579,14 +704,20 @@ void BL_HoggyTick(datetime now)
             double nearBand = 0.5 * MathMax(g_hq[k].slDist, 1.0 * itemScale);
             if(MathAbs((g_hq[k].entry - mkt) * dir) <= nearBand) g_blTradeImminent = true;
 
-            bool expTimeHit = ((long)(now - g_hq[k].setupTime) >= (long)g_hslots[s].i3 * 3600);
-            bool friLate = (dt.day_of_week == 5 && dt.hour >= 22);
-            if(expTimeHit || friLate)
+            bool expTimeHit  = ((long)(now - g_hq[k].setupTime) >= (long)g_hslots[s].i3 * 3600);
+            bool friLate     = (dt.day_of_week == 5 && dt.hour >= 22);
+            bool spreadSpike = (g_hq[k].slDist > 0.0 && spreadPx > 0.55 * g_hq[k].slDist &&
+                                (g_hq[k].entry - mkt) * dir <= 2.5 * spreadPx);
+            if(expTimeHit || friLate || nearRoll || spreadSpike || newsBlk)
             {
+               datetime targetCd = alignedCd;
+               if(newsBlk) targetCd = MathMax(BL_NewsBlockUntil(now), alignedCd);
+               else if(nearRoll || spreadSpike) targetCd = MathMax(now + 300, alignedCd);
+               // Preserve target cooldown BEFORE async delete so live tick-2 transition honors it
+               if(targetCd > g_hq[k].cooldownUntil) g_hq[k].cooldownUntil = targetCd;
                if(BL_TradeSessionOpen(now) && BL_DeleteOrder(ordTk, true))
                {
                   g_hq[k].state = 0;
-                  g_hq[k].cooldownUntil = alignedCd;
                   g_hq[k].tries = 0;
                   g_hq[k].pendingSend = false;
                }
@@ -611,31 +742,7 @@ void BL_HoggyTick(datetime now)
          }
          if(posTk != 0)
          {
-            g_hq[k].ticket = posTk;
-            g_hq[k].state = 2;
-            if(PositionSelectByTicket(posTk))
-            {
-               double fillPx = PositionGetDouble(POSITION_PRICE_OPEN);
-               double curSL  = PositionGetDouble(POSITION_SL);
-               double curTP  = PositionGetDouble(POSITION_TP);
-               g_hq[k].openPrice = fillPx;
-               // Post-fill adverse slippage SL re-anchor: cap risk back to intended slDist
-               double slD = g_hq[k].slDist;
-               if(slD > 0.0 && fillPx > 0.0)
-               {
-                  double advSlip = (fillPx - g_hq[k].entry) * dir;
-                  if(advSlip > 0.25 * slD)
-                  {
-                     double newSL = BL_NormPrice(fillPx - dir * slD);
-                     bool pastNewSL = isBuy ? (bid <= newSL + 1e-9) : (ask >= newSL - 1e-9);
-                     if(pastNewSL)
-                        BL_ClosePosition(posTk, "BL|slip-stop", true, true);
-                     else if(curSL <= 0.0 || (newSL - curSL) * dir > 1e-9)
-                        BL_ModifySLTP(posTk, newSL, curTP, false, true);
-                  }
-               }
-            }
-            if(isBuy ? (bid > g_hq[k].rawLvl) : (bid < g_hq[k].rawLvl)) g_hq[k].crossedRaw = true;
+            BL_HoggyOnFill(k, posTk, bid, ask);
          }
          else
          {
@@ -650,14 +757,15 @@ void BL_HoggyTick(datetime now)
                   g_hq[k].state = 3;
                else
                {
-                  g_hq[k].state = 0; g_hq[k].cooldownUntil = alignedCd;
+                  g_hq[k].state = 0;
+                  g_hq[k].cooldownUntil = MathMax(g_hq[k].cooldownUntil, alignedCd);
                   g_hq[k].tries = 0; g_hq[k].pendingSend = false;
                }
             }
             else
             {
                g_hq[k].state = 0;
-               g_hq[k].cooldownUntil = alignedCd;
+               g_hq[k].cooldownUntil = MathMax(g_hq[k].cooldownUntil, alignedCd);
                g_hq[k].tries = 0;
                g_hq[k].pendingSend = false;
             }
@@ -709,11 +817,18 @@ void BL_HoggyTick(datetime now)
       bool retryDue  = (g_hq[k].tries > 0 && g_hq[k].tries < 5 && (long)(now - g_hq[k].lastTry) >= 1);
       if(!crossedIn && !newI4Bar && !retryDue && !g_hq[k].pendingSend) continue;
 
-      // Live per-tick sync cap: never block OnTick with multiple sequential OrderSend calls
+      // Live per-tick cap: limit to 1 placement dispatch per tick
       if(!isTester && sentStopsThisTick >= 1)
       {
          g_hq[k].pendingSend = true;
          g_blTradeImminent = true;
+         continue;
+      }
+
+      // Netting account guard: allow at most 1 active order/position per direction
+      if(!g_blIsHedging && (BL_AllPosCount(isBuy ? 1 : -1) > 0 || BL_AllPendingCount(isBuy ? 1 : -1) > 0))
+      {
+         g_hq[k].pendingSend = false;
          continue;
       }
 
@@ -723,11 +838,74 @@ void BL_HoggyTick(datetime now)
       double tpDist = g_hslots[s].f2 * scale;
       // Relative spread guard: never enter if spread alone exceeds 30% of SL distance
       if(spreadPx > SC_HOGGY_MAX_SPREAD_FRAC * slDist) { g_hq[k].pendingSend = false; continue; }
-      // Same-price anti-stacking (disabled when InpAllowOverlap=true)
-      if(!g_blAllowOverlap && BL_CountSameSideNearPrice(isBuy, entry, dedupTol) >= SC_HOGGY_MAX_AT_PRICE)
+
+      // Non-overlap Best-Slot Priority & Pending Upgrade (eliminates i1=12 Slot-0/7 FIFO monopoly)
+      if(!g_blAllowOverlap)
       {
-         g_hq[k].pendingSend = false;
-         continue;
+         bool deferToBetter = false;
+         for(int q = 0; q < g_hqCount; q++)
+         {
+            if(q == k || g_hq[q].state != 0 || g_hq[q].asyncReqId != 0) continue;
+            int sq = g_hq[q].slot;
+            if(!BL_HoggySlotEnabled(sq) || g_hslots[sq].dir != g_hslots[s].dir) continue;
+            if(MathAbs(g_hq[q].entry - entry) > dedupTol) continue;
+            if(now < g_hq[q].cooldownUntil) continue;
+            double qGap = (g_hq[q].entry - mkt) * dir;
+            if(qGap <= 0.0 || qGap > armGap) continue;
+            // Only defer if the better slot is actually eligible to trigger on this tick
+            double qPrevGap = (g_hq[q].entry - prevMkt) * dir;
+            int qI4 = g_hslots[sq].i4;
+            bool qReady = (g_hq[q].movedAway && g_hoggyPrevAsk > 0.0 && qPrevGap > armGap) ||
+                          (g_hoggyPrevTickTime > 0 && ((long)now / qI4) != ((long)g_hoggyPrevTickTime / qI4)) ||
+                          (g_hq[q].tries > 0 && g_hq[q].tries < 5 && (long)(now - g_hq[q].lastTry) >= 1) ||
+                          g_hq[q].pendingSend;
+            if(!qReady) continue;
+            // Prefer closer-to-pivot entry (smaller f0), tie-break by stronger confirmation (larger i1)
+            bool qBetter = (g_hslots[sq].f0 < g_hslots[s].f0 - 1e-7) ||
+                           (MathAbs(g_hslots[sq].f0 - g_hslots[s].f0) <= 1e-7 && g_hslots[sq].i1 > g_hslots[s].i1);
+            if(qBetter) { deferToBetter = true; break; }
+         }
+         if(deferToBetter) { g_hq[k].pendingSend = false; continue; }
+
+         int nearCnt = BL_CountSameSideNearPrice(isBuy, entry, dedupTol);
+         if(nearCnt >= SC_HOGGY_MAX_AT_PRICE)
+         {
+            // If blocked ONLY by an unfilled weaker pending (smaller i1 & larger f0), upgrade it cleanly
+            int weakIdx = -1;
+            if(nearCnt == 1)
+            {
+               for(int q = 0; q < g_hqCount; q++)
+               {
+                  if(q == k || g_hq[q].state != 1 || g_hq[q].ticket == 0) continue;
+                  int sq = g_hq[q].slot;
+                  if(g_hslots[sq].dir != g_hslots[s].dir) continue;
+                  if(MathAbs(g_hq[q].entry - entry) > dedupTol) continue;
+                  bool kStronger = (g_hslots[s].i1 > g_hslots[sq].i1 && g_hslots[s].f0 < g_hslots[sq].f0 - 1e-7);
+                  if(kStronger && ((g_hq[q].entry - mkt) * dir > 3.0 * spreadPx + minStopD))
+                  { weakIdx = q; break; }
+               }
+            }
+            if(weakIdx >= 0 && OrderSelect(g_hq[weakIdx].ticket))
+            {
+               ulong delTk = g_hq[weakIdx].ticket;
+               bool delBusy = (!isTester && BL_IsAsyncDelInFlight(delTk, nowUs)) || BL_InModBackoff(delTk, now);
+               if(!delBusy)
+               {
+                  if(BL_DeleteOrder(delTk, true))
+                  {
+                     g_hq[weakIdx].state = 0;
+                     g_hq[weakIdx].cooldownUntil = (datetime)((((long)now / g_hslots[g_hq[weakIdx].slot].i4) + 1) * g_hslots[g_hq[weakIdx].slot].i4);
+                     g_hq[weakIdx].tries = 0;
+                     g_hq[weakIdx].pendingSend = false;
+                  }
+                  sentStopsThisTick++;
+               }
+               g_hq[k].pendingSend = true; // place stronger slot once weak pending is gone
+            }
+            else
+               g_hq[k].pendingSend = false;
+            continue;
+         }
       }
       g_blTradeImminent = true;
 
@@ -738,18 +916,28 @@ void BL_HoggyTick(datetime now)
       // Risk mode already validated cumulative same-side margin inside BL_MarginCapLot
       if(g_blFixedMode && !BL_MoneyOk(isBuy, lots, entry)) { g_hq[k].pendingSend = false; continue; }
 
+      int expMin = BL_HoggyExpMinutes(now, g_hslots[s].i3);
       ulong ord = 0;
-      if(BL_SendStop(isBuy, lots, entry, sl, tp, g_blMagic + g_hslots[s].magicOff, "BL|HOG" + IntegerToString(s), 0, ord, dedupTol) && ord != 0)
+      uint reqId = 0;
+      if(BL_SendStopAsync(isBuy, lots, entry, sl, tp, g_blMagic + g_hslots[s].magicOff,
+                          "BL|HOG" + IntegerToString(s), expMin, ord, reqId, dedupTol, true))
       {
-         g_hq[k].ticket      = ord;
-         g_hq[k].setupTime   = now;
-         g_hq[k].state       = 1;
          g_hq[k].openPrice   = 0.0;
          g_hq[k].slDist      = slDist;
          g_hq[k].itemScale   = scale;
-         g_hq[k].itemVolMult = g_hoggyVolMult;
+         g_hq[k].itemVolMult = 1.0;
          g_hq[k].tries       = 0;
          g_hq[k].pendingSend = false;
+         if(reqId != 0)
+         {
+            g_hq[k].asyncReqId = reqId;
+         }
+         else if(ord != 0)
+         {
+            g_hq[k].ticket    = ord;
+            g_hq[k].setupTime = now;
+            g_hq[k].state     = 1;
+         }
          sentStopsThisTick++;
       }
       else
@@ -926,7 +1114,7 @@ void BL_UbsManagePositions(double bid, double ask)
       }
       if(isBuy ? (bid <= open - 3.0 + 1e-9) : (ask >= open + 3.0 - 1e-9))
       {
-         BL_ClosePosition(tk, "BL|ubs-stop");
+         BL_ClosePosition(tk, "BL|ubs-stop", true, true);
          continue;
       }
       double profit = isBuy ? (bid - open) : (open - ask);
@@ -995,14 +1183,15 @@ void BL_UbsTick(datetime now)
 
    BL_UbsManagePositions(bid, ask);
 
+   bool ubsNewsBlk = BL_NewsBlocked(now);
    for(int slot = 0; slot < 6; slot++)
    {
       ulong tk = g_ubsPend[slot];
       if(tk == 0) continue;
       if(!OrderSelect(tk)) { g_ubsPend[slot] = 0; continue; }
-      if((long)(now - g_ubsPendSetup[slot]) >= 738000)
+      if(ubsNewsBlk || (long)(now - g_ubsPendSetup[slot]) >= 738000)
       {
-         if(BL_DeleteOrder(tk)) g_ubsPend[slot] = 0;
+         if(BL_DeleteOrder(tk, true)) g_ubsPend[slot] = 0;
       }
    }
 
@@ -1012,7 +1201,7 @@ void BL_UbsTick(datetime now)
    if(!m5Due) return;
    g_ubsForceRescan = false;
 
-   if(!g_blAllowEntries || !BL_TradeSessionOpen(now) || !BL_SpreadOk()) return;
+   if(!g_blAllowEntries || ubsNewsBlk || !BL_TradeSessionOpen(now) || !BL_SpreadOk()) return;
 
    bool grpHasOpen[SC_UBS_GROUPS];
    for(int g = 0; g < SC_UBS_GROUPS; g++) grpHasOpen[g] = false;

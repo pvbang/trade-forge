@@ -419,8 +419,9 @@ void BL_ExecChannel(int ci, bool condEntry, const MqlTick &tk, int retrySide = -
       else if(pt == POSITION_TYPE_SELL) { cntSellPos++; BL_CoreTrailSell(cfg, ticket); }
    }
 
-   // 2. pending sweep + counts
+   // 2. pending sweep + counts (also cancel resting pendings during high-impact news)
    datetime now = TimeCurrent();
+   bool newsBlk = BL_NewsBlocked(now);
    long expDurSec = (long)cfg.expMinutes * 60 + 60;
    for(int i = OrdersTotal() - 1; i >= 0; i--)
    {
@@ -434,16 +435,16 @@ void BL_ExecChannel(int ci, bool condEntry, const MqlTick &tk, int retrySide = -
       {
          datetime tExp = (datetime)OrderGetInteger(ORDER_TIME_EXPIRATION);
          bool expired = (tExp > 0) ? (now >= tExp + 60) : (tExp == 0 && now >= tSetup + expDurSec);
-         if(expired && !BL_InMarketClosedCooldown(now))
+         if((expired || newsBlk) && !BL_InMarketClosedCooldown(now))
          {
-            if(BL_DeleteOrder(ticket)) continue;
+            if(BL_DeleteOrder(ticket, true)) continue;
          }
       }
       if(ot == ORDER_TYPE_BUY_STOP) cntBuyStop++;
       else if(ot == ORDER_TYPE_SELL_STOP) cntSellStop++;
    }
 
-   if(!condEntry) return;
+   if(!condEntry || newsBlk) return;
    double buyLevel = g_chBuyLvl[ci];
    double sellLevel = g_chSellLvl[ci];
    if(buyLevel <= 0.0 || sellLevel <= 0.0) return;
@@ -489,7 +490,7 @@ void BL_CoreHeartbeat()
 
    bool newH4 = BL_IsNewH4Bar();
    bool sprOk = BL_SpreadOk();
-   bool allow = g_blAllowEntries;
+   bool allow = (g_blAllowEntries && !BL_NewsBlocked(now));
    bool condC  = (allow && newH4 && sprOk);
    bool condM0 = (allow && newH4 && !g_blSpreadInCond) ? (allow && newH4) : condC;
    if(!g_blSpreadInCond) condM0 = (allow && newH4);

@@ -16,7 +16,7 @@
 #resource "assets\\qn_toggle_open.bmp"
 #resource "assets\\qn_toggle_min.bmp"
 
-#define QN_VER "v1.14"
+#define QN_VER "v1.15"
 #define QN_CURVE_MAX 128
 
 // Shared HUD anchor (read by SignalFx to dock the signal strip beside the HUD)

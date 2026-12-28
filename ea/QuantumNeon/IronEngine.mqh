@@ -259,6 +259,7 @@ bool QN_IronGapAllowed()
 bool QN_IronEntryAllowed(datetime now)
 {
    if(!g_blAllowEntries) return false;
+   if(BL_NewsBlocked(now)) return false;
    if(!BL_TradeSessionOpen(now) || BL_InMarketClosedCooldown(now)) return false;
    if(!BL_SpreadOk()) return false;
    if(SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) > IRON_SPREAD_MAX) return false;

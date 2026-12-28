@@ -1,5 +1,5 @@
 //+------------------------------------------------------------------+
-//| Exec.mqh — Quantum Neon execution layer (v1.14 hardened)         |
+//| Exec.mqh — Quantum Neon execution layer (v1.15 hardened + News)    |
 //| OrderSend / live OrderSendAsync wrappers, EA-wide position cap,  |
 //| cumulative pending margin + binary-search cap + trimmer,         |
 //| cached trade-session & dynamic tick params, stops/freeze guards, |
@@ -19,6 +19,8 @@ double g_blLotMax        = 100.0;
 double g_blTickSize      = 0.01;
 double g_blTickValue     = 1.0;
 uint   g_blFilling       = ORDER_FILLING_IOC;
+bool   g_blExpSpecified  = false;
+bool   g_blIsHedging     = true;
 bool   g_blMarketGuard   = true;
 bool   g_blFixedMode     = true;
 double g_blFixedLot      = 0.01;
@@ -51,10 +53,13 @@ bool      g_blTradeModeFull  = true;
 datetime  g_blLastTrimTime   = 0;
 
 //--- virtual SL/TP slots (throttle small/frequent tightenings & protect inside stops/freeze)
-#define BL_MAX_VIRT 64
+#define BL_MAX_VIRT         64
+#define BL_VIRT_PROMOTE_SEC 5
 ulong    g_virtTickets[BL_MAX_VIRT];
 double   g_virtSL[BL_MAX_VIRT];
 double   g_virtTP[BL_MAX_VIRT];
+double   g_virtPersistSL[BL_MAX_VIRT];
+double   g_virtPersistTP[BL_MAX_VIRT];
 datetime g_virtLastMod[BL_MAX_VIRT];
 ulong    g_virtLastCloseTryUs[BL_MAX_VIRT];
 int      g_virtActiveCount = 0;
@@ -66,10 +71,11 @@ ulong    g_modFailTk[BL_MOD_FAIL_SLOTS];
 datetime g_modFailTime[BL_MOD_FAIL_SLOTS];
 int      g_modFailPos = 0;
 
-//--- close-failure backoff in microseconds (500ms urgent / 1000ms normal)
+//--- close-failure backoff in microseconds (150ms urgent price-err / 500ms urgent / 1000ms normal)
 #define BL_CLOSE_FAIL_SLOTS 32
 ulong    g_closeFailTk[BL_CLOSE_FAIL_SLOTS];
 ulong    g_closeFailUs[BL_CLOSE_FAIL_SLOTS];
+bool     g_closeFailFast[BL_CLOSE_FAIL_SLOTS];
 int      g_closeFailPos = 0;
 
 datetime g_blMarketClosedUntil = 0;
@@ -81,10 +87,12 @@ datetime g_blMarketClosedUntil = 0;
 struct SBlAsyncClose { ulong tk; uint reqId; ulong sentUs; };
 struct SBlAsyncMod   { ulong tk; uint reqId; double sl; double tp; double dir; bool deferOnFail; ulong sentUs; };
 struct SBlAsyncDel   { ulong tk; uint reqId; ulong sentUs; };
+struct SBlAsyncStop  { uint reqId; long magic; bool isBuy; double price; double vol; ulong sentUs; bool done; bool ok; uint retcode; ulong orderTk; };
 
 SBlAsyncClose g_asyncClose[BL_ASYNC_SLOTS];
 SBlAsyncMod   g_asyncMod[BL_ASYNC_SLOTS];
 SBlAsyncDel   g_asyncDel[BL_ASYNC_SLOTS];
+SBlAsyncStop  g_asyncStop[BL_ASYNC_SLOTS];
 
 //--- O(1) closed-position exit-price ring buffer (populated by OnTradeTransaction)
 #define BL_CLOSED_RING 64
@@ -93,11 +101,15 @@ double g_blClosedExitPx[BL_CLOSED_RING];
 int    g_blClosedHead = 0;
 
 //--- forward declarations
-bool BL_DeleteOrder(ulong ticket, bool allowAsync = false);
-bool BL_ModifySLTP(ulong ticket, double slIn, double tpIn, bool skipVirtDefer = false, bool allowAsync = false);
-bool BL_ClosePosition(ulong ticket, string comment = "", bool allowAsync = false, bool urgent = false);
-void BL_VirtClearOnRealModify(ulong ticket, double newSL, double newTP, double dir, bool allocIfMissing = true);
-void BL_VirtRestore();
+bool   BL_DeleteOrder(ulong ticket, bool allowAsync = false);
+bool   BL_ModifySLTP(ulong ticket, double slIn, double tpIn, bool skipVirtDefer = false, bool allowAsync = false);
+bool   BL_ClosePosition(ulong ticket, string comment = "", bool allowAsync = false, bool urgent = false);
+void   BL_VirtClearOnRealModify(ulong ticket, double newSL, double newTP, double dir, bool allocIfMissing = true);
+void   BL_VirtRestore();
+bool   BL_HasActiveVirt();
+double BL_VirtGetSL(ulong ticket);
+void   BL_ForceVirtSL(ulong ticket, double sl);
+bool   BL_NearSessionBoundary(datetime now, int preCloseSec = 300, int postOpenSec = 300);
 
 //--- retcode helpers ------------------------------------------------
 string BL_RetcodeName(uint rc)
@@ -198,24 +210,30 @@ void BL_ClearModFail(ulong ticket)
       if(g_modFailTk[i] == ticket) { g_modFailTk[i] = 0; g_modFailTime[i] = 0; }
 }
 
-bool BL_InCloseBackoff(ulong ticket, ulong nowUs, ulong minGapUs)
+bool BL_InCloseBackoff(ulong ticket, ulong nowUs, bool urgent)
 {
    if(ticket == 0) return false;
    for(int i = 0; i < BL_CLOSE_FAIL_SLOTS; i++)
-      if(g_closeFailTk[i] == ticket && g_closeFailUs[i] != 0 && (nowUs - g_closeFailUs[i]) < minGapUs)
-         return true;
+   {
+      if(g_closeFailTk[i] == ticket && g_closeFailUs[i] != 0)
+      {
+         ulong minGapUs = urgent ? (g_closeFailFast[i] ? 150000UL : 500000UL) : 1000000UL;
+         if((nowUs - g_closeFailUs[i]) < minGapUs) return true;
+      }
+   }
    return false;
 }
-void BL_RecordCloseFail(ulong ticket, ulong nowUs)
+void BL_RecordCloseFail(ulong ticket, ulong nowUs, bool isPriceErr = false)
 {
-   g_closeFailTk[g_closeFailPos] = ticket;
-   g_closeFailUs[g_closeFailPos] = nowUs;
+   g_closeFailTk[g_closeFailPos]   = ticket;
+   g_closeFailUs[g_closeFailPos]   = nowUs;
+   g_closeFailFast[g_closeFailPos] = isPriceErr;
    g_closeFailPos = (g_closeFailPos + 1) % BL_CLOSE_FAIL_SLOTS;
 }
 void BL_ClearCloseFail(ulong ticket)
 {
    for(int i = 0; i < BL_CLOSE_FAIL_SLOTS; i++)
-      if(g_closeFailTk[i] == ticket) { g_closeFailTk[i] = 0; g_closeFailUs[i] = 0; }
+      if(g_closeFailTk[i] == ticket) { g_closeFailTk[i] = 0; g_closeFailUs[i] = 0; g_closeFailFast[i] = false; }
 }
 
 //--- closed-deal O(1) ring buffer helpers ---------------------------
@@ -342,6 +360,53 @@ void BL_AddAsyncDel(ulong tk, uint reqId, ulong nowUs)
    g_asyncDel[dst].sentUs = nowUs;
 }
 
+void BL_AddAsyncStop(uint reqId, long magic, bool isBuy, double price, double vol, ulong nowUs)
+{
+   int dst = -1;
+   for(int i = 0; i < BL_ASYNC_SLOTS; i++)
+   {
+      if(g_asyncStop[i].reqId == reqId) { dst = i; break; }
+      if(g_asyncStop[i].reqId == 0 && dst < 0) dst = i;
+   }
+   if(dst < 0) dst = 0;
+   g_asyncStop[dst].reqId   = reqId;
+   g_asyncStop[dst].magic   = magic;
+   g_asyncStop[dst].isBuy   = isBuy;
+   g_asyncStop[dst].price   = price;
+   g_asyncStop[dst].vol     = vol;
+   g_asyncStop[dst].sentUs  = nowUs;
+   g_asyncStop[dst].done    = false;
+   g_asyncStop[dst].ok      = false;
+   g_asyncStop[dst].retcode = 0;
+   g_asyncStop[dst].orderTk = 0;
+}
+
+// Poll async pending-stop placement: 0 = in-flight, 1 = succeeded (orderOut), -1 = failed/timeout
+int BL_PollAsyncStop(uint reqId, ulong &orderOut, uint &retcodeOut, ulong nowUs)
+{
+   orderOut = 0;
+   retcodeOut = 0;
+   if(reqId == 0) return -1;
+   for(int i = 0; i < BL_ASYNC_SLOTS; i++)
+   {
+      if(g_asyncStop[i].reqId != reqId) continue;
+      if(!g_asyncStop[i].done)
+      {
+         if((nowUs - g_asyncStop[i].sentUs) < BL_ASYNC_TIMEOUT_US) return 0;
+         retcodeOut = TRADE_RETCODE_TIMEOUT;
+         g_asyncStop[i].reqId = 0;
+         return -1;
+      }
+      int res = g_asyncStop[i].ok ? 1 : -1;
+      orderOut   = g_asyncStop[i].orderTk;
+      retcodeOut = g_asyncStop[i].retcode;
+      g_asyncStop[i].reqId = 0;
+      return res;
+   }
+   retcodeOut = TRADE_RETCODE_TIMEOUT;
+   return -1;
+}
+
 bool BL_HasAsyncInFlight(ulong nowUs)
 {
    bool any = false;
@@ -363,6 +428,15 @@ bool BL_HasAsyncInFlight(ulong nowUs)
       {
          if((nowUs - g_asyncDel[i].sentUs) >= BL_ASYNC_TIMEOUT_US)
             { g_asyncDel[i].tk = 0; g_asyncDel[i].reqId = 0; g_asyncDel[i].sentUs = 0; }
+         else any = true;
+      }
+      if(g_asyncStop[i].reqId != 0 && !g_asyncStop[i].done)
+      {
+         if((nowUs - g_asyncStop[i].sentUs) >= BL_ASYNC_TIMEOUT_US)
+         {
+            g_asyncStop[i].done = true; g_asyncStop[i].ok = false;
+            g_asyncStop[i].retcode = TRADE_RETCODE_TIMEOUT;
+         }
          else any = true;
       }
    }
@@ -434,6 +508,12 @@ int BL_AllPendingCount(int dir = 0)
       if(dir != 0 && ((dir > 0) != isBuy)) continue;
       cnt++;
    }
+   for(int i = 0; i < BL_ASYNC_SLOTS; i++)
+   {
+      if(g_asyncStop[i].reqId == 0 || g_asyncStop[i].done) continue;
+      if(dir != 0 && ((dir > 0) != g_asyncStop[i].isBuy)) continue;
+      cnt++;
+   }
    return cnt;
 }
 
@@ -462,6 +542,8 @@ void BL_ExecInit()
    if((fm & SYMBOL_FILLING_IOC) != 0) g_blFilling = ORDER_FILLING_IOC;
    else if((fm & SYMBOL_FILLING_FOK) != 0) g_blFilling = ORDER_FILLING_FOK;
    else g_blFilling = ORDER_FILLING_RETURN;
+   g_blExpSpecified  = ((SymbolInfoInteger(_Symbol, SYMBOL_EXPIRATION_MODE) & SYMBOL_EXPIRATION_SPECIFIED) != 0);
+   g_blIsHedging     = ((ENUM_ACCOUNT_MARGIN_MODE)AccountInfoInteger(ACCOUNT_MARGIN_MODE) == ACCOUNT_MARGIN_MODE_RETAIL_HEDGING);
    g_blTickSize      = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_SIZE);
    double tvLoss     = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE_LOSS);
    g_blTickValue     = (tvLoss > 0.0) ? tvLoss : SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE);
@@ -488,10 +570,11 @@ void BL_ExecInit()
    for(int i = 0; i < BL_MAX_VIRT; i++)
    {
       g_virtTickets[i] = 0; g_virtSL[i] = 0.0; g_virtTP[i] = 0.0;
+      g_virtPersistSL[i] = 0.0; g_virtPersistTP[i] = 0.0;
       g_virtLastMod[i] = 0; g_virtLastCloseTryUs[i] = 0;
    }
    for(int i = 0; i < BL_MOD_FAIL_SLOTS; i++) { g_modFailTk[i] = 0; g_modFailTime[i] = 0; }
-   for(int i = 0; i < BL_CLOSE_FAIL_SLOTS; i++) { g_closeFailTk[i] = 0; g_closeFailUs[i] = 0; }
+   for(int i = 0; i < BL_CLOSE_FAIL_SLOTS; i++) { g_closeFailTk[i] = 0; g_closeFailUs[i] = 0; g_closeFailFast[i] = false; }
    g_modFailPos = 0; g_closeFailPos = 0;
 
    for(int i = 0; i < BL_ASYNC_SLOTS; i++)
@@ -501,6 +584,9 @@ void BL_ExecInit()
       g_asyncMod[i].sl   = 0.0; g_asyncMod[i].tp    = 0.0; g_asyncMod[i].dir    = 0.0;
       g_asyncMod[i].deferOnFail = false;
       g_asyncDel[i].tk   = 0; g_asyncDel[i].reqId   = 0; g_asyncDel[i].sentUs   = 0;
+      g_asyncStop[i].reqId = 0; g_asyncStop[i].magic = 0; g_asyncStop[i].isBuy = false;
+      g_asyncStop[i].price = 0.0; g_asyncStop[i].vol = 0.0; g_asyncStop[i].sentUs = 0;
+      g_asyncStop[i].done = false; g_asyncStop[i].ok = false; g_asyncStop[i].retcode = 0; g_asyncStop[i].orderTk = 0;
    }
    for(int i = 0; i < BL_CLOSED_RING; i++) { g_blClosedPosId[i] = 0; g_blClosedExitPx[i] = 0.0; }
    g_blClosedHead = 0;
@@ -555,6 +641,26 @@ bool BL_TradeSessionOpen(datetime now)
    int sec = (int)((long)now % 86400);
    for(int i = 0; i < g_blSessCount; i++)
       if(sec >= g_blSessFrom[i] && sec < g_blSessTo[i]) return true;
+   return false;
+}
+
+// Broker-agnostic rollover boundary detector reusing cached daily SymbolInfoSessionTrade intervals.
+// Returns false on continuous 24/7 symbols (e.g., Crypto [0..86400]); true near daily close/reopen.
+bool BL_NearSessionBoundary(datetime now, int preCloseSec = 300, int postOpenSec = 300)
+{
+   if(!BL_TradeSessionOpen(now)) return true;
+   if(g_blSessCount <= 0) return false;
+   if(g_blSessCount == 1 && g_blSessFrom[0] == 0 && g_blSessTo[0] >= 86400) return false;
+   int sec = (int)((long)now % 86400);
+   bool hasDailyBreak = (g_blSessFrom[0] > 0 || g_blSessTo[g_blSessCount - 1] < 86340 || g_blSessCount > 1);
+   if(!hasDailyBreak) return false;
+   for(int i = 0; i < g_blSessCount; i++)
+   {
+      if(g_blSessFrom[i] > 0 && sec >= g_blSessFrom[i] && sec < g_blSessFrom[i] + postOpenSec)
+         return true;
+      if(g_blSessTo[i] < 86400 && sec >= g_blSessTo[i] - preCloseSec && sec <= g_blSessTo[i])
+         return true;
+   }
    return false;
 }
 
@@ -656,16 +762,21 @@ int BL_CountSameSideNearPrice(bool isBuy, double targetPrice, double tol)
       if((pt == POSITION_TYPE_BUY) != isBuy) continue;
       if(MathAbs(PositionGetDouble(POSITION_PRICE_OPEN) - targetPrice) <= tol) cnt++;
    }
+   for(int i = 0; i < BL_ASYNC_SLOTS; i++)
+   {
+      if(g_asyncStop[i].reqId == 0 || g_asyncStop[i].done) continue;
+      if(g_asyncStop[i].isBuy != isBuy) continue;
+      if(MathAbs(g_asyncStop[i].price - targetPrice) <= tol) cnt++;
+   }
    return cnt;
 }
 
 //--- cumulative margin already committed by resting same-side pending orders of this EA
 double BL_SameSidePendingMargin(bool isBuy)
 {
-   int tot = OrdersTotal();
-   if(tot <= 0) return 0.0;
    ENUM_ORDER_TYPE calcType = isBuy ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
    double sum = 0.0;
+   int tot = OrdersTotal();
    for(int i = tot - 1; i >= 0; i--)
    {
       ulong tk = OrderGetTicket(i);
@@ -682,6 +793,15 @@ double BL_SameSidePendingMargin(bool isBuy)
       if(pr <= 0.0) pr = OrderGetDouble(ORDER_PRICE_CURRENT);
       double m = 0.0;
       if(vol > 0.0 && pr > 0.0 && OrderCalcMargin(calcType, _Symbol, vol, pr, m) && m > 0.0)
+         sum += m;
+   }
+   for(int i = 0; i < BL_ASYNC_SLOTS; i++)
+   {
+      if(g_asyncStop[i].reqId == 0 || g_asyncStop[i].done) continue;
+      if(g_asyncStop[i].isBuy != isBuy) continue;
+      double m = 0.0;
+      if(g_asyncStop[i].vol > 0.0 && g_asyncStop[i].price > 0.0 &&
+         OrderCalcMargin(calcType, _Symbol, g_asyncStop[i].vol, g_asyncStop[i].price, m) && m > 0.0)
          sum += m;
    }
    return sum;
@@ -809,13 +929,37 @@ void BL_TrimExcessPendingMargin(datetime now)
    }
 }
 
-//--- place pending stop order (price/levels normalized by caller)
-bool BL_SendStop(bool isBuy, double lots, double price, double sl, double tp, long magic,
-                 string comment, int expMinutes, ulong &orderOut, double overlapTol = 0.0)
+#include "NewsFilter.mqh"
+
+//--- validate & build pending stop request (shared by sync BL_SendStop & live BL_SendStopAsync)
+bool BL_PrepareStopRequest(bool isBuy, double lots, double price, double sl, double tp, long magic,
+                           string comment, int expMinutes, double overlapTol, bool prechecked,
+                           MqlTradeRequest &req)
 {
-   orderOut = 0;
+   ZeroMemory(req);
    if(lots <= 0.0) return false;
-   if(!BL_TotalPosAllows(isBuy ? 1 : -1))
+   if(!g_blAllowEntries)
+   {
+      g_blLastRetcode = TRADE_RETCODE_TRADE_DISABLED;
+      return false;
+   }
+   if(!TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) || !MQLInfoInteger(MQL_TRADE_ALLOWED))
+   {
+      g_blLastRetcode = TRADE_RETCODE_CLIENT_DISABLES_AT;
+      return false;
+   }
+   if(BL_NewsBlocked(TimeCurrent()))
+   {
+      g_blLastRetcode = TRADE_RETCODE_TRADE_DISABLED;
+      return false;
+   }
+   if(!prechecked && !BL_TotalPosAllows(isBuy ? 1 : -1))
+   {
+      g_blLastRetcode = TRADE_RETCODE_LIMIT_POSITIONS;
+      return false;
+   }
+   // Netting account guard: prevent multi-slot pending stops from merging into one blended position
+   if(!g_blIsHedging && (BL_AllPosCount(isBuy ? 1 : -1) > 0 || BL_AllPendingCount(isBuy ? 1 : -1) > 0))
    {
       g_blLastRetcode = TRADE_RETCODE_LIMIT_POSITIONS;
       return false;
@@ -823,7 +967,7 @@ bool BL_SendStop(bool isBuy, double lots, double price, double sl, double tp, lo
    MqlTick tk;
    if(!SymbolInfoTick(_Symbol, tk)) return false;
    double normPx = BL_NormPrice(price);
-   if(!g_blAllowOverlap)
+   if(!prechecked && !g_blAllowOverlap)
    {
       double oTol = (overlapTol > 0.0) ? overlapTol : BL_DefaultOverlapTol(normPx);
       if(BL_CountSameSideNearPrice(isBuy, normPx, oTol) >= 1)
@@ -850,10 +994,6 @@ bool BL_SendStop(bool isBuy, double lots, double price, double sl, double tp, lo
       g_blLastRetcode = TRADE_RETCODE_LIMIT_ORDERS;
       return false;
    }
-   MqlTradeRequest req;
-   MqlTradeResult  res;
-   ZeroMemory(req);
-   ZeroMemory(res);
    req.action       = TRADE_ACTION_PENDING;
    req.symbol       = _Symbol;
    req.volume       = lots;
@@ -865,13 +1005,27 @@ bool BL_SendStop(bool isBuy, double lots, double price, double sl, double tp, lo
    req.comment      = comment;
    req.deviation    = (uint)MathMax(0, g_blSlippage);
    req.type_filling = (ENUM_ORDER_TYPE_FILLING)g_blFilling;
-   if(expMinutes > 0)
+   if(expMinutes > 0 && g_blExpSpecified)
    {
       req.type_time  = ORDER_TIME_SPECIFIED;
-      req.expiration = (datetime)((long)TimeCurrent() + (long)expMinutes * 60);
+      req.expiration = (datetime)((long)TimeCurrent() + (long)MathMax(expMinutes, 15) * 60);
    }
    else
       req.type_time  = ORDER_TIME_GTC;
+   return true;
+}
+
+//--- place pending stop order (synchronous)
+bool BL_SendStop(bool isBuy, double lots, double price, double sl, double tp, long magic,
+                 string comment, int expMinutes, ulong &orderOut, double overlapTol = 0.0,
+                 bool prechecked = false)
+{
+   orderOut = 0;
+   MqlTradeRequest req;
+   MqlTradeResult  res;
+   ZeroMemory(res);
+   if(!BL_PrepareStopRequest(isBuy, lots, price, sl, tp, magic, comment, expMinutes, overlapTol, prechecked, req))
+      return false;
    g_blLastOrderActUs = GetMicrosecondCount();
    bool ok = OrderSend(req, res);
    if(ok && (res.retcode == TRADE_RETCODE_DONE || res.retcode == TRADE_RETCODE_PLACED || res.retcode == TRADE_RETCODE_DONE_PARTIAL))
@@ -886,13 +1040,63 @@ bool BL_SendStop(bool isBuy, double lots, double price, double sl, double tp, lo
    return false;
 }
 
+//--- place pending stop order (non-blocking OrderSendAsync in live; deterministic sync in Tester)
+bool BL_SendStopAsync(bool isBuy, double lots, double price, double sl, double tp, long magic,
+                      string comment, int expMinutes, ulong &orderOut, uint &reqIdOut,
+                      double overlapTol = 0.0, bool prechecked = false)
+{
+   orderOut = 0;
+   reqIdOut = 0;
+   if(MQLInfoInteger(MQL_TESTER))
+      return BL_SendStop(isBuy, lots, price, sl, tp, magic, comment, expMinutes, orderOut, overlapTol, prechecked);
+   MqlTradeRequest req;
+   MqlTradeResult  res;
+   ZeroMemory(res);
+   if(!BL_PrepareStopRequest(isBuy, lots, price, sl, tp, magic, comment, expMinutes, overlapTol, prechecked, req))
+      return false;
+   ulong nowUs = GetMicrosecondCount();
+   g_blLastOrderActUs = nowUs;
+   bool ok = OrderSendAsync(req, res);
+   if(ok && (res.retcode == TRADE_RETCODE_PLACED || res.retcode == TRADE_RETCODE_DONE))
+   {
+      g_blLastRetcode = res.retcode;
+      reqIdOut = res.request_id;
+      BL_AddAsyncStop(reqIdOut, magic, isBuy, req.price, lots, nowUs);
+      return true;
+   }
+   g_blLastRetcode = res.retcode;
+   BL_NoteRetcode(res.retcode);
+   BL_LogFail("stop_async", res.retcode);
+   return false;
+}
+
 //--- place market order (one immediate re-quote retry on transient failure)
 bool BL_SendMarket(bool isBuy, double lots, double sl, double tp, long magic, string comment,
                    ulong &posOut, bool bypassOverlap = false, double overlapTol = 0.0)
 {
    posOut = 0;
    if(lots <= 0.0) return false;
+   if(!g_blAllowEntries)
+   {
+      g_blLastRetcode = TRADE_RETCODE_TRADE_DISABLED;
+      return false;
+   }
+   if(!TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) || !MQLInfoInteger(MQL_TRADE_ALLOWED))
+   {
+      g_blLastRetcode = TRADE_RETCODE_CLIENT_DISABLES_AT;
+      return false;
+   }
+   if(BL_NewsBlocked(TimeCurrent()))
+   {
+      g_blLastRetcode = TRADE_RETCODE_TRADE_DISABLED;
+      return false;
+   }
    if(!BL_TotalPosAllows(0))
+   {
+      g_blLastRetcode = TRADE_RETCODE_LIMIT_POSITIONS;
+      return false;
+   }
+   if(!g_blIsHedging && !bypassOverlap && BL_AllPosCount(isBuy ? 1 : -1) > 0)
    {
       g_blLastRetcode = TRADE_RETCODE_LIMIT_POSITIONS;
       return false;
@@ -1009,21 +1213,46 @@ double BL_VirtMinStep(double refPrice)
 
 bool BL_HasActiveVirt()
 {
-   return (g_virtActiveCount > 0);
+   if(g_virtActiveCount <= 0) return false;
+   for(int i = 0; i < BL_MAX_VIRT; i++)
+      if(g_virtTickets[i] != 0 && (g_virtSL[i] > 0.0 || g_virtTP[i] > 0.0)) return true;
+   return false;
 }
 
 string BL_VirtSlKey(ulong tk) { return StringFormat("QN_VSL_%I64u", tk); }
 string BL_VirtTpKey(ulong tk) { return StringFormat("QN_VTP_%I64u", tk); }
 
-void BL_VirtPersist(ulong tk, double sl, double tp)
+void BL_VirtPersist(ulong tk, double sl, double tp, int slot = -1)
 {
    if(tk == 0 || MQLInfoInteger(MQL_TESTER)) return;
-   string kSl = BL_VirtSlKey(tk);
-   string kTp = BL_VirtTpKey(tk);
-   if(sl > 0.0) GlobalVariableSet(kSl, sl);
-   else if(GlobalVariableCheck(kSl)) GlobalVariableDel(kSl);
-   if(tp > 0.0) GlobalVariableSet(kTp, tp);
-   else if(GlobalVariableCheck(kTp)) GlobalVariableDel(kTp);
+   if(slot < 0)
+   {
+      for(int i = 0; i < BL_MAX_VIRT; i++)
+         if(g_virtTickets[i] == tk) { slot = i; break; }
+   }
+   double minDelta = MathMax(5.0 * _Point, 0.25 * BL_VirtMinStep(sl > 0.0 ? sl : tp));
+   bool doSl = true, doTp = true;
+   if(slot >= 0 && slot < BL_MAX_VIRT)
+   {
+      if(sl > 0.0 && g_virtPersistSL[slot] > 0.0 && MathAbs(sl - g_virtPersistSL[slot]) < minDelta) doSl = false;
+      if(sl <= 0.0 && g_virtPersistSL[slot] <= 0.0) doSl = false;
+      if(tp > 0.0 && g_virtPersistTP[slot] > 0.0 && MathAbs(tp - g_virtPersistTP[slot]) < minDelta) doTp = false;
+      if(tp <= 0.0 && g_virtPersistTP[slot] <= 0.0) doTp = false;
+   }
+   if(doSl)
+   {
+      string kSl = BL_VirtSlKey(tk);
+      if(sl > 0.0) GlobalVariableSet(kSl, sl);
+      else if(GlobalVariableCheck(kSl)) GlobalVariableDel(kSl);
+      if(slot >= 0 && slot < BL_MAX_VIRT) g_virtPersistSL[slot] = sl;
+   }
+   if(doTp)
+   {
+      string kTp = BL_VirtTpKey(tk);
+      if(tp > 0.0) GlobalVariableSet(kTp, tp);
+      else if(GlobalVariableCheck(kTp)) GlobalVariableDel(kTp);
+      if(slot >= 0 && slot < BL_MAX_VIRT) g_virtPersistTP[slot] = tp;
+   }
 }
 
 void BL_VirtClearPersist(ulong tk)
@@ -1033,6 +1262,30 @@ void BL_VirtClearPersist(ulong tk)
    string kTp = BL_VirtTpKey(tk);
    if(GlobalVariableCheck(kSl)) GlobalVariableDel(kSl);
    if(GlobalVariableCheck(kTp)) GlobalVariableDel(kTp);
+}
+
+double BL_VirtGetSL(ulong ticket)
+{
+   if(ticket == 0 || g_virtActiveCount <= 0) return 0.0;
+   for(int i = 0; i < BL_MAX_VIRT; i++)
+      if(g_virtTickets[i] == ticket) return g_virtSL[i];
+   return 0.0;
+}
+
+void BL_ForceVirtSL(ulong ticket, double sl)
+{
+   if(ticket == 0 || sl <= 0.0) return;
+   if(!PositionSelectByTicket(ticket)) return;
+   bool isBuy = ((ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+   double dir = isBuy ? 1.0 : -1.0;
+   double normSl = BL_NormPrice(sl);
+   int slot = BL_VirtSlot(ticket);
+   if(slot < 0) return;
+   if(g_virtSL[slot] <= 0.0 || (normSl - g_virtSL[slot]) * dir > 1e-9)
+   {
+      g_virtSL[slot] = normSl;
+      BL_VirtPersist(ticket, g_virtSL[slot], g_virtTP[slot], slot);
+   }
 }
 
 int BL_VirtSlot(ulong ticket)
@@ -1046,6 +1299,7 @@ int BL_VirtSlot(ulong ticket)
       {
          g_virtTickets[i] = ticket;
          g_virtSL[i] = 0.0; g_virtTP[i] = 0.0;
+         g_virtPersistSL[i] = 0.0; g_virtPersistTP[i] = 0.0;
          g_virtLastMod[i] = 0; g_virtLastCloseTryUs[i] = 0;
          g_virtActiveCount++;
          return i;
@@ -1066,6 +1320,8 @@ void BL_VirtClearSlot(int i)
    }
    g_virtSL[i] = 0.0;
    g_virtTP[i] = 0.0;
+   g_virtPersistSL[i] = 0.0;
+   g_virtPersistTP[i] = 0.0;
    g_virtLastMod[i] = 0;
    g_virtLastCloseTryUs[i] = 0;
 }
@@ -1089,7 +1345,7 @@ void BL_VirtRestore()
       double vtp = GlobalVariableCheck(kTp) ? GlobalVariableGet(kTp) : 0.0;
       if(vsl <= 0.0 && vtp <= 0.0) continue;
       int slot = BL_VirtSlot(tk);
-      if(slot >= 0) { g_virtSL[slot] = vsl; g_virtTP[slot] = vtp; }
+      if(slot >= 0) { g_virtSL[slot] = vsl; g_virtTP[slot] = vtp; g_virtPersistSL[slot] = vsl; g_virtPersistTP[slot] = vtp; }
    }
    // Sweep stale QN_VSL_/QN_VTP_ global variables for tickets no longer open
    for(int i = GlobalVariablesTotal() - 1; i >= 0; i--)
@@ -1116,7 +1372,7 @@ void BL_VirtClearOnRealModify(ulong ticket, double newSL, double newTP, double d
    bool changed = false;
    if(newSL > 0.0 && g_virtSL[i] > 0.0 && (newSL - g_virtSL[i]) * dir >= -1e-9) { g_virtSL[i] = 0.0; changed = true; }
    if(newTP > 0.0 && g_virtTP[i] > 0.0 && (g_virtTP[i] - newTP) * dir >= -1e-9) { g_virtTP[i] = 0.0; changed = true; }
-   if(changed) BL_VirtPersist(ticket, g_virtSL[i], g_virtTP[i]);
+   if(changed) BL_VirtPersist(ticket, g_virtSL[i], g_virtTP[i], i);
 }
 
 bool BL_ShouldDeferTighten(ulong ticket, double sl, double tp, bool forceVirt = false)
@@ -1139,7 +1395,7 @@ bool BL_ShouldDeferTighten(ulong ticket, double sl, double tp, bool forceVirt = 
    if(slot < 0) return false;
    datetime now = TimeCurrent();
    double minStep = BL_VirtMinStep(openPx);
-   if(!forceVirt && MathMax(slStep, tpStep) >= minStep - 1e-9 && (long)(now - g_virtLastMod[slot]) >= 10)
+   if(!forceVirt && MathMax(slStep, tpStep) >= minStep - 1e-9 && (long)(now - g_virtLastMod[slot]) >= BL_VIRT_PROMOTE_SEC)
       return false;
    bool changed = false;
    if(tightSL && (g_virtSL[slot] <= 0.0 || (sl - g_virtSL[slot]) * dir > 1e-9))
@@ -1152,7 +1408,7 @@ bool BL_ShouldDeferTighten(ulong ticket, double sl, double tp, bool forceVirt = 
       g_virtTP[slot] = tp;
       changed = true;
    }
-   if(changed) BL_VirtPersist(ticket, g_virtSL[slot], g_virtTP[slot]);
+   if(changed) BL_VirtPersist(ticket, g_virtSL[slot], g_virtTP[slot], slot);
    return true;
 }
 
@@ -1175,10 +1431,18 @@ bool BL_ModifySLTP(ulong ticket, double slIn, double tpIn, bool skipVirtDefer = 
    bool isBuy = ((ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
    double dir = isBuy ? 1.0 : -1.0;
 
-   // Never accept SL/TP on the wrong side of current market price
+   // Never accept SL/TP on the wrong side of current market price.
+   // If tightening SL already crossed market in the microsecond before this call, arm Virtual SL
+   // so BL_VirtManage closes on next tick instead of dropping the profit lock!
    bool slPastMarket = (sl > 0.0) && (isBuy ? (sl >= tk.bid - 1e-9) : (sl <= tk.ask + 1e-9));
    bool tpPastMarket = (tp > 0.0) && (isBuy ? (tp <= tk.bid + 1e-9) : (tp >= tk.ask - 1e-9));
-   if(slPastMarket || tpPastMarket) return false;
+   if(slPastMarket)
+   {
+      if(!skipVirtDefer && (curSL <= 0.0 || (sl - curSL) * dir > 1e-9))
+         BL_ForceVirtSL(ticket, sl);
+      return false;
+   }
+   if(tpPastMarket) return false;
 
    double minDist = BL_MinStopDistance();
    bool stopsBlocked = false;
@@ -1217,6 +1481,11 @@ bool BL_ModifySLTP(ulong ticket, double slIn, double tpIn, bool skipVirtDefer = 
       {
          g_blLastRetcode = res.retcode;
          BL_AddAsyncMod(ticket, res.request_id, sl, tp, dir, !skipVirtDefer, nowUs);
+         // Parallel client-side Virtual-SL safety net while async modify is in flight:
+         // if price whipsaws back before broker processes SLTP, BL_VirtManage closes on next tick
+         // instead of waiting for 10016 INVALID_STOPS round-trip (cuts exit lag from 2x RTT to 1x RTT).
+         if(!skipVirtDefer && sl > 0.0 && (curSL <= 0.0 || (sl - curSL) * dir > 1e-9))
+            BL_ForceVirtSL(ticket, sl);
          return true;
       }
       g_blLastRetcode = res.retcode;
@@ -1270,7 +1539,7 @@ void BL_VirtManage()
       bool clearedAny = false;
       if(g_virtSL[i] > 0.0 && realSL > 0.0 && dirMult * (realSL - g_virtSL[i]) >= -1e-9) { g_virtSL[i] = 0.0; clearedAny = true; }
       if(g_virtTP[i] > 0.0 && realTP > 0.0 && dirMult * (g_virtTP[i] - realTP) >= -1e-9) { g_virtTP[i] = 0.0; clearedAny = true; }
-      if(clearedAny) BL_VirtPersist(tk, g_virtSL[i], g_virtTP[i]);
+      if(clearedAny) BL_VirtPersist(tk, g_virtSL[i], g_virtTP[i], i);
 
       double minStep = BL_VirtMinStep(mktPrice);
       if((g_virtSL[i] > 0.0 && MathAbs(mktPrice - g_virtSL[i]) <= 1.5 * minStep) ||
@@ -1282,7 +1551,8 @@ void BL_VirtManage()
       if(hitSL || hitTP)
       {
          g_blTradeImminent = true;
-         if(g_virtLastCloseTryUs[i] == 0 || (nowUs - g_virtLastCloseTryUs[i]) >= 500000UL)
+         if(!BL_InMarketClosedCooldown(now) &&
+            (g_virtLastCloseTryUs[i] == 0 || (nowUs - g_virtLastCloseTryUs[i]) >= 150000UL))
          {
             g_virtLastCloseTryUs[i] = nowUs;
             BL_ClosePosition(tk, "BL|virt", true, true);
@@ -1294,7 +1564,7 @@ void BL_VirtManage()
       {
          double slGap = (g_virtSL[i] > 0.0) ? ((realSL > 0.0) ? dirMult * (g_virtSL[i] - realSL) : 1e9) : 0.0;
          double tpGap = (g_virtTP[i] > 0.0) ? ((realTP > 0.0) ? dirMult * (realTP - g_virtTP[i]) : 1e9) : 0.0;
-         if(MathMax(slGap, tpGap) >= minStep - 1e-9 && (long)(now - g_virtLastMod[i]) >= 10 &&
+         if(MathMax(slGap, tpGap) >= minStep - 1e-9 && (long)(now - g_virtLastMod[i]) >= BL_VIRT_PROMOTE_SEC &&
             !BL_InMarketClosedCooldown(now) && BL_TradeSessionOpen(now) && !BL_IsPositionFrozen(tk, tick))
          {
             double newSL = (g_virtSL[i] > 0.0) ? BL_NormPrice(g_virtSL[i]) : realSL;
@@ -1309,12 +1579,12 @@ void BL_VirtManage()
 bool BL_ClosePosition(ulong ticket, string comment = "", bool allowAsync = false, bool urgent = false)
 {
    if(ticket == 0) return false;
+   if(BL_InMarketClosedCooldown(TimeCurrent())) return false;
    if(!PositionSelectByTicket(ticket)) return true;
    double vol = PositionGetDouble(POSITION_VOLUME);
    if(vol <= 0.0) return true;
    ulong nowUs = GetMicrosecondCount();
-   ulong backoffUs = urgent ? 500000UL : 1000000UL;
-   if(BL_InCloseBackoff(ticket, nowUs, backoffUs)) return false;
+   if(BL_InCloseBackoff(ticket, nowUs, urgent)) return false;
 
    bool isBuy = ((ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
    long magic = PositionGetInteger(POSITION_MAGIC);
@@ -1352,7 +1622,7 @@ bool BL_ClosePosition(ulong ticket, string comment = "", bool allowAsync = false
       }
       g_blLastRetcode = res.retcode;
       BL_NoteRetcode(res.retcode);
-      BL_RecordCloseFail(ticket, nowUs);
+      BL_RecordCloseFail(ticket, nowUs, BL_IsImmediateRetryRetcode(res.retcode));
       BL_LogFail("close_async", res.retcode);
       return false;
    }
@@ -1395,7 +1665,7 @@ bool BL_ClosePosition(ulong ticket, string comment = "", bool allowAsync = false
       break;
    }
    if(!PositionSelectByTicket(ticket)) return true;
-   BL_RecordCloseFail(ticket, GetMicrosecondCount());
+   BL_RecordCloseFail(ticket, GetMicrosecondCount(), BL_IsImmediateRetryRetcode(rc));
    BL_LogFail("close", rc);
    return false;
 }
@@ -1466,8 +1736,8 @@ void BL_OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeReque
          else
          {
             BL_NoteRetcode(result.retcode);
-            // Always apply short backoff (500ms urgent) to prevent every-tick flood on PRICE_OFF/REQUOTE
-            BL_RecordCloseFail(tk, GetMicrosecondCount());
+            // 150ms fast backoff on immediate price errors (REQUOTE/PRICE_CHANGED/PRICE_OFF), 500ms otherwise
+            BL_RecordCloseFail(tk, GetMicrosecondCount(), BL_IsImmediateRetryRetcode(result.retcode));
             BL_LogFail("close_async", result.retcode);
          }
          return;
@@ -1513,6 +1783,24 @@ void BL_OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeReque
             BL_RecordModFail(tk, TimeCurrent());
             BL_NoteRetcode(result.retcode);
             BL_LogFail("remove_async", result.retcode);
+         }
+         return;
+      }
+   }
+   for(int i = 0; i < BL_ASYNC_SLOTS; i++)
+   {
+      if(g_asyncStop[i].reqId != 0 && g_asyncStop[i].reqId == rid)
+      {
+         g_asyncStop[i].done    = true;
+         g_asyncStop[i].retcode = result.retcode;
+         g_asyncStop[i].orderTk = result.order;
+         g_asyncStop[i].ok      = (result.retcode == TRADE_RETCODE_DONE ||
+                                   result.retcode == TRADE_RETCODE_PLACED ||
+                                   result.retcode == TRADE_RETCODE_DONE_PARTIAL);
+         if(!g_asyncStop[i].ok)
+         {
+            BL_NoteRetcode(result.retcode);
+            BL_LogFail("stop_async", result.retcode);
          }
          return;
       }

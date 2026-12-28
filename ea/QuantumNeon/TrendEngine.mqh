@@ -325,7 +325,8 @@ void QN_TrendClearPending()
 //--- send the market entry for a signal; transient failures are retried within the same bar
 bool QN_TrendTrySend(datetime now, int dir, double sl, datetime barTime)
 {
-   if(g_trHas) { QN_TrendClearPending(); return false; }
+   if(g_trHas || !g_blAllowEntries || BL_NewsBlocked(now) || !BL_TradeSessionOpen(now) || BL_InMarketClosedCooldown(now))
+   { QN_TrendClearPending(); return false; }
    long spread = SymbolInfoInteger(_Symbol, SYMBOL_SPREAD);
    int spreadLimit = (int)MathMin((double)g_blMaxSpreadPts, (double)QN_TR_SPREAD_MAX);
    if(spread > spreadLimit) { QN_TrendClearPending(); return false; }
