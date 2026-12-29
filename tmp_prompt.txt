@@ -637,3 +637,167 @@ Chạy đối chiếu trực tiếp trên file **`Quantum Neon v1.19.ex5` vừa 
 4. **Chưa `git commit / push`** để tôi tự kiểm tra diff và bấm test lại trên MT5 trước.
 
 Bắt đầu thực hiện ngay!
+
+
+
+# PHASE 8: CHẨN ĐOÁN STAGNATION (ĐƯỜNG CONG VỐN THỰC TẾ), TÁI CẤU TRÚC IRON STOPS v2 & MỞ RỘNG ĐA THỊ TRƯỜNG (MULTI-ASSET PROP PORTFOLIO)
+
+Sau khi kiểm tra trực tiếp **đường cong vốn (Equity Curve)** trên MT5 Strategy Tester của `Quantum Neon v1.19`, phát hiện một vấn đề thực chiến cực kỳ quan trọng mà các chỉ số tổng kết (`PF`, `Calmar`) đã che khuất:
+- **`Iron Stops v2` (Enum 13)** tuy có `PF 1.70`, `6/6 năm dương` trên giấy, nhưng trên đường cong 2026 lộ ra **2 giai đoạn bleed/zero-win cực kỳ khó chịu**:
+  1. Từ **01/07 → 15/10/2026 (~3,5 tháng)** tụt dần từ `~$14,425 → ~$13,200`.
+  2. Từ **23/11 → 24/12/2026 (trọn 1 tháng)** tụt bậc thang thẳng xuống từ `~$15,900 → ~$14,500` không có nổi 1 lệnh thắng.
+- **`UBS-ATR`** cũng bị chững đi ngang suốt **4 tháng (02/07 → 04/11/2026)**.
+- Riêng **`Flagship Trio` (Enum 0)** có đường cong 2026 rất mượt (leo 45° suốt 11,5 tháng từ `$10k → ~$28k`, chỉ sụt nhẹ 2 tuần cuối T12) → **tuyệt đối KHÔNG làm tệ đi hoặc phá hỏng các chiến lược đang hoạt động tốt!**
+
+Nhiệm vụ của **Phase 8** là **mở rộng tư duy, đánh giá sâu bằng ĐƯỜNG CONG VỐN & PHÂN BỐ THÁNG (không chạy theo mỗi con số đẹp)** trên 3 trụ cột lớn dưới đây.
+
+---
+
+## QUY TẮC SẮT CỦA PHASE 8 (BẮT BUỘC TUÂN THỦ)
+
+1. **Bộ thước đo "Trải nghiệm thực chiến" (Curve Quality Metrics — bắt buộc in trong mọi bảng kết quả):**
+   Bên cạnh `NetR`, `PF`, `MaxDD`, `Calmar`, `Stress 2.0x`, MỌI chiến lược/danh mục đều phải đo và tối ưu theo các chỉ số sống còn của trader:
+   - **`Max Stagnation (Days)`:** Số ngày dài nhất tài khoản không lập đỉnh mới (Under-water duration).
+   - **`Max Consecutive Losing Months` & `Zero-Win Months`:** Số tháng thua liên tiếp tối đa & số tháng không có nổi 1 lệnh thắng.
+   - **`% Positive Months` & `Rolling 60-Day Win Rate`:** Tỷ lệ tháng dương và xác suất bất kỳ cửa sổ 60 ngày nào cũng có lãi.
+   - **Tự mở xem trực tiếp biểu đồ Equity Curve + Underwater Stagnation + Monthly Heatmap PNG** trước khi đánh giá — bất kỳ chiến lược nào có khoảng trượt/chững kéo dài 3–4 tháng không thắng đều phải bị đánh cờ đỏ và chẩn đoán nguyên nhân!
+2. **Nguyên tắc KHÔNG PHÁ HỎNG (Strict Non-Regression):**
+   - Không sửa đè hay làm yếu đi bất kỳ chiến lược nào đang chạy tốt trong `v1.19` (`Flagship Trio`, `ComboSafe`, `HiWR v2`, `Reaper Safe`, `Titan H1`, `UBS-ATR`, `Iron v1`).
+   - Mọi thử nghiệm cải tiến phải so sánh 1-1 với bản cũ trên đủ 6 năm Real Ticks (`2021–2026`) + `Stress 2.0x` + `MT5 100ms/Random delay`. **Nếu cải tiến xong mà kết quả hoặc độ mượt đường cong tệ đi → BỎ NGAY, báo cáo trung thực!**
+3. **Không đánh bóng đường cong bằng overfit:** Mọi thay đổi phải có **lý do cấu trúc thị trường rõ ràng**, vượt qua Lookahead Audit (`TRUNCATION` & `FUTURE-CORRUPTION`), Parameter Plateau (`≥75%` ô lân cận dương), và Out-of-Sample.
+
+---
+
+## TRỤ CỘT 1: GIẢI PHẪU TẬN GỐC "BỆNH ZERO-WIN / STAGNATION" CỦA `IRON STOPS v2` (VÀ THỬ CỨU)
+
+1. **Chẩn đoán pháp y từng lệnh (Trade-by-Trade Anatomy):**
+   - Trích xuất toàn bộ lệnh của `Iron Stops v2` trong **07–10/2026**, **11–12/2026**, và **3 đợt stagnation dài nhất trong 2021–2025**.
+   - Trả lời định lượng 4 câu hỏi:
+     - *(a) Lỗi do TP `4.0R` quá xa?* Trong các tháng thua/chững đó, có bao nhiêu lệnh đã đạt lãi `+1.0R`, `+1.5R`, `+2.0R`, `+2.5R`, `+3.0R` rồi quay đầu về BE hoặc dính SL `-1.0R`?
+     - *(b) Lỗi do tần suất quá thưa (`~7 lệnh/tháng`, khóa cứng đúng 1 phát `16:00 UTC`)?* Có phải khi bỏ lỡ nhịp sóng sáng/đầu phiên Mỹ, 16:00 UTC toàn dính cuối sóng hoặc lúc thanh khoản hụt?
+     - *(c) Lỗi do `Dual-TF EMA20/50 (H4 == D1)` phản ứng chậm khi thị trường chuyển pha (T7–T9 sideway / T12 đảo chiều)?*
+     - *(d) Lỗi do SL `2.0 × ATR(H1)` quá hẹp hay quá rộng vào tháng biến động thấp/cao?*
+2. **Thử nghiệm các hướng cải tiến CÓ CƠ SỞ CẤU TRÚC (chọn trên IS `2021–2024`, kiểm chứng OOS `2025–2026`):**
+   - **Hướng 1A — Phá bỏ cái bẫy "All-or-Nothing 4.0R" (Scaled/Partial Exit & Dynamic TP):**
+     - So sánh `TP=4.0R` cứng với: *(i) Chốt lời 2 nấc (`50%` tại `+1.5R` hoặc `+2.0R` + dời BE + thả `50%` còn lại lên `+3.5R..4.5R` hoặc trail ATR/Chandelier)*; *(ii) TP hợp lý hơn (`2.0R / 2.5R / 3.0R`) kèm BE ở `+1.0R..+1.5R`*. Mục tiêu: cắt đứt tình trạng cả tháng không có lệnh thắng nào!
+   - **Hướng 1B — Tăng mật độ lệnh chất lượng (Dàn trải lệnh đều các tháng):**
+     - Khảo sát lại nhánh **Event-Driven (`v2B` — `EvPass0_DualH4D1...`)** mà Phase 7 đã thấy tiềm năng (`IS +137.2R, OOS +80.3R, 6/6 năm dương`) nhưng chưa phát triển sâu, HOẶC quét **đa phiên không trùng lặp** (ví dụ `08:00 UTC` London + `13:30/14:00 UTC` NY Open + `16:00 UTC` London Close, mỗi ngày tối đa 1–2 lệnh khi có tín hiệu `Pass0` MACD+SAR thật sự đồng thuận).
+   - **Hướng 1C — Điều kiện thị trường & Lọc nhiễu sideway nhẹ (không giết số lệnh):**
+     - Kiểm tra xem yếu tố nào giúp tránh chuỗi thua liên tiếp trong pha sideway (như `2026 T7–T10` và `T12`) mà **không** tự khóa lệnh 0 lệnh/tháng.
+   - **Quyết định trung thực:** So sánh bản mới với `Iron v2` hiện tại về **cả `NetR/PF/Calmar` lẫn `Max Stagnation Days` & `Zero-Win Months`**. Nếu cải tiến thực sự triệt tiêu được chuỗi tháng bleed mà không overfit → nâng cấp `Iron v2` (hoặc tạo `Iron v3`). Nếu High-RR Swing trên 1 mã XAUUSD có giới hạn vật lý không thể hết tháng lỗ → ghi nhận thẳng thắn và giải quyết bằng **Trụ cột 3 (Đa thị trường)**!
+
+---
+
+## TRỤ CỘT 2: RÀ SOÁT ĐƯỜNG CONG & STAGNATION CÁC CHIẾN LƯỢC CÒN LẠI TRONG `v1.19`
+
+1. Xuất nhanh báo cáo **Stagnation / Monthly Consistency Audit** cho toàn bộ các chiến lược tinh hoa hiện có (`Flagship Trio`, `ComboSafe`, `HiWR v2`, `Reaper Safe`, `Titan H1`, `UBS-ATR Strict/Active`, `Breakout Duo`, `Trend Pullback`) trên 6 năm `2021–2026`:
+   - Tìm rõ **tại sao `UBS-ATR` đi ngang suốt 4 tháng (T7–T11/2026)** và **tại sao `Flagship Trio` hụt 2 tuần cuối T12/2026** (có phải do thanh khoản tuần lễ Giáng Sinh 20–31/12 spread/râu nhiễu không — kiểm tra 6 năm 2021–2026 riêng giai đoạn cuối tháng 12 xem có quy luật mùa vụ thật không!).
+2. Kiểm tra nhanh xem có **1–2 tinh chỉnh tối giản, độ tin cậy cực cao** nào giúp giảm Stagnation mà không làm yếu đi sức mạnh 6 năm không. **Nhắc lại: nếu không tốt hơn rõ rệt trên cả 6 năm lẫn MT5 100ms/Random delay → TUYỆT ĐỐI GIỮ NGUYÊN bản `v1.19` hiện tại!**
+
+---
+
+## TRỤ CỘT 3: ĐỘT PHÁ ĐA THỊ TRƯỜNG & DANH MỤC ĐA CẶP TIỀN DÂN PASS QUỸ (TRỌNG TÂM MỞ RỘNG TƯ DUY!)
+
+Sự thật lớn nhất từ 7 Phase trước: **dù chiến lược có giỏi đến đâu, chỉ đánh duy nhất 1 mã `XAUUSD` chắc chắn sẽ có những quý Vàng đi ngang/nhiễu làm cả tài khoản chững lại**. Các trader pass quỹ và quỹ Quant chuyên nghiệp giải quyết bài toán này bằng **Đa thị trường không tương quan**!
+
+### 3.1 Mở rộng kho dữ liệu Real Ticks Exness (2021–2026) sang các thị trường Top Prop Traders
+Đã có sẵn 6 năm real ticks cho: `XAUUSD`, `XAGUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `USTEC (NAS100)`, `US30`, `US500`, `BTCUSD`.
+Hãy kiểm tra endpoint `ticks.ex2archive.com` và tải thêm 6 năm real ticks (2021–2026) cho các cặp **có xu hướng & biến động cực đẹp mà dân quỹ rất hay trade**:
+- **`GBPJPY`** (cặp chéo biến động mạnh, chạy sóng cực sạch — "vua trend" của FX!)
+- **`EURJPY`**, **`AUDUSD`**, **`USDCAD`** (và **`DE30`/`DE40`/`GER40` (DAX)** hoặc **`ETHUSD`** nếu Exness có trong kho tick).
+
+### 3.2 Đừng copy-paste mù tham số của Vàng! Hãy CHUẨN HÓA THEO BẢN CHẤT TỪNG THỊ TRƯỜNG
+Ở Phase 6, lý do `Core / Titan / Reaper` thất bại khi bê nguyên sang `USTEC / BTC / XAG` là vì **dùng nguyên ngưỡng `% giá` của XAUUSD** (trong khi biên độ ngày của `EURUSD` chỉ ~0.5%, `GBPJPY` ~0.9%, `XAUUSD` ~1.1%, `USTEC` ~1.5%, `BTCUSD` ~3.5%!).
+Hãy làm đúng phương pháp định lượng:
+1. **Chuẩn hóa toàn bộ động cơ tinh hoa đã thắng ở Phase 6–7 sang đơn vị `ATR_D1` (biến động thực của chính tài sản đó) thay vì `% giá` cứng của Vàng:**
+   - **Họ 1 — Pivot Breakout + Early `BE_ARM` (`Core Channel / HiWR v2 / ComboSafe` bản ATR-Normalized):** Test nguyên lý phá vỡ kênh/pivot H1 + khóa hòa vốn sớm theo bội số `ATR_D1` trên **toàn bộ 12–15 tài sản** (`GBPJPY`, `USDJPY`, `EURJPY`, `GBPUSD`, `EURUSD`, `USTEC`, `US30`, `US500`, `DE40`, `BTCUSD`, `XAGUSD`, `XAUUSD`).
+   - **Họ 2 — Multi-Pivot `Reaper` & `Titan H1` bản ATR-Normalized** (đã chứng minh MFE/MAE > 1 sau 15–240 phút trên Vàng — kiểm tra xem đặc tính MFE/MAE này có xuất hiện mạnh trên `USTEC`, `US30`, `GBPJPY`, `USDJPY`, `BTCUSD` không!).
+   - **Họ 3 — High-R:R Swing / Session Breakout đặc thù cho từng lớp tài sản:**
+     - **Chỉ số (`USTEC`, `US30`, `US500`, `DE40`):** Khai thác **London Open (08:00 London)** cho DAX/DE40 và **NY Cash Open (09:30 NY)** cho US100/US30 với **cơ chế thoát lệnh thông minh học từ Phase 6 (Early BE Lock-in / Asymmetric MFE Capture + không M1 noise exit)** — nhớ là ở Phase 4 `USTEC IB` thua outlier vì dùng TP cứng 2R khô khan, CHƯA từng kết hợp với cơ chế `BE_ARM` / Asymmetric Lock-in!
+     - **FX Majors & JPY Crosses (`GBPJPY`, `EURJPY`, `USDJPY`, `GBPUSD`, `EURUSD`):** Khai thác **London/NY Session Trend Continuation** (với Dual-TF Trend + Early BE / Partial TP) và **Asia Range Sweep / Breakout** với chi phí spread cực thấp của FX Raw Spread!
+     - **Crypto (`BTCUSD`):** Khai thác đặc tính giao dịch 24/7, trend cực mạnh (như Donchian / Volatility Expansion / Multi-Pivot Breakout trên H1/H4 với Early BE hoặc Trailing cấu trúc — lưu ý tính đủ swap thực tế!).
+2. **Sàng lọc nghiêm ngặt từng cặp tiền/tài sản độc lập:**
+   - Chỉ giữ lại các cặp `(Symbol, Strategy)` đạt: **dương tối thiểu 5/6 hoặc 6/6 năm (`2021–2026`)**, **Stress 2.0x chi phí vẫn PF ≥ 1.30–1.40+**, **Stitched OOS dương ổn định**, **Lookahead PASS**, **Parameter Plateau ≥ 75%**, và **có thể chạy thực tế trên MT5** (check trước xem terminal MT5 hiện tại có sẵn data symbol nào để ưu tiên cross-check MT5!).
+
+### 3.3 Xây dựng Danh Mục Đa Cặp Tiền Đồng Bộ (Multi-Pair Concurrent Portfolio — Mục tiêu "Lãi đều mọi tháng, không còn Stagnation dài")
+Ghép **`Flagship Trio` (XAUUSD)** + các chiến lược thắng cuộc từ **FX / Chỉ số / Crypto** (và `Iron v2/v3` nếu cứu được) vào **Synchronous Multi-Asset Portfolio Simulator** (tính đúng tổng rủi ro mở đồng thời, ma trận tương quan theo ngày/tháng, và giới hạn `Global Risk Cap`):
+- **Mục tiêu tối thượng của Danh mục Đa Thị Trường:**
+  - **Tổng lợi nhuận năm (Annual NetR):** Càng cao và càng đều càng tốt (mục tiêu **+60R đến +150R+/năm** ở mức Base, **+40R đến +100R+/năm** ở mức Stress 2.0x).
+  - **Tỷ lệ tháng dương (`% Positive Months`):** **≥ 85%–92%+** (gần như tháng nào trong 72 tháng từ 2021–2026 cũng có lãi!).
+  - **`Zero-Win Months` = `0`** và **`Max Stagnation` giảm mạnh xuống dưới 30–60 ngày** (giải quyết triệt để nỗi đau nhìn tài khoản đi ngang 3–4 tháng!).
+  - **`Calmar Ratio ≥ 4.0–6.0+`** (nhờ tương quan cực thấp giữa Vàng, FX, Chỉ số và Crypto!).
+  - **Kiểm tra riêng các tháng XAUUSD yếu** (như **07–10/2026** và **12/2026**) xem các cặp tiền/chỉ số khác có thực sự "gánh team" kéo đường cong tổng đi lên mượt mà không!
+
+---
+
+## BƯỚC CUỐI: ĐỐI CHIẾU MT5, TÍCH HỢP CHỌN LỌC & BÁO CÁO TRỰC QUAN
+1. Lưu toàn bộ nghiên cứu Phase 8 vào `research/v118_lab/phase8/` (`PHASE8_LOG.md`, `scripts/`, `results/`, `charts/`).
+2. Xuất đầy đủ biểu đồ PNG sắc nét và **BẮT BUỘC TỰ MỞ XEM TRỰC TIẾP** để đánh giá đường cong bằng mắt trước khi kết luận:
+   - Đường cong Equity + Underwater Stagnation của `Iron v2` vs các phiên bản nâng cấp (zoom rõ 2026 để thấy có chữa được T7–T10 và T12 không).
+   - Bảng xếp hạng & Equity của từng thị trường mới (`GBPJPY`, `USDJPY`, `EURUSD`, `GBPUSD`, `USTEC`, `US30`, `BTCUSD`, ...).
+   - Ma trận tương quan giữa các thị trường + **Đường cong Equity & Monthly Heatmap 72 tháng** của Danh mục Đa Cặp Tiền (so sánh trực diện: `XAUUSD Trio Solo` vs `Multi-Pair Portfolio`).
+3. **Tích hợp vào `Quantum Neon` (chỉ tích hợp những gì thực sự VƯỢT TRỘI & QUA ĐỦ KIỂM ĐỊNH — giữ nguyên tính ổn định của `v1.19` hoặc nâng lên `v1.20` nếu có nâng cấp Multi-Symbol lớn):**
+   - Đảm bảo mọi engine hỗ trợ **Multi-Symbol thực thụ** (auto-detect tick size, digits, contract size, point/pip, alias symbol broker `USTEC/US100/NAS100`, `DE40/GER40`, `GBPJPY+`..., magic number riêng theo từng symbol/chart hoặc `InpBaseMagic`, và `Global PortfolioRiskCap` đồng bộ qua nhiều chart).
+   - Chạy `build.py` đạt **0 errors, 0 warnings** và chạy đối chiếu **MT5 Strategy Tester CLI (`Model=4` Real Ticks, cả `100 ms` lẫn `Random delay`)** cho tất cả các symbol có sẵn dữ liệu trên terminal MT5!
+   - Xuất bộ preset `.set` sạch sẽ, phân tách rõ theo từng cặp tiền (`QuantumNeon_XAU_...`, `QuantumNeon_GBPJPY_...`, `QuantumNeon_USTEC_...`, kèm hướng dẫn mở mấy chart và chia Risk % cho tài khoản `$1k / $10k / Prop Firm`).
+4. **Chưa `git commit / push`** để tôi tự xem biểu đồ đường cong vốn và duyệt kết quả trước.
+
+Hãy bắt đầu ngay bằng **Trụ cột 1 (giải phẫu từng lệnh các tháng bleed của `Iron Stops v2`)** song song với kiểm tra/tải thêm dữ liệu real ticks cho các cặp FX/Index mới ở **Trụ cột 3**!
+
+
+# NHIỆM VỤ: NGHIÊN CỨU & ĐÓNG GÓI "SUPER COMBO" (TỐI ĐA LỢI NHUẬN NON-SCALP) + DỌN GỌN IRON STOPS TRONG QUANTUM NEON v1.20
+
+Hiện tại `Quantum Neon v1.20` đang hoạt động rất ổn định, nhưng khi kiểm tra thực tế trên MT5 phát hiện 3 điểm cần nâng cấp & tinh gọn ngay:
+1. **`Flagship Trio` đang bỏ sót `HiWR v2` và `UBS-ATR Active`:**
+   - Trên MT5 2026 (`$10k`, Risk `1%`), `HiWR v2` đạt `+$4,858` (PF `2.61`, WR `89.43%`, MaxCL `2`, tháng 12 xanh), còn `UBS-ATR Active` đạt `+$5,942` (PF `2.20`, WR `85.12%`, EqDD `5.00%`, 504 lệnh đều cả 12 tháng, tháng 12 xanh đẹp, Avg Hold `28m` không phải ultra-scalp).
+   - Cơ chế **`PortfolioRiskCap = 3.0R`** hiện tại đang hủy pending khi có 3 vị thế mở, làm hụt lợi nhuận khá nhiều khi chạy nhiều động cơ đồng thời. Với mục tiêu **ưu tiên tối đa hóa lợi nhuận** (chấp nhận DD rộng hơn một chút miễn bền vững 6/6 năm, không ultra-scalping), chúng ta cần kiểm định xem gộp thêm `HiWR v2` và `UBS-ATR Active` + nới/tắt `PortfolioRiskCap` sẽ đẩy tổng lợi nhuận thực tế lên mức nào.
+2. **Tránh trùng lặp lệnh khi gộp:**
+   - **Kiểm tra kỹ `CoreEngine.mqh`:** So sánh chính xác danh sách kênh giữa `BL_SetupComboSafeClean()` và `BL_SetupHiWRv2()` xem có kênh nào trùng nhau không; nếu gộp cả hai phải **chống trùng kênh (deduplicate)** và tách slot/magic sạch sẽ để không đè state của nhau!
+   - **KHÔNG gộp song song cả `UBS-ATR Strict` lẫn `UBS-ATR Active`:** Vì `Active` đã là tập cha chứa toàn bộ lệnh `Strict` (chỉ thêm nhánh `0.40x` khi `ATR_D1 < med250`), hãy chỉ chọn **`UBS-ATR Active`** (hoặc so sánh `Strict` vs `Active` làm 2 cấu hình độc lập, tuyệt đối không bật cả hai gây trùng lệnh 2x).
+3. **Dropdown đang dư tới 3 phiên bản `Iron Stops` (`v1`, `v2`, `v3`):** Cần dọn lại chỉ giữ **DUY NHẤT 1 bản tốt nhất** cho gọn nhẹ.
+
+---
+
+## NHIỆM VỤ 1: KIỂM ĐỊNH MA TRẬN TỔ HỢP "SUPER COMBO" (6 NĂM PYTHON + STRESS 2.0x)
+
+Tận dụng dữ liệu 6 năm Real Ticks Exness (`2021–2026`) trong `research/v118_lab/data/`, hãy kiểm toán cấu trúc kênh của `ComboSafe Clean` vs `HiWR v2` trước, sau đó chạy bảng so sánh đồng bộ cho các tổ hợp không ultra-scalp sau trên **XAUUSD**:
+
+1. **Các ứng viên tổ hợp cần đấu trực diện:**
+   - `A0 (Baseline)`: `Flagship Trio` (`ComboSafe + Reaper + Titan`)
+   - `A1 (Quad Core)`: `ComboSafe + HiWR v2 (dedup) + Reaper + Titan`
+   - `A2 (Trio + UBS)`: `ComboSafe + Reaper + Titan + UBS-ATR Active` (so sánh thêm biến thể dùng `UBS-ATR Strict`)
+   - `A3 (Super Penta — 5 động cơ)`: `ComboSafe + HiWR v2 (dedup) + Reaper + Titan + UBS-ATR Active`
+2. **Test độ nhạy `PortfolioRiskCap` (QUAN TRỌNG — giải quyết nỗi lo bị bóp thiếu lệnh!):**
+   - Với MỖI ứng viên `A0..A3`, chạy so sánh ở **4 mức trần rủi ro**: `Cap = 3.0R`, `Cap = 5.0R`, `Cap = 8.0R`, và `Cap = 0 (UNLIMITED / OFF)` (nhớ giữ `AllowOverlap = true` và quy tắc loại trừ vị thế đã khóa `BE+` khỏi `ActiveRiskR`).
+   - Báo cáo rõ tỷ lệ `% lệnh bị skip` ở từng mức Cap, cùng đầy đủ chỉ số trên **6 năm (`2021–2026`)** cả **Base 1.0x** lẫn **Stress 2.0x**:
+     - `Total NetR`, `Annual NetR`, `PF`, `WR%`, `MaxDD_R`, `Calmar`, `MaxCL`, `Max Stagnation (Days)`, `% Positive Months`, `Min Trades/Month`.
+     - **Soi riêng tháng 12/2026 và từng năm `2021..2026`** xem tổ hợp nào vừa **bùng nổ lợi nhuận nhất**, vừa **bền 6/6 năm (kể cả Stress 2.0x)**, vừa **kéo tháng 12/2026 xanh trở lại**!
+3. **Kiểm toán kỹ logic `Risk %` & `AllowOverlap` trong `Exec.mqh` / `StratUtil.mqh`:**
+   - Xác nhận chắc chắn không có bug nào khiến `Risk %` làm mất/thiếu lệnh (ví dụ giới hạn `maxPos`, kiểm tra margin, chặn cùng giá `AllowOverlap`, hay xung đột magic giữa `ComboSafe` và `HiWR v2` khi chạy chung).
+
+---
+
+## NHIỆM VỤ 2: DỌN GỌN `IRON STOPS` CHỈ GIỮ 1 BẢN TỐT NHẤT
+
+- Xóa bớt 2 bản `Iron Stops` dư thừa trong `Quantum Neon v1.20.mq5`, `IronEngine.mqh`, `SignalFx.mqh`, `Dash.mqh` và `presets/`.
+- **Giữ lại duy nhất `Iron Stops v3`** (đặt tên gọn gàng là **`Iron Stops (Swing High-RR)`**) — vì bản này đã qua kiểm định 6/6 năm dương kể cả Stress 2.0x, không bị lỗi overfit `ProbMult` của v1, và đã chữa được đoạn bleed T7–T10 của v2. Xóa hoàn toàn 2 enum cũ `Iron Stops v1` và `Iron Stops v2` (nhớ sắp xếp lại enum sạch sẽ và cập nhật lại toàn bộ `.set` presets cho khớp 100% index enum!).
+
+---
+
+## NHIỆM VỤ 3: TÍCH HỢP SUPER COMBO VÀO `QUANTUM NEON v1.20`, BUILD & ĐỐI CHIẾU MT5 REAL TICKS
+
+1. **Giữ nguyên `Flagship Trio` (không làm hỏng)** để người dùng có lựa chọn an toàn/Prop Firm, đồng thời **thêm chế độ tổ hợp mạnh nhất từ Nhiệm vụ 1** (ví dụ **`Flagship Penta (All-5 Max Profit)`** hoặc **`Flagship Quad`** tùy kết quả thực nghiệm) vào `Quantum Neon v1.20.mq5` (đảm bảo 0 trùng kênh, 0 trùng Magic Number, `CoreEngine.mqh` hỗ trợ khởi tạo sạch cả kênh `ComboSafe` + `HiWR v2` cùng lúc!).
+2. **Đóng gói preset rõ ràng theo khẩu vị rủi ro:**
+   - Tạo preset cho Super Combo mới ở cả 2 chế độ:
+     - **`_MaxProfit.set`**: `Risk 1.0%`, `AllowOverlap=true`, mức `PortfolioRiskCap` tối ưu lợi nhuận (ví dụ `Cap = 0` hoặc `6.0R–8.0R` theo kết quả thực nghiệm — không bóp thiếu lệnh!).
+     - **`_Balanced.set`**: `Risk 1.0%`, `Cap = 4.0R–5.0R` (cân bằng lãi cao & DD gọn).
+   - Giữ gọn bộ preset, xóa preset của `Iron Stops v1/v2` đã bỏ, chạy script kiểm toán đạt `100% PASS`.
+3. **Biên dịch & Đối chiếu MT5 Strategy Tester CLI (`Model=4` Real Ticks, XAUUSD+, 2026, `$10,000`, Risk `1.0%`):**
+   - Build `python ea/QuantumNeon/build.py` đạt **`0 errors, 0 warnings`**.
+   - Chạy MT5 đối chiếu trực tiếp **`100 ms`** và **`Random delay`** cho:
+     - `Flagship Trio` (mốc chuẩn, xác nhận 100% non-regression)
+     - **Super Combo mới ở `Cap = 3.0R`, `Cap = 6.0R`, và `Cap = 0 (OFF)`** — in bảng so sánh đầy đủ: `Net Profit ($ / %)`, `PF`, `WR%`, `EqDD%`, `RF`, `LR`, `MaxCL`, `Trades`, `Min Trades/Month`, **lợi nhuận riêng Tháng 12/2026**, và `CritErrors / Warns`!
+   - Xuất biểu đồ PNG so sánh đường cong Equity & Monthly Heatmap (`research/v118_lab/phase8/charts/p8_super_combo_compare.png`) và **tự mở xem trực tiếp ảnh PNG** để kiểm chứng độ mượt.
+4. Chạy subagent kiểm toán diff độc lập (0 trùng magic, 0 lỗi preset, 0 lỗi `CoreEngine` slot collision), cập nhật `QUANTUM_NEON.md` & `README.md`, **chưa `git commit / push`** để tôi xem kết quả và tự bấm test lại trên MT5 trước.
+
+Bắt đầu ngay bằng việc kiểm tra cấu trúc kênh của `ComboSafe Clean` vs `HiWR v2` trong `CoreEngine.mqh` và chạy ma trận `A0..A3 × Cap` trên 6 năm Real Ticks!
