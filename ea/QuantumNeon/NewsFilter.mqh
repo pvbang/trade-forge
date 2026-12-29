@@ -73,19 +73,6 @@ bool BL_NewsDiscoverCurrencies()
    return true;
 }
 
-void BL_NewsAddWindow(datetime evTime, int beforeSec, int afterSec, string title)
-{
-   if(evTime <= 0 || g_newsWinCount >= BL_NEWS_MAX_WINS) return;
-   datetime s = (datetime)((long)evTime - (long)beforeSec);
-   datetime e = (datetime)((long)evTime + (long)afterSec);
-   if(e <= s) return;
-   g_newsWins[g_newsWinCount].start  = s;
-   g_newsWins[g_newsWinCount].end    = e;
-   g_newsWins[g_newsWinCount].evTime = evTime;
-   g_newsWins[g_newsWinCount].title  = title;
-   g_newsWinCount++;
-}
-
 void BL_NewsSortAndMergeBuf(SBlNewsWin &arr[], int &cnt)
 {
    if(cnt <= 1) return;
@@ -132,7 +119,7 @@ void BL_NewsRefresh(datetime now, bool force = false)
       return;
    }
    if(g_newsTesterSkipped) return;
-   if(MQLInfoInteger(MQL_TESTER))
+   if(g_blIsTester)
    {
       // MT5 Strategy Tester disables Calendar* functions; probe once then gracefully no-op
       MqlCalendarValue probe[];
@@ -146,7 +133,7 @@ void BL_NewsRefresh(datetime now, bool force = false)
          return;
       }
    }
-   if(!MQLInfoInteger(MQL_TESTER) && !TerminalInfoInteger(TERMINAL_CONNECTED))
+   if(!g_blIsTester && !TerminalInfoInteger(TERMINAL_CONNECTED))
    {
       g_newsNextRefresh = now + 15;
       return;

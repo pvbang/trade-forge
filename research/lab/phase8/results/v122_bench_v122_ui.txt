@@ -1,0 +1,4 @@
+[bench_v122_ui_dash_off] rc=0 wall=10.49s | IO	0	14:35:13.655	Core 01	2026.01.05 23:59:45   QN_BENCH_TICK tag=v122_ui count=1242789 avg_us=0.316 p50_us=0 p95_us=1 p99_us=1 max_us=91280 over=2
+  UI: KQ	0	14:35:13.655	Core 01	2026.01.05 23:59:45   QN_BENCH_UI tag=v122_ui update_dash_avg_us=0.000 (dashboard disabled)
+[bench_v122_ui_dash_on] rc=0 wall=10.37s | HL	0	14:35:24.201	Core 01	2026.01.05 23:59:45   QN_BENCH_TICK tag=v122_ui count=1242789 avg_us=0.316 p50_us=0 p95_us=1 p99_us=1 max_us=92720 over=2
+  UI: OM	0	14:35:24.201	Core 01	2026.01.05 23:59:45   QN_BENCH_UI tag=v122_ui update_dash_avg_us=0.948 (1000 calls=948 us)

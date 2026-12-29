@@ -16,7 +16,7 @@
 #resource "assets\\qn_toggle_open.bmp"
 #resource "assets\\qn_toggle_min.bmp"
 
-#define QN_VER "v1.21"
+#define QN_VER "v1.22"
 #define QN_CURVE_MAX 128
 
 // Shared HUD anchor (read by SignalFx to dock the signal strip beside the HUD)
@@ -420,6 +420,12 @@ private:
       int slen = StringLen(s.strategy);
       h = HashStep(h, (uint)slen);
       for(int i = 0; i < slen; i++) h = HashStep(h, (uint)StringGetCharacter(s.strategy, i));
+      int stlen = StringLen(s.status);
+      h = HashStep(h, (uint)stlen);
+      for(int i = 0; i < stlen; i++) h = HashStep(h, (uint)StringGetCharacter(s.status, i));
+      int llen = StringLen(s.lotInfo);
+      h = HashStep(h, (uint)llen);
+      for(int i = 0; i < llen; i++) h = HashStep(h, (uint)StringGetCharacter(s.lotInfo, i));
       return h;
    }
 
@@ -863,6 +869,8 @@ public:
       m_bgFullReady = false; m_bgCompactReady = false; m_bgStrategy = "";
       m_lastHash = 0;
       ArrayFree(m_bgFull); ArrayFree(m_bgCompact);
+      ArrayFree(m_av); ArrayFree(m_avSm);
+      m_avOk = false; m_avSmOk = false;
       if(ObjectFind(0, m_btnName) >= 0) ObjectDelete(0, m_btnName);
       m_tglReady = false;
       if(!m_created) return;

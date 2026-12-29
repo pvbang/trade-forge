@@ -40,6 +40,9 @@
 int      g_maMode      = 0;
 datetime g_maLastBar   = 0;
 datetime g_maLastEntry = 0;
+bool     g_maCdRestored= false;
+int      g_maRetries   = 0;
+datetime g_maNextTry   = 0;
 int      hMaEma200D1   = INVALID_HANDLE;
 int      hMaRsi2D1     = INVALID_HANDLE;
 int      hMaAtrD1      = INVALID_HANDLE;
@@ -64,6 +67,34 @@ void QN_MaDeinit()
    if(hMaAtrH4    != INVALID_HANDLE) { IndicatorRelease(hMaAtrH4);    hMaAtrH4    = INVALID_HANDLE; }
 }
 
+void QN_MaRestoreCooldown()
+{
+   if(g_maCdRestored) return;
+   if(g_blIsTester) { g_maCdRestored = true; return; }
+   if(!TerminalInfoInteger(TERMINAL_CONNECTED) || AccountInfoInteger(ACCOUNT_LOGIN) <= 0) return;
+   datetime tNow = TimeCurrent();
+   if(tNow <= 72 * 3600) return;
+   g_maCdRestored = true;
+   long mg = QN_MaMagic();
+   if(HistorySelect(tNow - 72 * 3600, tNow))
+   {
+      int nd = HistoryDealsTotal();
+      for(int i = nd - 1; i >= 0; i--)
+      {
+         ulong dtk = HistoryDealGetTicket(i);
+         if(dtk == 0) continue;
+         if(HistoryDealGetString(dtk, DEAL_SYMBOL) != _Symbol) continue;
+         if(HistoryDealGetInteger(dtk, DEAL_MAGIC) != mg) continue;
+         if((ENUM_DEAL_ENTRY)HistoryDealGetInteger(dtk, DEAL_ENTRY) == DEAL_ENTRY_IN)
+         {
+            datetime dt = (datetime)HistoryDealGetInteger(dtk, DEAL_TIME);
+            if(dt > g_maLastEntry) g_maLastEntry = dt;
+            break;
+         }
+      }
+   }
+}
+
 bool QN_MaInit(int mode)
 {
    QN_MaDeinit();
@@ -71,26 +102,32 @@ bool QN_MaInit(int mode)
    g_maMode = mode;
    g_maLastBar = 0;
    g_maLastEntry = 0;
+   g_maCdRestored = g_blIsTester;
+   g_maRetries = 0;
+   g_maNextTry = 0;
    g_maSigDir = 0;
    g_maLastLevel = 0.0;
+   QN_MaRestoreCooldown();
+   bool ok = false;
    if(mode == MA_MODE_IDX_MR_RSI2)
    {
       hMaEma200D1 = iMA(_Symbol, PERIOD_D1, 200, 0, MODE_EMA, PRICE_CLOSE);
       hMaRsi2D1   = iRSI(_Symbol, PERIOD_D1, 2, PRICE_CLOSE);
       hMaAtrD1    = iATR(_Symbol, PERIOD_D1, 14);
-      return (hMaEma200D1 != INVALID_HANDLE && hMaRsi2D1 != INVALID_HANDLE && hMaAtrD1 != INVALID_HANDLE);
+      ok = (hMaEma200D1 != INVALID_HANDLE && hMaRsi2D1 != INVALID_HANDLE && hMaAtrD1 != INVALID_HANDLE);
    }
-   if(mode == MA_MODE_CRYPTO_H4_CTA)
+   else if(mode == MA_MODE_CRYPTO_H4_CTA)
    {
       hMaAtrH4 = iATR(_Symbol, PERIOD_H4, 14);
-      return (hMaAtrH4 != INVALID_HANDLE);
+      ok = (hMaAtrH4 != INVALID_HANDLE);
    }
-   if(mode == MA_MODE_GLOBAL_D1_CTA)
+   else if(mode == MA_MODE_GLOBAL_D1_CTA)
    {
       hMaAtrD1 = iATR(_Symbol, PERIOD_D1, 14);
-      return (hMaAtrD1 != INVALID_HANDLE);
+      ok = (hMaAtrD1 != INVALID_HANDLE);
    }
-   return false;
+   if(!ok) QN_MaDeinit();
+   return ok;
 }
 
 bool QN_MaEntryAllowed(long magic, double atrVal, datetime now)
@@ -134,21 +171,44 @@ bool QN_MaOpenMarket(int side, double slDist, double tpR, long magic, string cmt
    double tp = (tpR > 0.0) ? (entryPx + (double)side * slDist * tpR) : 0.0;
    double lots = QN_SuScaledLots(side, entryPx, sl, 1.0);
    if(lots <= 0.0) return false;
-   if(!BL_MoneyOk(side > 0, lots, entryPx)) return false;
+   if(g_blFixedMode && !BL_MoneyOk(side > 0, lots, entryPx)) return false;
    ulong pos = 0;
    return BL_SendMarket(side > 0, lots, sl, tp, magic, cmt, pos);
 }
 
+void QN_MaFinishAttempt(bool sent, datetime bar0, datetime now)
+{
+   if(sent)
+   {
+      g_maLastEntry = now;
+      g_maLastBar = bar0;
+      g_maRetries = 0;
+      g_maNextTry = 0;
+      return;
+   }
+   if(BL_IsTransientRetcode(g_blLastRetcode) && g_maRetries + 1 < 5)
+   {
+      g_maRetries++;
+      g_maNextTry = now + 2;
+      return; // allow bounded retry inside MA_*_RETRY_SEC window
+   }
+   g_maLastBar = bar0;
+   g_maRetries = 0;
+   g_maNextTry = 0;
+}
+
 void QN_MaTick(datetime now)
 {
+   if(!g_maCdRestored) QN_MaRestoreCooldown();
    long magic = QN_MaMagic();
 
    //--- 1) US Index D1 RSI(2) Mean-Reversion (Long-only, NO BE, 5-day time exit)
    if(g_maMode == MA_MODE_IDX_MR_RSI2)
    {
-      QN_MaManageTimeExit(magic, now);
-      datetime bar0 = iTime(_Symbol, PERIOD_D1, 0);
+      if(!g_snap.valid || g_snap.dirty || g_snap.ownPosTotal > 0) QN_MaManageTimeExit(magic, now);
+      datetime bar0 = QN_BarTimeCached(PERIOD_D1, now);
       if(bar0 <= 0 || bar0 == g_maLastBar) return;
+      if(g_maNextTry > 0 && now < g_maNextTry) return;
       double ema[1], rsi[1], atr[1];
       if(CopyBuffer(hMaEma200D1, 0, 1, 1, ema) != 1) return;
       if(CopyBuffer(hMaRsi2D1,   0, 1, 1, rsi) != 1) return;
@@ -160,15 +220,11 @@ void QN_MaTick(datetime now)
       g_maSigDir = buySig ? 1 : 0;
       if(!buySig || QN_SuPosCount(magic) >= 1 || (long)(now - bar0) > MA_D1_RETRY_SEC)
       {
-         g_maLastBar = bar0;
+         g_maLastBar = bar0; g_maRetries = 0; g_maNextTry = 0;
          return;
       }
       if(QN_MaEntryAllowed(magic, atr[0], now))
-      {
-         if(QN_MaOpenMarket(1, 2.0 * atr[0], 1.5, magic, "QN|IDX_MR"))
-            g_maLastEntry = now;
-         g_maLastBar = bar0;
-      }
+         QN_MaFinishAttempt(QN_MaOpenMarket(1, 2.0 * atr[0], 1.5, magic, "QN|IDX_MR"), bar0, now);
       return;
    }
 
@@ -176,8 +232,9 @@ void QN_MaTick(datetime now)
    if(g_maMode == MA_MODE_CRYPTO_H4_CTA)
    {
       QN_SuTrailTick(magic, true, 2.5, 1.0, true, 1.0, hMaAtrH4);
-      datetime bar0 = iTime(_Symbol, PERIOD_H4, 0);
+      datetime bar0 = QN_BarTimeCached(PERIOD_H4, now);
       if(bar0 <= 0 || bar0 == g_maLastBar) return;
+      if(g_maNextTry > 0 && now < g_maNextTry) return;
       double atr[1];
       if(CopyBuffer(hMaAtrH4, 0, 1, 1, atr) != 1 || atr[0] <= 0.0) return;
       MqlRates r[];
@@ -197,15 +254,11 @@ void QN_MaTick(datetime now)
       bool inCd = (g_maLastEntry > 0 && (long)(now - g_maLastEntry) < MA_H4_CD_SEC);
       if(side == 0 || inCd || QN_SuPosCount(magic) >= 1 || (long)(now - bar0) > MA_H4_RETRY_SEC)
       {
-         g_maLastBar = bar0;
+         g_maLastBar = bar0; g_maRetries = 0; g_maNextTry = 0;
          return;
       }
       if(QN_MaEntryAllowed(magic, atr[0], now))
-      {
-         if(QN_MaOpenMarket(side, 2.5 * atr[0], 0.0, magic, "QN|CTA_H4"))
-            g_maLastEntry = now;
-         g_maLastBar = bar0;
-      }
+         QN_MaFinishAttempt(QN_MaOpenMarket(side, 2.5 * atr[0], 0.0, magic, "QN|CTA_H4"), bar0, now);
       return;
    }
 
@@ -213,8 +266,9 @@ void QN_MaTick(datetime now)
    if(g_maMode == MA_MODE_GLOBAL_D1_CTA)
    {
       QN_SuTrailTick(magic, true, 2.5, 1.0, true, 1.0, hMaAtrD1);
-      datetime bar0 = iTime(_Symbol, PERIOD_D1, 0);
+      datetime bar0 = QN_BarTimeCached(PERIOD_D1, now);
       if(bar0 <= 0 || bar0 == g_maLastBar) return;
+      if(g_maNextTry > 0 && now < g_maNextTry) return;
       double atr[1];
       if(CopyBuffer(hMaAtrD1, 0, 1, 1, atr) != 1 || atr[0] <= 0.0) return;
       MqlRates r[];
@@ -234,15 +288,11 @@ void QN_MaTick(datetime now)
       bool inCd = (g_maLastEntry > 0 && (long)(now - g_maLastEntry) < MA_D1_CD_SEC);
       if(side == 0 || inCd || QN_SuPosCount(magic) >= 1 || (long)(now - bar0) > MA_D1_RETRY_SEC)
       {
-         g_maLastBar = bar0;
+         g_maLastBar = bar0; g_maRetries = 0; g_maNextTry = 0;
          return;
       }
       if(QN_MaEntryAllowed(magic, atr[0], now))
-      {
-         if(QN_MaOpenMarket(side, 2.0 * atr[0], 0.0, magic, "QN|CTA_D1"))
-            g_maLastEntry = now;
-         g_maLastBar = bar0;
-      }
+         QN_MaFinishAttempt(QN_MaOpenMarket(side, 2.0 * atr[0], 0.0, magic, "QN|CTA_D1"), bar0, now);
    }
 }
 

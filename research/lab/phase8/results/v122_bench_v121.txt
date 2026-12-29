@@ -1,0 +1,2 @@
+[bench_v121_dash_off] rc=0 wall=28.52s | LS	0	13:52:18.568	Core 01	2026.01.30 23:59:45   QN_BENCH_TICK tag=v121 count=14476500 avg_us=0.696 p50_us=1 p95_us=2 p99_us=2 max_us=90316 over=2
+[bench_v121_dash_on] rc=0 wall=28.45s | NG	0	13:52:46.922	Core 01	2026.01.30 23:59:45   QN_BENCH_TICK tag=v121 count=14476500 avg_us=0.687 p50_us=1 p95_us=2 p99_us=2 max_us=90403 over=2

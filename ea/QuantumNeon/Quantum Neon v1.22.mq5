@@ -1,5 +1,5 @@
 //+------------------------------------------------------------------+
-//| Quantum Neon v1.21.mq5 - Quantum Neon EA v1.21 (Multi-Asset MT5) |
+//| Quantum Neon v1.22.mq5 - Quantum Neon EA v1.22 (Multi-Asset MT5) |
 //| Production multi-strategy EA featuring 17 curated engines:       |
 //|  Group A (XAUUSD Flagship, 0..7):                                |
 //|   0: Flagship Penta (All-5 Max Profit: SuperCore+Reaper+Titan+UBS)[default]|
@@ -25,9 +25,9 @@
 //| native MT5 news filter, CCanvas HUD (live/visual only).          |
 //+------------------------------------------------------------------+
 #property copyright "TradeForge"
-#property version   "1.21"
+#property version   "1.22"
 #property strict
-#property description "Quantum Neon v1.21 - Multi-Asset Production EA (17 curated strategies: Flagship Penta All-5 Max-Profit default, Flagship Trio, Iron Stops Swing High-RR, Multi-Asset Diversifiers, FTMO CE(S)T Guard, Global BE+-aware RiskCap)."
+#property description "Quantum Neon v1.22 - Hardened Low-Latency Multi-Asset Production EA (17 curated strategies: Flagship Penta default, FTMO CE(S)T Guard + Weekend Close, Single-Pass OnTick, Crash/Restart Recovery)."
 
 enum ENUM_QN_STRATEGY
 {
@@ -77,6 +77,7 @@ input double InpRiskPercent = 1.0; // Risk per trade % (Lot mode = Risk %)
 input group "=== PROP FIRM GUARD ==="
 input double InpDailyLossPct = 0.0; // Daily loss % (0 = off) - close all & lock until next day
 input double InpMaxDrawdownPct = 0.0; // Max loss % from peak equity (0 = off) - close all & stop
+input bool InpWeekendClose = false; // Close all & pause entries before weekend (FTMO Standard)
 input group "=== POSITION LIMIT ==="
 input int InpMaxTotalPos = 0; // Max total open positions of whole EA at once (0 = unlimited)
 input bool InpAllowOverlap = true; // Allow overlapping / same-price stacked orders (false = block stacking)
@@ -123,6 +124,8 @@ double   g_dayStartEq = 0.0;
 double   g_peakEq = 0.0;
 bool     g_lockedDay = false;
 bool     g_stopped = false;
+bool     g_weekendBlock = false;
+bool     g_weekendFlatten = false;
 bool     g_guardLoaded = false;
 bool     g_guardDirty = false;
 int      g_tradesToday = 0;
@@ -282,21 +285,23 @@ string QN_StrategyName()
 
 bool QN_HasExposure()
 {
+   if(g_snap.valid && !g_snap.dirty && g_snap.ownPosTotal > 0) return true;
    for(int i = OrdersTotal() - 1; i >= 0; i--)
    {
       ulong tk = OrderGetTicket(i);
       if(tk == 0) continue;
+      if(!BL_IsOwnMagic(OrderGetInteger(ORDER_MAGIC))) continue;
       if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
-      long m = OrderGetInteger(ORDER_MAGIC);
-      if(m >= InpMagic && m <= InpMagic + 95) return true;
+      return true;
    }
+   if(g_snap.valid && !g_snap.dirty) return false;
    for(int i = PositionsTotal() - 1; i >= 0; i--)
    {
       ulong tk = PositionGetTicket(i);
       if(tk == 0) continue;
+      if(!BL_IsOwnMagic(PositionGetInteger(POSITION_MAGIC))) continue;
       if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
-      long m = PositionGetInteger(POSITION_MAGIC);
-      if(m >= InpMagic && m <= InpMagic + 95) return true;
+      return true;
    }
    return false;
 }
@@ -308,8 +313,7 @@ void QN_FlattenAll(string reason)
       ulong tk = OrderGetTicket(i);
       if(tk == 0) continue;
       if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
-      long m = OrderGetInteger(ORDER_MAGIC);
-      if(m < InpMagic || m > InpMagic + 95) continue;
+      if(!BL_IsOwnMagic(OrderGetInteger(ORDER_MAGIC))) continue;
       BL_DeleteOrder(tk, true);
    }
    for(int i = PositionsTotal() - 1; i >= 0; i--)
@@ -317,8 +321,7 @@ void QN_FlattenAll(string reason)
       ulong tk = PositionGetTicket(i);
       if(tk == 0) continue;
       if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
-      long m = PositionGetInteger(POSITION_MAGIC);
-      if(m < InpMagic || m > InpMagic + 95) continue;
+      if(!BL_IsOwnMagic(PositionGetInteger(POSITION_MAGIC))) continue;
       BL_ClosePosition(tk, "QN|" + reason, true, true);
    }
 }
@@ -363,22 +366,25 @@ string QN_GuardKey(string suffix)
    return StringFormat("QN_PG_%I64d_%I64d_%s", AccountInfoInteger(ACCOUNT_LOGIN), InpMagic, suffix);
 }
 
-void QN_GuardSave()
+void QN_GuardSave(bool flushDisk = false)
 {
-   if(MQLInfoInteger(MQL_TESTER)) return;
+   if(g_blIsTester) return;
    if(InpDailyLossPct <= 0.0 && InpMaxDrawdownPct <= 0.0) return;
    GlobalVariableSet(QN_GuardKey("DK"), (double)g_dayKey);
    GlobalVariableSet(QN_GuardKey("DS"), g_dayStartEq);
    GlobalVariableSet(QN_GuardKey("PK"), g_peakEq);
    GlobalVariableSet(QN_GuardKey("LK"), g_lockedDay ? 1.0 : 0.0);
    GlobalVariableSet(QN_GuardKey("ST"), g_stopped ? 1.0 : 0.0);
+   if(flushDisk) GlobalVariablesFlush();
 }
 
 void QN_GuardLoad(datetime now, double equity)
 {
-   if(MQLInfoInteger(MQL_TESTER)) { g_guardLoaded = true; return; }
+   if(g_blIsTester) { g_guardLoaded = true; return; }
    if(InpDailyLossPct <= 0.0 && InpMaxDrawdownPct <= 0.0) { g_guardLoaded = true; return; }
-   if(!TerminalInfoInteger(TERMINAL_CONNECTED)) return;
+   // Fail-closed until terminal is connected AND account/clock hydrated (prevents wiping lock on cold boot)
+   if(!TerminalInfoInteger(TERMINAL_CONNECTED) || AccountInfoInteger(ACCOUNT_LOGIN) <= 0 ||
+      now <= 0 || equity <= 0.0) return;
    g_guardLoaded = true;
    string kDk = QN_GuardKey("DK");
    string kDs = QN_GuardKey("DS");
@@ -404,7 +410,7 @@ void QN_GuardLoad(datetime now, double equity)
       if(GlobalVariableCheck(kLk) && GlobalVariableGet(kLk) >= 0.5)
          g_lockedDay = true;
    }
-   g_blAllowEntries = !(g_lockedDay || g_stopped);
+   g_blAllowEntries = !(g_lockedDay || g_stopped || g_weekendBlock);
 }
 
 void QN_GuardUpdate(datetime now, double equity)
@@ -412,7 +418,7 @@ void QN_GuardUpdate(datetime now, double equity)
    if(!g_guardLoaded)
    {
       QN_GuardLoad(now, equity);
-      if(!g_guardLoaded) return;
+      if(!g_guardLoaded) { g_blAllowEntries = false; return; }
    }
    bool urgentSave = false;
    datetime dk = QN_SuCestDayKey(now);
@@ -456,9 +462,16 @@ void QN_GuardUpdate(datetime now, double equity)
       urgentSave = true;
       PrintFormat("QN GUARD max drawdown %.2f%% >= %.2f%% -> flatten & stop", ddPeak, InpMaxDrawdownPct);
    }
-   if(urgentSave) { QN_GuardSave(); g_guardDirty = false; }
-   g_blAllowEntries = !(g_lockedDay || g_stopped);
-   if(g_blAllowEntries == false && QN_HasExposure()) QN_FlattenAll("guard");
+   if(urgentSave) { QN_GuardSave(true); g_guardDirty = false; }
+
+   g_weekendBlock = false;
+   g_weekendFlatten = false;
+   if(InpWeekendClose)
+      BL_WeekendStatus(now, g_weekendBlock, g_weekendFlatten);
+
+   g_blAllowEntries = !(g_lockedDay || g_stopped || g_weekendBlock);
+   if((g_lockedDay || g_stopped) && QN_HasExposure()) QN_FlattenAll("guard");
+   else if(g_weekendFlatten && QN_HasExposure()) QN_FlattenAll("weekend");
 }
 
 void QN_UpdateDash(datetime now, double equity)
@@ -486,8 +499,7 @@ void QN_UpdateDash(datetime now, double equity)
       ulong tk = PositionGetTicket(i);
       if(tk == 0) continue;
       if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
-      long m = PositionGetInteger(POSITION_MAGIC);
-      if(m < InpMagic || m > InpMagic + 95) continue;
+      if(!BL_IsOwnMagic(PositionGetInteger(POSITION_MAGIC))) continue;
       posCnt++;
       floatPnl += PositionGetDouble(POSITION_PROFIT) + PositionGetDouble(POSITION_SWAP);
       openLots += PositionGetDouble(POSITION_VOLUME);
@@ -497,8 +509,7 @@ void QN_UpdateDash(datetime now, double equity)
       ulong tk = OrderGetTicket(i);
       if(tk == 0) continue;
       if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
-      long m = OrderGetInteger(ORDER_MAGIC);
-      if(m < InpMagic || m > InpMagic + 95) continue;
+      if(!BL_IsOwnMagic(OrderGetInteger(ORDER_MAGIC))) continue;
       pendCnt++;
    }
    st.posCount = posCnt;
@@ -518,6 +529,7 @@ void QN_UpdateDash(datetime now, double equity)
    st.status = "LIVE"; st.statusKind = 0;
    if(g_stopped) { st.status = "STOPPED"; st.statusKind = 2; }
    else if(g_lockedDay) { st.status = "LOCKED"; st.statusKind = 1; }
+   else if(g_weekendBlock) { st.status = "WKND"; st.statusKind = 1; }
    else if(BL_NewsBlocked(now)) { st.status = "NEWS"; st.statusKind = 1; }
    g_dash.SetState(st);
    g_dash.PushEquity(equity);
@@ -529,13 +541,15 @@ int OnInit()
    g_blMaxSpreadPts = InpMaxSpreadPoints;
    g_blSlippage = InpSlippagePoints;
    BL_ExecInit();
+   QN_SuResetClockCaches();
    BL_NewsInit(InpNewsFilter, (int)InpNewsImpact, InpNewsBeforeMin, InpNewsAfterMin);
    g_blFixedMode = (InpLotMode == QN_LOT_FIXED);
    g_blFixedLot = InpFixedLot;
    g_blRiskPct = InpRiskPercent;
    g_blMaxTotalPos = MathMax(0, InpMaxTotalPos);
    g_blAllowOverlap = InpAllowOverlap;
-   g_blAllowEntries = true;
+   // Fail-closed until Prop-Firm Guard state loads on live accounts
+   g_blAllowEntries = (g_blIsTester || (InpDailyLossPct <= 0.0 && InpMaxDrawdownPct <= 0.0));
 
    g_isTrio   = false;
    g_isCore   = false;
@@ -559,13 +573,13 @@ int OnInit()
          g_ubsaActiveMode = false; // UBS-ATR Strict inside Penta: 6/6 yrs pos even @ Stress 2x, 0 drought via Core+Reaper+Titan
          BL_SetupSuperCore();
          if(!QN_ReaperInit() || !QN_TitanInit() || !QN_UbsaInit())
-         { Print("QN_INIT_FAIL flagship penta init"); return INIT_FAILED; }
+         { QN_ReaperDeinit(); QN_TitanDeinit(); QN_UbsaDeinit(); Print("QN_INIT_FAIL flagship penta init"); return INIT_FAILED; }
          break;
       case QN_STRAT_FLAGSHIP_TRIO:
          g_isTrio = true; g_isCore = true; g_isReaper = true; g_isTitan = true;
          BL_SetupComboSafeClean();
          if(!QN_ReaperInit() || !QN_TitanInit())
-         { Print("QN_INIT_FAIL flagship trio init"); return INIT_FAILED; }
+         { QN_ReaperDeinit(); QN_TitanDeinit(); Print("QN_INIT_FAIL flagship trio init"); return INIT_FAILED; }
          break;
       case QN_STRAT_COMBO_SAFE:
          g_isCore = true;
@@ -633,6 +647,8 @@ int OnInit()
    g_dayMinEq = g_peakEq;
    g_lockedDay = false;
    g_stopped = false;
+   g_weekendBlock = false;
+   g_weekendFlatten = false;
    g_guardLoaded = false;
    g_guardDirty = false;
    g_dashForceRender = false;
@@ -658,13 +674,13 @@ int OnInit()
    QN_FxInit(InpShowSignals);
    g_coreHbNext = TimeCurrent() + QN_CORE_HB_SEC;
 
-   if(!MQLInfoInteger(MQL_TESTER)) EventSetTimer(QN_DASH_TIMER_SEC);
+   if(!g_blIsTester) EventSetTimer(QN_DASH_TIMER_SEC);
    else if(g_dashAllowed || (InpShowSignals && CQNDash::AllowedNow())) EventSetTimer(QN_DASH_TIMER_SEC);
    else if(g_isCore) EventSetTimer(QN_CORE_HB_SEC);
 
-   PrintFormat("QN_INIT version=1.21 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% riskCap=%.1fR(global=%d) maxSpread=%d magic=%I64d channels=%d allowOverlap=%d hedging=%d news=%d(%d/%dm)",
+   PrintFormat("QN_INIT version=1.22 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% riskCap=%.1fR(global=%d) wkndClose=%d maxSpread=%d magic=%I64d channels=%d allowOverlap=%d hedging=%d news=%d(%d/%dm)",
                EnumToString(InpStrategy), EnumToString(InpLotMode), InpFixedLot, InpRiskPercent,
-               g_qnRiskCapR, InpGlobalRiskCap ? 1 : 0, InpMaxSpreadPoints, InpMagic, g_chCount, InpAllowOverlap ? 1 : 0,
+               g_qnRiskCapR, InpGlobalRiskCap ? 1 : 0, InpWeekendClose ? 1 : 0, InpMaxSpreadPoints, InpMagic, g_chCount, InpAllowOverlap ? 1 : 0,
                g_blIsHedging ? 1 : 0, InpNewsFilter ? 1 : 0, InpNewsBeforeMin, InpNewsAfterMin);
    if(!g_blIsHedging && (BL_UseHoggy || BL_UseUbs || g_isCore || g_isTrio || g_isReaper || g_isUbsAtr))
       Print("QN WARN Netting account detected: multi-slot strategies require Hedging for independent per-slot SL/trailing; limiting to 1 active order/position per direction.");
@@ -673,22 +689,23 @@ int OnInit()
 
 void OnDeinit(const int reason)
 {
-   if(MQLInfoInteger(MQL_TESTER))
+   if(g_blIsTester)
       PrintFormat("QN_TESTER_GUARD worstDailyEqDD=%.2f%% ($%.2f) maxPeakEqDD=%.2f%% dayLockHits=%d stopped=%d",
                   g_worstDailyDdPct, g_worstDailyDdUsd, g_maxPeakDdPct, g_dailyLockHits, g_stopped ? 1 : 0);
    EventKillTimer();
    BL_VirtFlushPersist();
-   if(g_guardDirty) { QN_GuardSave(); g_guardDirty = false; }
+   if(g_guardDirty) { QN_GuardSave(true); g_guardDirty = false; }
    if(g_isTrend)  QN_TrendDeinit();
    if(g_isIron)   QN_IronDeinit();
    if(g_isMa)     QN_MaDeinit();
    if(g_isUbsAtr) QN_UbsaDeinit();
    if(g_isTitan)  QN_TitanDeinit();
    if(g_isReaper) QN_ReaperDeinit();
+   bool hadUi = (g_dashAllowed || g_fxActive || g_themeApplied);
    g_dash.Clear();
    QN_FxDeinit();
    QN_RestoreChartTheme();
-   ChartRedraw(0);
+   if(hadUi) ChartRedraw(0);
 }
 
 void QN_TickRateUpdate(ulong nowUs, bool isTick)
@@ -736,24 +753,38 @@ bool QN_UiShouldDefer(ulong nowUs)
 
 void OnTimer()
 {
+   BL_SnapInvalidate();
    datetime now = TimeCurrent();
+   if(!g_blSpecsReady && now >= g_blSpecsRetryAt) { g_blSpecsRetryAt = now + 1; BL_RefreshStaticSpecs(); }
+   // Keep Prop-Firm Guard & Weekend Close state fresh even during quiet-tick seconds before CoreHeartbeat
+   if(now > 0)
+   {
+      double eqT = AccountInfoDouble(ACCOUNT_EQUITY);
+      if(eqT > 0.0) QN_GuardUpdate(now, eqT);
+   }
    if(g_isCore)
    {
-      if(MQLInfoInteger(MQL_TESTER) && !g_dashAllowed && !g_fxActive) BL_CoreHeartbeat();
+      if(g_blIsTester && !g_dashAllowed && !g_fxActive) BL_CoreHeartbeat();
       else if(now >= g_coreHbNext)
       {
          g_coreHbNext = now + QN_CORE_HB_SEC;
          BL_CoreHeartbeat();
       }
    }
+   // Ensure Guard / Weekend flatten completes even during quiet-tick seconds
+   if((g_lockedDay || g_stopped) && QN_HasExposure()) QN_FlattenAll("guard");
+   else if(g_weekendFlatten && QN_HasExposure()) QN_FlattenAll("weekend");
+
    ulong nowUs = GetMicrosecondCount();
    QN_TickRateUpdate(nowUs, false);
    if(g_lastTickUs != 0 && (nowUs - g_lastTickUs) >= 1500000UL) g_blTradeImminent = false;
    if(!BL_HasAsyncInFlight(nowUs) && !g_blTradeImminent && !g_blTickBurst)
    {
       if(g_virtPersistDirty) BL_VirtFlushPersist();
-      if(g_guardDirty) { QN_GuardSave(); g_guardDirty = false; }
+      if(g_guardDirty) { QN_GuardSave(false); g_guardDirty = false; }
+      BL_VirtSweepStalePersist(now);
    }
+   // NewsFilter calendar refresh runs STRICTLY on OnTimer (never on OnTick hot path)
    if(g_newsEnabled && !g_newsTesterSkipped && now >= g_newsNextRefresh) BL_NewsRefresh(now, false);
    if(!g_dashAllowed && !g_fxActive) return;
    if(QN_UiShouldDefer(nowUs)) return;
@@ -812,13 +843,14 @@ void OnTimer()
 
 void OnChartEvent(const int id, const long &lparam, const double &dparam, const string &sparam)
 {
+   if(!g_fxActive && !g_dashAllowed) return;
    if(id == CHARTEVENT_CHART_CHANGE)
    {
-      g_fxChartDirty = true;
+      if(g_fxActive) g_fxChartDirty = true;
       return;
    }
    if(id != CHARTEVENT_OBJECT_CLICK) return;
-   if(!g_dash.Enabled() || !CQNDash::AllowedNow()) return;
+   if(!g_dashAllowed) return;
    if(g_dash.HandleButtonClick(sparam))
    {
       ulong nowUs = GetMicrosecondCount();
@@ -837,32 +869,41 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
 
 void OnTick()
 {
+   // === TIER 1: Single-Pass Snapshot -> Guard -> Virtual SL -> Position Protection -> Tick Triggers ===
    ulong nowUs = GetMicrosecondCount();
    g_lastTickUs = nowUs;
    QN_TickRateUpdate(nowUs, true);
    g_blTradeImminent = false;
 
    datetime now = TimeCurrent();
+   if(!g_blSpecsReady && now >= g_blSpecsRetryAt) { g_blSpecsRetryAt = now + 1; BL_RefreshStaticSpecs(); }
+   QN_SnapBuild(now, nowUs);
+
    double equity = AccountInfoDouble(ACCOUNT_EQUITY);
    QN_GuardUpdate(now, equity);
    BL_VirtManage();
 
+   // Immediate price-sensitive protection first (O(1) skip when engine has 0 open positions)
    if(g_isCore)   BL_CoreTickProtect();
-   if(g_isReaper) QN_ReaperTick(now);
+   if(g_isReaper) QN_ReaperManage(now);
    if(g_isTitan)  QN_TitanTick(now);
    if(g_isUbsAtr) QN_UbsaTick(now);
+   if(BL_UseHoggy || BL_UseUbs) BL_ScalpTick(now);
+
+   // === TIER 2: Bar-Gated Scans & Non-Blocking Housekeeping (UI & NewsRefresh strictly in OnTimer) ===
+   if(g_isReaper) QN_ReaperScan(now);
    if(g_isTrend)  QN_TrendOnTick(now);
    if(g_isIron)   QN_IronTick(now);
    if(g_isMa)     QN_MaTick(now);
-   if(BL_UseHoggy || BL_UseUbs) BL_ScalpTick(now);
 
    // Cancel resting pendings immediately whenever ActiveRiskR >= InpPortfolioRiskCap
    // (Hoggy handles riskCapBlk inside BL_HoggyTick so setups cool down cleanly).
    if(!BL_UseHoggy) QN_CancelPendingsAtRiskCap(now);
 
    BL_TrimExcessPendingMargin(now);
-   if(g_newsEnabled && !g_newsTesterSkipped && now >= g_newsNextRefresh)
-      BL_NewsRefresh(now, false);
+
+   // Invalidate tick snapshot before exiting OnTick so OnTimer never reads stale data
+   BL_SnapInvalidate();
 }
 
 void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest &request, const MqlTradeResult &result)
@@ -873,7 +914,7 @@ void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest 
    if(g_dashAllowed) QN_AccountPnlOnDeal(trans.deal);
    if(HistoryDealGetString(trans.deal, DEAL_SYMBOL) != _Symbol) return;
    long magic = HistoryDealGetInteger(trans.deal, DEAL_MAGIC);
-   if(magic < InpMagic || magic > InpMagic + 95) return;
+   if(!BL_IsOwnMagic(magic)) return;
    long entry = HistoryDealGetInteger(trans.deal, DEAL_ENTRY);
    if(entry == DEAL_ENTRY_OUT || entry == DEAL_ENTRY_OUT_BY || entry == DEAL_ENTRY_INOUT)
    {
@@ -887,6 +928,6 @@ void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest 
    else if(entry == DEAL_ENTRY_IN)
    {
       if(BL_UseHoggy) BL_HoggyOnFillDeal(trans.deal);
-      QN_FxOnDeal(trans.deal);
+      if(g_fxActive) QN_FxOnDeal(trans.deal);
    }
 }

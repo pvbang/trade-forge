@@ -46,10 +46,10 @@ bool      g_blSpreadInCond = true;   // false -> mode 0 style cond without sprea
 datetime  g_blLastH4Bar   = 0;
 datetime  g_blLastEvenH1  = 0;
 
-//--- transient entry retry window per channel (only used after a failed send)
+//--- transient entry retry window per channel (bitmask: 1=buy, 2=sell, 3=both)
 datetime  g_chRetryUntil[BL_MAX_CHANNELS];
 int       g_chRetryLeft[BL_MAX_CHANNELS];
-int       g_chRetrySide[BL_MAX_CHANNELS];   // 0 = buy, 1 = sell
+int       g_chRetrySide[BL_MAX_CHANNELS];   // bitmask: 0 = none, 1 = buy, 2 = sell, 3 = both
 
 //--- highest/lowest M15 cache (per bars+current M15 bar)
 datetime g_hiBarT[BL_HILO_CACHE];
@@ -344,16 +344,18 @@ bool BL_CorePlaceStop(int ci, bool isBuy, double entryPrice, int cntPendingStop,
                                 isBuy ? entryPrice * (1.0 - cfg.slPct / 100.0) : entryPrice * (1.0 + cfg.slPct / 100.0),
                                 g_blFixedMode, g_blFixedLot, g_blRiskPct);
    if(lots <= 0.0) return false;
+   bool needMoneyCheck = g_blFixedMode;
    if(cfg.f90Type > 0 && cntPendingStop > 0)
    {
       double steps = MathFloor(lots * 1.5 / g_blLotStep + 1e-9);
-      lots = NormalizeDouble(MathMax(g_blLotMin, steps * g_blLotStep), 8);
-      if(lots > g_blLotMax) lots = g_blLotMax;
+      lots = NormalizeDouble(MathMax(g_blLotMin, steps * g_blLotStep), g_blLotDigits);
+      if(g_blLotMax > 0.0 && lots > g_blLotMax) lots = g_blLotMax;
+      needMoneyCheck = true;
    }
-   if(!g_blFixedMode) lots = BL_MarginCapLot(isBuy, entryPrice, lots);
+   if(!g_blFixedMode && needMoneyCheck) lots = BL_MarginCapLot(isBuy, entryPrice, lots);
    double symVmin = g_blLotMin, symVmax = g_blLotMax;
    if(lots <= 0.0 || (symVmin > 0.0 && lots < symVmin) || (symVmax > 0.0 && lots > symVmax)) return false;
-   if(!BL_MoneyOk(isBuy, lots, entryPrice)) return false;
+   if(g_blFixedMode && !BL_MoneyOk(isBuy, lots, entryPrice)) return false;
 
    double spread = tk.ask - tk.bid;
    double effSlPct = cfg.slPct;
@@ -377,35 +379,36 @@ bool BL_CorePlaceStop(int ci, bool isBuy, double entryPrice, int cntPendingStop,
    return true;
 }
 
-//--- track the outcome of a channel entry attempt (retry only transient failures)
-void BL_CoreTrackAttempt(int ci, int side, bool sent, bool isRetry)
+//--- track the outcome of a channel entry attempt (bitmask side: 1=buy, 2=sell)
+void BL_CoreTrackAttempt(int ci, int sideBit, bool sent, bool isRetry)
 {
    if(sent)
    {
-      if(isRetry) { g_chRetryLeft[ci] = 0; g_chRetrySide[ci] = -1; }
+      g_chRetrySide[ci] &= (~sideBit);
+      if(g_chRetrySide[ci] == 0) g_chRetryLeft[ci] = 0;
       return;
    }
    bool transient = BL_IsTransientRetcode(g_blLastRetcode);
    if(!isRetry)
    {
-      if(transient && g_chRetryLeft[ci] <= 0)
+      if(transient)
       {
-         g_chRetryLeft[ci] = 3;
-         g_chRetrySide[ci] = side;
+         g_chRetrySide[ci] |= sideBit;
+         if(g_chRetryLeft[ci] <= 0) g_chRetryLeft[ci] = 3;
          g_chRetryUntil[ci] = TimeCurrent() + 45;
       }
    }
    else
    {
       if(transient && g_chRetryLeft[ci] > 0) g_chRetryLeft[ci]--;
-      else g_chRetryLeft[ci] = 0;
-      if(g_chRetryLeft[ci] <= 0) g_chRetrySide[ci] = -1;
+      else g_chRetrySide[ci] &= (~sideBit);
+      if(g_chRetryLeft[ci] <= 0) g_chRetrySide[ci] = 0;
    }
 }
 
 //--- manage one channel (positions trail + pending sweep + entries)
-//    retrySide: -1 = normal decision, 0/1 = retry only that side after a transient failure
-void BL_ExecChannel(int ci, bool condEntry, const MqlTick &tk, int retrySide = -1)
+//    retryMask: 0 = normal decision, bitmask (1=buy, 2=sell, 3=both) = retry only failed sides
+void BL_ExecChannel(int ci, bool condEntry, const MqlTick &tk, int retryMask = 0)
 {
    BlChanCfg cfg = g_ch[ci];
    long magic = g_blMagic + cfg.magicOff;
@@ -425,6 +428,7 @@ void BL_ExecChannel(int ci, bool condEntry, const MqlTick &tk, int retrySide = -
 
    // 2. pending sweep + counts (also cancel resting pendings during high-impact news or risk-cap)
    datetime now = TimeCurrent();
+   ulong nowUs = GetMicrosecondCount();
    bool newsBlk = BL_NewsBlocked(now);
    bool riskBlk = QN_RiskCapReached();
    long expDurSec = (long)cfg.expMinutes * 60 + 60;
@@ -442,7 +446,8 @@ void BL_ExecChannel(int ci, bool condEntry, const MqlTick &tk, int retrySide = -
          bool expired = (tExp > 0) ? (now >= tExp + 60) : (tExp == 0 && now >= tSetup + expDurSec);
          if((expired || newsBlk || riskBlk) && !BL_InMarketClosedCooldown(now))
          {
-            if(BL_DeleteOrder(ticket, true)) continue;
+            // On Live, async delete returns false while queued; exclude in-flight removals from pending count
+            if(BL_DeleteOrder(ticket, true) || (!g_blIsTester && BL_IsAsyncDelInFlight(ticket, nowUs))) continue;
          }
       }
       if(ot == ORDER_TYPE_BUY_STOP) cntBuyStop++;
@@ -458,28 +463,28 @@ void BL_ExecChannel(int ci, bool condEntry, const MqlTick &tk, int retrySide = -
    bool allowBuy  = (cfg.maxPend > 0) ? ((cntBuyStop  + positionWeight * cntBuyPos)  < cfg.maxPend) : (cntBuyStop  <= 0);
    bool allowSell = (cfg.maxPend > 0) ? ((cntSellStop + positionWeight * cntSellPos) < cfg.maxPend) : (cntSellStop <= 0);
 
-   bool isRetry = (retrySide >= 0);
-   if(allowBuy && (retrySide < 0 || retrySide == 0))
+   bool isRetry = (retryMask != 0);
+   if(allowBuy && (!isRetry || (retryMask & 1) != 0))
    {
       double thresh = tk.ask + tk.ask * cfg.slEntryStepPct / 100.0;
       if(buyLevel >= thresh)
       {
          double entry = buyLevel + buyLevel * cfg.extraMinDistPct * (double)cntBuyStop / 100.0;
          bool sent = BL_CorePlaceStop(ci, true, entry, cntBuyStop, tk);
-         BL_CoreTrackAttempt(ci, 0, sent, isRetry);
+         BL_CoreTrackAttempt(ci, 1, sent, isRetry);
       }
-      else if(isRetry) { g_chRetryLeft[ci] = 0; g_chRetrySide[ci] = -1; }
+      else if(isRetry) { g_chRetrySide[ci] &= (~1); if(g_chRetrySide[ci] == 0) g_chRetryLeft[ci] = 0; }
    }
-   if(allowSell && (retrySide < 0 || retrySide == 1))
+   if(allowSell && (!isRetry || (retryMask & 2) != 0))
    {
       double thresh = tk.bid - tk.bid * cfg.slEntryStepPct / 100.0;
       if(sellLevel <= thresh)
       {
          double entry = sellLevel - sellLevel * cfg.extraMinDistPct * (double)cntSellStop / 100.0;
          bool sent = BL_CorePlaceStop(ci, false, entry, cntSellStop, tk);
-         BL_CoreTrackAttempt(ci, 1, sent, isRetry);
+         BL_CoreTrackAttempt(ci, 2, sent, isRetry);
       }
-      else if(isRetry) { g_chRetryLeft[ci] = 0; g_chRetrySide[ci] = -1; }
+      else if(isRetry) { g_chRetrySide[ci] &= (~2); if(g_chRetrySide[ci] == 0) g_chRetryLeft[ci] = 0; }
    }
 }
 
@@ -535,37 +540,40 @@ void BL_CoreHeartbeat()
       if(fresh)
       {
          // a new bar opportunity supersedes any stale retry state
-         g_chRetryLeft[ci] = 0; g_chRetrySide[ci] = -1;
+         g_chRetryLeft[ci] = 0; g_chRetrySide[ci] = 0;
       }
       else if(g_chRetryLeft[ci] > 0 && now > g_chRetryUntil[ci])
       {
-         g_chRetryLeft[ci] = 0; g_chRetrySide[ci] = -1;
+         g_chRetryLeft[ci] = 0; g_chRetrySide[ci] = 0;
       }
-      int retrySide = -1;
+      int retryMask = 0;
       bool condEntry = fresh;
-      if(!fresh && g_chRetryLeft[ci] > 0 && now <= g_chRetryUntil[ci] && g_blAllowEntries)
+      if(!fresh && g_chRetryLeft[ci] > 0 && g_chRetrySide[ci] != 0 && now <= g_chRetryUntil[ci] && g_blAllowEntries)
       {
          condEntry = true;
-         retrySide = g_chRetrySide[ci];
+         retryMask = g_chRetrySide[ci];
       }
       double buyLvl = 0.0, sellLvl = 0.0;
       BL_UpdateLevels(ci, condEntry, tk.ask, tk.bid, buyLvl, sellLvl);
       g_chBuyLvl[ci] = buyLvl;
       g_chSellLvl[ci] = sellLvl;
-      BL_ExecChannel(ci, condEntry, tk, retrySide);
+      BL_ExecChannel(ci, condEntry, tk, retryMask);
    }
 }
 
-//--- every-tick BE-arm protection for core channel positions (reference ManageVirtSLTPAndBE part 2)
+//--- every-tick BE-arm protection for core channel positions (O(1) skip when corePosCount == 0)
 void BL_CoreTickProtect()
 {
+   if(g_snap.valid && !g_snap.dirty && g_snap.corePosCount == 0) return;
    MqlTick tick;
-   if(!SymbolInfoTick(_Symbol, tick)) return;
+   if(g_snap.valid && !g_snap.dirty && g_snap.tickOk) tick = g_snap.tick;
+   else if(!SymbolInfoTick(_Symbol, tick)) return;
    if(tick.bid <= 0.0 || tick.ask <= 0.0) return;
+   ulong nowUs        = (g_snap.valid && !g_snap.dirty) ? g_snap.nowUs : GetMicrosecondCount();
    double lockPct     = MathMax(g_blSmoothCoeff, 0.02);
    double armBuy      = tick.bid * (1.0 - 5.0 * g_blSmoothCoeff / 100.0);
    double armSell     = tick.ask * (1.0 + 5.0 * g_blSmoothCoeff / 100.0);
-   long beMagicLo = g_blMagic;
+   long beMagicLo = g_blMagic + 2;
    long beMagicHi = g_blMagic + 20;
    for(int i = PositionsTotal() - 1; i >= 0; i--)
    {
@@ -574,6 +582,7 @@ void BL_CoreTickProtect()
       if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
       long mg = PositionGetInteger(POSITION_MAGIC);
       if(mg < beMagicLo || mg > beMagicHi) continue;
+      if(BL_InModBackoff(tk, nowUs) || (!g_blIsTester && BL_IsAsyncModInFlight(tk, nowUs))) continue;
       ENUM_POSITION_TYPE ptype = (ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE);
       double openPr = PositionGetDouble(POSITION_PRICE_OPEN);
       double curSL  = PositionGetDouble(POSITION_SL);
@@ -628,7 +637,7 @@ void BL_AddChannel(int magicOff, int baseLookback, int lookback, double slPct, d
    g_chSellLvl[i] = 0.0;
    g_chRetryUntil[i] = 0;
    g_chRetryLeft[i] = 0;
-   g_chRetrySide[i] = -1;
+   g_chRetrySide[i] = 0;
 }
 
 //--- strategy channel presets -------------------------------------------------
@@ -641,7 +650,7 @@ void BL_SetupReset()
    g_chCount = 0;
    for(int i = 0; i < BL_MAX_CHANNELS; i++)
    {
-      g_chRetryUntil[i] = 0; g_chRetryLeft[i] = 0; g_chRetrySide[i] = -1;
+      g_chRetryUntil[i] = 0; g_chRetryLeft[i] = 0; g_chRetrySide[i] = 0;
    }
    g_blSmoothCoeff = 0.0225; g_blSmoothBit = false; g_blSmoothGe2 = false;
    g_blDeOverlap = false; g_blDeOverlap27 = false; g_blSpreadInCond = true;

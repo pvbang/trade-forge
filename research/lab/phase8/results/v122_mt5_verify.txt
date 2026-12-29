@@ -1,0 +1,198 @@
+=== v122_personal_1k_d100 (XAUUSD+ Strat=0, Dep=$1000, ExecMode=100, rc=0, elapsed=170s) ===
+  Init: DP	0	14:06:39.739	Core 01	2026.01.02 00:00:00   QN_INIT version=1.22 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) wkndClose=0 maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=
+  GuardTelemetry: HH	0	14:09:13.542	Core 01	2026.12.23 23:59:45   QN_TESTER_GUARD worstDailyEqDD=4.72% ($333.42) maxPeakEqDD=16.45% dayLockHits=0 stopped=0
+  Quality=98% real ticks Ticks=175001096
+  Net=6 745.92 (+674.59%) PF=2.91 WR=836 (88.19%) Trades=948
+  Long=386 (87.05%) | Short=562 (88.97%)
+  EqDD=708.78 (8.38%) BalDD=635.37 (7.58%) RF=9.52 Sharpe=14.65 LR=0.98
+  MaxConsLoss=5 (-344.55) MinLot0.01=598/948 (63.1%) WeekendsHeld=7
+  WorstRealizedCestDay=2026-12-21: $-297.36 (-29.74% of init) | Dec2026=$-59.31 (64 deals)
+  Monthly2026=[117, 65, 92, 68, 124, 103, 35, 87, 72, 52, 69, 64] (min=35)
+  CritErrors=0 ExecWarns=1 MarginCaps=0 GuardTriggers=0
+    LOG: IJ	0	14:08:35.704	Core 01	2026.09.28 01:00:00   QN EXEC fail op=remove retcode=10018(MARKET_CLOSED)
+
+=== v122_personal_10k_d100 (XAUUSD+ Strat=0, Dep=$10000, ExecMode=100, rc=0, elapsed=169s) ===
+  Init: PN	0	14:09:29.740	Core 01	2026.01.02 00:00:00   QN_INIT version=1.22 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) wkndClose=0 maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=
+  GuardTelemetry: KM	0	14:12:03.814	Core 01	2026.12.23 23:59:45   QN_TESTER_GUARD worstDailyEqDD=4.94% ($2685.95) maxPeakEqDD=10.29% dayLockHits=0 stopped=0
+  Quality=98% real ticks Ticks=175001096
+  Net=45 242.40 (+452.42%) PF=2.72 WR=836 (88.19%) Trades=948
+  Long=386 (87.05%) | Short=562 (88.97%)
+  EqDD=5 867.62 (9.60%) BalDD=5 276.76 (8.72%) RF=7.71 Sharpe=14.03 LR=0.97
+  MaxConsLoss=5 (-2 927.66) MinLot0.01=0/948 (0.0%) WeekendsHeld=7
+  WorstRealizedCestDay=2026-12-21: $-2,396.87 (-23.97% of init) | Dec2026=$-705.02 (64 deals)
+  Monthly2026=[117, 65, 92, 68, 124, 103, 35, 87, 72, 52, 69, 64] (min=35)
+  CritErrors=0 ExecWarns=1 MarginCaps=0 GuardTriggers=0
+    LOG: GN	0	14:11:25.709	Core 01	2026.09.28 01:00:00   QN EXEC fail op=remove retcode=10018(MARKET_CLOSED)
+
+=== v122_personal_10k_drnd (XAUUSD+ Strat=0, Dep=$10000, ExecMode=-1, rc=0, elapsed=167s) ===
+  Init: QR	0	14:12:19.470	Core 01	2026.01.02 00:00:00   QN_INIT version=1.22 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) wkndClose=0 maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=
+  GuardTelemetry: LQ	0	14:14:51.307	Core 01	2026.12.23 23:59:45   QN_TESTER_GUARD worstDailyEqDD=6.46% ($2575.35) maxPeakEqDD=11.28% dayLockHits=0 stopped=0
+  Quality=98% real ticks Ticks=175001096
+  Net=37 109.20 (+371.09%) PF=2.25 WR=807 (85.13%) Trades=948
+  Long=386 (85.49%) | Short=562 (84.88%)
+  EqDD=4 897.47 (9.42%) BalDD=4 439.63 (8.61%) RF=7.58 Sharpe=11.80 LR=0.98
+  MaxConsLoss=7 (-2 199.08) MinLot0.01=0/948 (0.0%) WeekendsHeld=7
+  WorstRealizedCestDay=2026-10-06: $-2,191.98 (-21.92% of init) | Dec2026=$-183.83 (64 deals)
+  Monthly2026=[117, 64, 92, 68, 125, 103, 35, 87, 72, 52, 69, 64] (min=35)
+  CritErrors=0 ExecWarns=10 MarginCaps=0 GuardTriggers=0
+    LOG: QP	0	14:12:31.677	Core 01	2026.01.16 17:26:51   QN EXEC fail op=modify retcode=10016(INVALID_STOPS)
+    LOG: CE	0	14:12:49.989	Core 01	2026.02.17 07:32:05   QN EXEC fail op=market retcode=10016(INVALID_STOPS)
+    LOG: ML	0	14:12:56.092	Core 01	2026.03.05 15:23:30   QN EXEC fail op=modify retcode=10016(INVALID_STOPS)
+    LOG: KN	0	14:12:56.092	Core 01	2026.03.09 02:43:38   QN EXEC fail op=modify retcode=10016(INVALID_STOPS)
+    LOG: HP	0	14:12:56.092	Core 01	2026.03.09 03:11:13   QN EXEC fail op=modify retcode=10016(INVALID_STOPS)
+
+=== v122_prop_ftmo_10k_d100_wk0 (XAUUSD+ Strat=0, Dep=$10000, ExecMode=100, rc=0, elapsed=156s) ===
+  Init: IP	0	14:15:07.338	Core 01	2026.01.02 00:00:00   QN_INIT version=1.22 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=0.30% riskCap=3.0R(global=0) wkndClose=0 maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=
+  GuardTelemetry: MF	0	14:17:27.945	Core 01	2026.12.23 23:59:45   QN_TESTER_GUARD worstDailyEqDD=1.04% ($120.48) maxPeakEqDD=2.55% dayLockHits=0 stopped=0
+  Quality=98% real ticks Ticks=175001096
+  Net=4 086.86 (+40.87%) PF=3.05 WR=669 (88.14%) Trades=759
+  Long=314 (86.31%) | Short=445 (89.44%)
+  EqDD=263.15 (2.55%) BalDD=185.80 (1.81%) RF=15.53 Sharpe=20.55 LR=0.98
+  MaxConsLoss=7 (-185.20) MinLot0.01=688/759 (90.6%) WeekendsHeld=4
+  WorstRealizedCestDay=2026-09-11: $-120.18 (-1.20% of init) | Dec2026=$+31.28 (51 deals)
+  Monthly2026=[90, 48, 79, 54, 90, 84, 39, 68, 52, 41, 63, 51] (min=39)
+  CritErrors=0 ExecWarns=1 MarginCaps=0 GuardTriggers=0
+    LOG: NI	0	14:16:57.203	Core 01	2026.09.28 01:00:00   QN EXEC fail op=remove retcode=10018(MARKET_CLOSED)
+
+=== v122_prop_ftmo_10k_d100_wk1 (XAUUSD+ Strat=0, Dep=$10000, ExecMode=100, rc=0, elapsed=151s) ===
+  Init: LI	0	14:17:43.897	Core 01	2026.01.02 00:00:00   QN_INIT version=1.22 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=0.30% riskCap=3.0R(global=0) wkndClose=1 maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=
+  GuardTelemetry: RI	0	14:19:59.079	Core 01	2026.12.23 23:59:45   QN_TESTER_GUARD worstDailyEqDD=1.04% ($120.48) maxPeakEqDD=2.55% dayLockHits=0 stopped=0
+  Quality=98% real ticks Ticks=175001096
+  Net=3 704.69 (+37.05%) PF=2.96 WR=652 (88.47%) Trades=737
+  Long=299 (87.29%) | Short=438 (89.27%)
+  EqDD=263.15 (2.55%) BalDD=185.80 (1.81%) RF=14.08 Sharpe=20.99 LR=0.99
+  MaxConsLoss=7 (-185.20) MinLot0.01=674/737 (91.5%) WeekendsHeld=0
+  WorstRealizedCestDay=2026-09-11: $-120.18 (-1.20% of init) | Dec2026=$+29.06 (50 deals)
+  Monthly2026=[86, 44, 78, 48, 90, 80, 38, 69, 50, 41, 63, 50] (min=38)
+  CritErrors=0 ExecWarns=0 MarginCaps=0 GuardTriggers=0
+
+=== v122_prop_ftmo_10k_drnd_wk1 (XAUUSD+ Strat=0, Dep=$10000, ExecMode=-1, rc=0, elapsed=155s) ===
+  Init: CN	0	14:20:15.514	Core 01	2026.01.02 00:00:00   QN_INIT version=1.22 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=0.30% riskCap=3.0R(global=0) wkndClose=1 maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=
+  GuardTelemetry: LD	0	14:22:35.300	Core 01	2026.12.23 23:59:45   QN_TESTER_GUARD worstDailyEqDD=1.94% ($267.98) maxPeakEqDD=2.50% dayLockHits=0 stopped=0
+  Quality=98% real ticks Ticks=175001096
+  Net=4 314.81 (+43.15%) PF=2.56 WR=692 (83.68%) Trades=827
+  Long=333 (84.68%) | Short=494 (83.00%)
+  EqDD=310.10 (2.66%) BalDD=280.75 (2.03%) RF=13.91 Sharpe=14.20 LR=0.97
+  MaxConsLoss=9 (-267.20) MinLot0.01=738/827 (89.2%) WeekendsHeld=0
+  WorstRealizedCestDay=2026-10-06: $-267.20 (-2.67% of init) | Dec2026=$+112.14 (52 deals)
+  Monthly2026=[99, 53, 83, 53, 105, 88, 38, 74, 60, 50, 72, 52] (min=38)
+  CritErrors=0 ExecWarns=9 MarginCaps=0 GuardTriggers=0
+    LOG: NQ	0	14:20:33.826	Core 01	2026.02.02 08:38:56   QN EXEC fail op=modify retcode=10016(INVALID_STOPS)
+    LOG: FE	0	14:21:16.550	Core 01	2026.05.19 16:32:52   QN EXEC fail op=modify retcode=10016(INVALID_STOPS)
+    LOG: GD	0	14:21:22.654	Core 01	2026.05.27 13:46:52   QN EXEC fail op=modify retcode=10016(INVALID_STOPS)
+    LOG: FN	0	14:21:22.654	Core 01	2026.06.05 17:00:54   QN EXEC fail op=modify retcode=10016(INVALID_STOPS)
+    LOG: GJ	0	14:21:34.860	Core 01	2026.06.30 04:08:46   QN EXEC fail op=modify retcode=10016(INVALID_STOPS)
+
+=== v122_prop_ftmo_25k_d100_wk1 (XAUUSD+ Strat=0, Dep=$25000, ExecMode=100, rc=0, elapsed=150s) ===
+  Init: GJ	0	14:22:51.082	Core 01	2026.01.02 00:00:00   QN_INIT version=1.22 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=0.30% riskCap=3.0R(global=0) wkndClose=1 maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=
+  GuardTelemetry: NF	0	14:25:05.424	Core 01	2026.12.23 23:59:45   QN_TESTER_GUARD worstDailyEqDD=1.47% ($481.92) maxPeakEqDD=2.73% dayLockHits=0 stopped=0
+  Quality=98% real ticks Ticks=175001096
+  Net=9 772.59 (+39.09%) PF=2.74 WR=652 (88.47%) Trades=737
+  Long=299 (87.29%) | Short=438 (89.27%)
+  EqDD=818.79 (2.48%) BalDD=570.51 (1.74%) RF=11.94 Sharpe=20.76 LR=0.99
+  MaxConsLoss=7 (-427.70) MinLot0.01=47/737 (6.4%) WeekendsHeld=0
+  WorstRealizedCestDay=2026-09-11: $-480.72 (-1.92% of init) | Dec2026=$+100.73 (50 deals)
+  Monthly2026=[86, 44, 78, 48, 90, 80, 38, 69, 50, 41, 63, 50] (min=38)
+  CritErrors=0 ExecWarns=0 MarginCaps=0 GuardTriggers=0
+=== v122_trio_10k_d100 (XAUUSD+ Strat=1, Dep=$10000, ExecMode=100, rc=0, elapsed=132s) ===
+  Init: MQ	0	14:25:37.618	Core 01	2026.01.02 00:00:00   QN_INIT version=1.22 strategy=QN_STRAT_FLAGSHIP_TRIO lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=3.0R(global=0) wkndClose=0 maxSpread=300 magic=909 channels=3 allowOverlap=1 hedging=1
+  GuardTelemetry: IE	0	14:27:34.586	Core 01	2026.12.23 23:59:45   QN_TESTER_GUARD worstDailyEqDD=3.03% ($643.54) maxPeakEqDD=6.95% dayLockHits=0 stopped=0
+  Quality=98% real ticks Ticks=175001096
+  Net=17 072.07 (+170.72%) PF=3.41 WR=431 (90.36%) Trades=477
+  Long=192 (89.06%) | Short=285 (91.23%)
+  EqDD=1 585.08 (6.00%) BalDD=1 342.19 (4.72%) RF=10.77 Sharpe=20.53 LR=0.99
+  MaxConsLoss=4 (-265.34) MinLot0.01=0/477 (0.0%) WeekendsHeld=4
+  WorstRealizedCestDay=2026-12-21: $-579.85 (-5.80% of init) | Dec2026=$-232.83 (26 deals)
+  Monthly2026=[50, 25, 47, 26, 55, 54, 19, 60, 24, 41, 50, 26] (min=19)
+  CritErrors=0 ExecWarns=0 MarginCaps=0 GuardTriggers=0
+
+=== v122_trio_10k_drnd (XAUUSD+ Strat=1, Dep=$10000, ExecMode=-1, rc=0, elapsed=139s) ===
+  Init: FF	0	14:27:49.977	Core 01	2026.01.02 00:00:00   QN_INIT version=1.22 strategy=QN_STRAT_FLAGSHIP_TRIO lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=3.0R(global=0) wkndClose=0 maxSpread=300 magic=909 channels=3 allowOverlap=1 hedging=1
+  GuardTelemetry: FP	0	14:29:53.580	Core 01	2026.12.23 23:59:45   QN_TESTER_GUARD worstDailyEqDD=7.38% ($1940.01) maxPeakEqDD=8.01% dayLockHits=0 stopped=0
+  Quality=98% real ticks Ticks=175001096
+  Net=18 923.06 (+189.23%) PF=2.73 WR=458 (87.07%) Trades=526
+  Long=204 (89.22%) | Short=322 (85.71%)
+  EqDD=2 143.74 (8.08%) BalDD=1 693.65 (6.58%) RF=8.83 Sharpe=10.87 LR=0.98
+  MaxConsLoss=8 (-1 684.53) MinLot0.01=0/526 (0.0%) WeekendsHeld=6
+  WorstRealizedCestDay=2026-10-06: $-1,684.53 (-16.85% of init) | Dec2026=$-137.81 (27 deals)
+  Monthly2026=[49, 32, 47, 28, 61, 60, 19, 64, 33, 50, 56, 27] (min=19)
+  CritErrors=0 ExecWarns=8 MarginCaps=0 GuardTriggers=0
+    LOG: PE	0	14:28:08.289	Core 01	2026.02.02 07:53:40   QN EXEC fail op=modify retcode=10016(INVALID_STOPS)
+    LOG: LO	0	14:28:20.495	Core 01	2026.03.09 02:43:10   QN EXEC fail op=modify retcode=10016(INVALID_STOPS)
+    LOG: HD	0	14:28:32.702	Core 01	2026.04.17 15:48:17   QN EXEC fail op=modify retcode=10016(INVALID_STOPS)
+    LOG: CL	0	14:29:03.220	Core 01	2026.07.22 04:00:19   QN EXEC fail op=modify retcode=10016(INVALID_STOPS)
+    LOG: NK	0	14:29:09.325	Core 01	2026.08.12 16:00:40   QN EXEC fail op=modify retcode=10016(INVALID_STOPS)
+
+=== v122_iron_10k_d100 (XAUUSD+ Strat=13, Dep=$10000, ExecMode=100, rc=0, elapsed=73s) ===
+  Init: RQ	0	14:30:09.289	Core 01	2026.01.02 00:00:00   QN_INIT version=1.22 strategy=QN_STRAT_IRON_STOPS lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) wkndClose=0 maxSpread=300 magic=909 channels=0 allowOverlap=0 hedging=1 ne
+  GuardTelemetry: QR	0	14:31:07.041	Core 01	2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=2.16% ($249.59) maxPeakEqDD=9.27% dayLockHits=0 stopped=0
+  Quality=98% real ticks Ticks=175001096
+  Net=2 431.65 (+24.32%) PF=1.51 WR=33 (39.29%) Trades=84
+  Long=23 (39.13%) | Short=61 (39.34%)
+  EqDD=1 073.26 (7.95%) BalDD=960.11 (7.18%) RF=2.27 Sharpe=3.36 LR=0.92
+  MaxConsLoss=10 (-789.15) MinLot0.01=5/84 (6.0%) WeekendsHeld=14
+  WorstRealizedCestDay=2026-01-30: $-198.10 (-1.98% of init) | Dec2026=$-593.42 (8 deals)
+  Monthly2026=[11, 3, 6, 2, 6, 9, 7, 6, 1, 13, 12, 8] (min=1)
+  CritErrors=0 ExecWarns=0 MarginCaps=0 GuardTriggers=0
+
+=== v122_iron_10k_drnd (XAUUSD+ Strat=13, Dep=$10000, ExecMode=-1, rc=0, elapsed=74s) ===
+  Init: FD	0	14:31:22.216	Core 01	2026.01.02 00:00:00   QN_INIT version=1.22 strategy=QN_STRAT_IRON_STOPS lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) wkndClose=0 maxSpread=300 magic=909 channels=0 allowOverlap=0 hedging=1 ne
+  GuardTelemetry: HL	0	14:32:20.365	Core 01	2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=2.23% ($250.68) maxPeakEqDD=9.34% dayLockHits=0 stopped=0
+  Quality=98% real ticks Ticks=175001096
+  Net=2 100.64 (+21.01%) PF=1.43 WR=33 (38.82%) Trades=85
+  Long=24 (37.50%) | Short=61 (39.34%)
+  EqDD=1 074.48 (8.16%) BalDD=965.81 (7.41%) RF=1.96 Sharpe=2.95 LR=0.89
+  MaxConsLoss=10 (-791.78) MinLot0.01=5/85 (5.9%) WeekendsHeld=14
+  WorstRealizedCestDay=2026-01-30: $-197.57 (-1.98% of init) | Dec2026=$-594.50 (8 deals)
+  Monthly2026=[11, 4, 6, 2, 6, 9, 7, 6, 1, 13, 12, 8] (min=1)
+  CritErrors=0 ExecWarns=0 MarginCaps=0 GuardTriggers=0
+
+=== v122_btc_h4cta_10k_d100 (BTCUSD Strat=15, Dep=$10000, ExecMode=100, rc=0, elapsed=39s) ===
+  Init: MQ	0	14:32:35.993	Core 01	2026.01.02 00:00:00   QN_INIT version=1.22 strategy=QN_STRAT_CRYPTO_H4_CTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) wkndClose=0 maxSpread=0 magic=909 channels=0 allowOverlap=0 hedging=1 n
+  GuardTelemetry: KM	0	14:33:00.237	Core 01	2026.12.23 23:59:58   QN_TESTER_GUARD worstDailyEqDD=1.47% ($150.82) maxPeakEqDD=8.38% dayLockHits=0 stopped=0
+  Quality=100% real ticks Ticks=80255319
+  Net=528.26 (+5.28%) PF=1.25 WR=22 (48.89%) Trades=45
+  Long=21 (42.86%) | Short=24 (54.17%)
+  EqDD=877.07 (8.37%) BalDD=726.47 (6.99%) RF=0.60 Sharpe=0.84 LR=0.45
+  MaxConsLoss=4 (-388.71) MinLot0.01=0/45 (0.0%) WeekendsHeld=19
+  WorstRealizedCestDay=2026-05-16: $-120.98 (-1.21% of init) | Dec2026=$+68.14 (5 deals)
+  Monthly2026=[5, 4, 3, 2, 4, 3, 4, 5, 3, 4, 3, 5] (min=2)
+  CritErrors=0 ExecWarns=0 MarginCaps=0 GuardTriggers=0
+
+=== v122_btc_h4cta_10k_drnd (BTCUSD Strat=15, Dep=$10000, ExecMode=-1, rc=0, elapsed=37s) ===
+  Init: OJ	0	14:33:14.562	Core 01	2026.01.02 00:00:00   QN_INIT version=1.22 strategy=QN_STRAT_CRYPTO_H4_CTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) wkndClose=0 maxSpread=0 magic=909 channels=0 allowOverlap=0 hedging=1 n
+  GuardTelemetry: LN	0	14:33:38.372	Core 01	2026.12.23 23:59:58   QN_TESTER_GUARD worstDailyEqDD=1.48% ($152.13) maxPeakEqDD=8.22% dayLockHits=0 stopped=0
+  Quality=100% real ticks Ticks=80255319
+  Net=528.29 (+5.28%) PF=1.25 WR=22 (48.89%) Trades=45
+  Long=21 (42.86%) | Short=24 (54.17%)
+  EqDD=860.10 (8.20%) BalDD=709.36 (6.83%) RF=0.61 Sharpe=0.84 LR=0.46
+  MaxConsLoss=4 (-389.00) MinLot0.01=0/45 (0.0%) WeekendsHeld=19
+  WorstRealizedCestDay=2026-05-16: $-120.36 (-1.20% of init) | Dec2026=$+68.33 (5 deals)
+  Monthly2026=[5, 4, 3, 2, 4, 3, 4, 5, 3, 4, 3, 5] (min=2)
+  CritErrors=0 ExecWarns=0 MarginCaps=0 GuardTriggers=0
+=== v122_guard_stress (XAUUSD+ Strat=0, Dep=$10000, ExecMode=100, rc=0, elapsed=15s) ===
+  Init: KN	0	14:39:59.039	Core 01	2026.01.02 00:00:00   QN_INIT version=1.22 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) wkndClose=0 maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=
+  GuardTelemetry: HD	0	14:39:59.894	Core 01	2026.01.30 23:59:45   QN_TESTER_GUARD worstDailyEqDD=0.50% ($52.20) maxPeakEqDD=1.58% dayLockHits=2 stopped=1
+  Quality=86% real ticks Ticks=14477935
+  Net=486.24 (+4.86%) PF=5.52 WR=13 (72.22%) Trades=18
+  Long=15 (86.67%) | Short=3 (0.00%)
+  EqDD=168.10 (1.58%) BalDD=105.66 (1.02%) RF=2.89 Sharpe=110.02 LR=0.86
+  MaxConsLoss=5 (-102.78) MinLot0.01=0/18 (0.0%) WeekendsHeld=0
+  WorstRealizedCestDay=2026-01-09: $-51.48 (-0.51% of init) | Dec2026=$+0.00 (0 deals)
+  Monthly2026=[18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] (min=0)
+  CritErrors=0 ExecWarns=0 MarginCaps=0 GuardTriggers=3
+    LOG: LK	0	14:39:59.039	Core 01	2026.01.08 07:17:42   QN GUARD daily loss 0.50% >= 0.50% -> flatten & lock day
+    LOG: FF	0	14:39:59.039	Core 01	2026.01.09 17:05:21   QN GUARD daily loss 0.50% >= 0.50% -> flatten & lock day
+    LOG: HP	0	14:39:59.039	Core 01	2026.01.12 02:23:39   QN GUARD max drawdown 1.50% >= 1.50% -> flatten & stop
+
+=== v122_hoggy_smoke (XAUUSD+ Strat=8, Dep=$10000, ExecMode=100, rc=0, elapsed=17s) ===
+  Init: JG	0	14:40:15.479	Core 01	2026.01.02 00:00:00   QN_INIT version=1.22 strategy=QN_STRAT_H1_PIVOT_SCALPER lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) wkndClose=0 maxSpread=300 magic=909 channels=0 allowOverlap=0 hedgin
+  GuardTelemetry: EH	0	14:40:16.696	Core 01	2026.01.30 23:56:59   QN_TESTER_GUARD worstDailyEqDD=3.03% ($328.68) maxPeakEqDD=4.80% dayLockHits=0 stopped=0
+  Quality=86% real ticks Ticks=14477935
+  Net=1 178.63 (+11.79%) PF=1.84 WR=21 (63.64%) Trades=33
+  Long=17 (70.59%) | Short=16 (56.25%)
+  EqDD=523.86 (4.49%) BalDD=482.84 (4.15%) RF=2.25 Sharpe=99.41 LR=0.93
+  MaxConsLoss=3 (-405.37) MinLot0.01=0/33 (0.0%) WeekendsHeld=0
+  WorstRealizedCestDay=2026-01-30: $-129.85 (-1.30% of init) | Dec2026=$+0.00 (0 deals)
+  Monthly2026=[33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] (min=0)
+  CritErrors=0 ExecWarns=0 MarginCaps=0 GuardTriggers=0

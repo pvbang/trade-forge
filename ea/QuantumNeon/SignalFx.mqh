@@ -40,8 +40,18 @@
 #define FX_C_CHIP_BD   0x223052
 
 struct FxEvent { datetime t; double price; int dir; };
+struct FxHLineCache { bool valid; double price; uint rgb; int style; int width; };
+struct FxLabelCache { bool valid; string text; uint rgb; int xdist; int ydist; };
+struct FxBgCache    { bool valid; bool visible; int left; int top; int w; int h; };
+struct FxSegCache   { bool valid; datetime a1; double v1; datetime a2; double v2; uint rgb; int width; };
+struct FxArrCache   { bool valid; datetime t; double price; int dir; };
 
-FxEvent g_fxEv[FX_MAX_EVENTS];
+FxEvent      g_fxEv[FX_MAX_EVENTS];
+FxHLineCache g_fxLCache[FX_MAX_LEVELS];
+FxLabelCache g_fxTCache[FX_MAX_LEVELS];
+FxBgCache    g_fxBCache[FX_MAX_LEVELS];
+FxSegCache   g_fxSCache[FX_MAX_SEGS];
+FxArrCache   g_fxACache[FX_MAX_ARROWS];
 int     g_fxEvHead = 0, g_fxEvCount = 0;
 int     g_fxArrDir[FX_MAX_ARROWS];
 int     g_fxArrowUsed = 0;
@@ -80,8 +90,7 @@ void QN_FxOnDeal(ulong deal)
    if(!g_fxActive) return;
    if(!HistoryDealSelect(deal)) return;
    if(HistoryDealGetString(deal, DEAL_SYMBOL) != _Symbol) return;
-   long magic = HistoryDealGetInteger(deal, DEAL_MAGIC);
-   if(magic < g_blMagic || magic > g_blMagic + 95) return;
+   if(!BL_IsOwnMagic(HistoryDealGetInteger(deal, DEAL_MAGIC))) return;
    if(HistoryDealGetInteger(deal, DEAL_ENTRY) != DEAL_ENTRY_IN) return;
    int dir = (HistoryDealGetInteger(deal, DEAL_TYPE) == DEAL_TYPE_BUY) ? 1 : -1;
    datetime t = (datetime)HistoryDealGetInteger(deal, DEAL_TIME);
@@ -167,9 +176,10 @@ void FxPushSeg(datetime &t1[], double &p1[], datetime &t2[], double &p2[],
    n++;
 }
 
-//--- object helpers --------------------------------------------------
-void FxEnsureHLine(string name, double price, uint rgb, int style, int width)
+//--- object helpers (slot-cached dirty-flag diffing: only call ObjectSet* when property changes)
+void FxEnsureHLine(int idx, string name, double price, uint rgb, int style, int width)
 {
+   bool created = false;
    if(ObjectFind(0, name) < 0)
    {
       ObjectCreate(0, name, OBJ_HLINE, 0, 0, price);
@@ -178,15 +188,27 @@ void FxEnsureHLine(string name, double price, uint rgb, int style, int width)
       ObjectSetInteger(0, name, OBJPROP_HIDDEN, true);
       ObjectSetInteger(0, name, OBJPROP_ZORDER, 40);
       ObjectSetString(0, name, OBJPROP_TOOLTIP, "\n");
+      created = true;
    }
-   ObjectSetDouble(0, name, OBJPROP_PRICE, 0, price);
-   ObjectSetInteger(0, name, OBJPROP_COLOR, FxCol(rgb));
-   ObjectSetInteger(0, name, OBJPROP_STYLE, style);
-   ObjectSetInteger(0, name, OBJPROP_WIDTH, width);
+   bool useCache = (idx >= 0 && idx < FX_MAX_LEVELS);
+   if(created || !useCache || !g_fxLCache[idx].valid || MathAbs(g_fxLCache[idx].price - price) > 1e-9)
+      ObjectSetDouble(0, name, OBJPROP_PRICE, 0, price);
+   if(created || !useCache || !g_fxLCache[idx].valid || g_fxLCache[idx].rgb != rgb)
+      ObjectSetInteger(0, name, OBJPROP_COLOR, FxCol(rgb));
+   if(created || !useCache || !g_fxLCache[idx].valid || g_fxLCache[idx].style != style)
+      ObjectSetInteger(0, name, OBJPROP_STYLE, style);
+   if(created || !useCache || !g_fxLCache[idx].valid || g_fxLCache[idx].width != width)
+      ObjectSetInteger(0, name, OBJPROP_WIDTH, width);
+   if(useCache)
+   {
+      g_fxLCache[idx].valid = true; g_fxLCache[idx].price = price;
+      g_fxLCache[idx].rgb = rgb; g_fxLCache[idx].style = style; g_fxLCache[idx].width = width;
+   }
 }
 
-void FxEnsureLabel(string name, string text, uint rgb, int xdist, int ydist)
+void FxEnsureLabel(int idx, string name, string text, uint rgb, int xdist, int ydist)
 {
+   bool created = false;
    if(ObjectFind(0, name) < 0)
    {
       ObjectCreate(0, name, OBJ_LABEL, 0, 0, 0);
@@ -198,18 +220,30 @@ void FxEnsureLabel(string name, string text, uint rgb, int xdist, int ydist)
       ObjectSetInteger(0, name, OBJPROP_HIDDEN, true);
       ObjectSetInteger(0, name, OBJPROP_ZORDER, 45);
       ObjectSetString(0, name, OBJPROP_TOOLTIP, "\n");
+      created = true;
    }
-   ObjectSetInteger(0, name, OBJPROP_FONTSIZE, 7);
-   ObjectSetString(0, name, OBJPROP_TEXT, text);
-   ObjectSetInteger(0, name, OBJPROP_COLOR, FxCol(rgb));
-   ObjectSetInteger(0, name, OBJPROP_XDISTANCE, xdist);
-   ObjectSetInteger(0, name, OBJPROP_YDISTANCE, ydist);
+   bool useCache = (idx >= 0 && idx < FX_MAX_LEVELS);
+   if(created || !useCache || !g_fxTCache[idx].valid || g_fxTCache[idx].text != text)
+      ObjectSetString(0, name, OBJPROP_TEXT, text);
+   if(created || !useCache || !g_fxTCache[idx].valid || g_fxTCache[idx].rgb != rgb)
+      ObjectSetInteger(0, name, OBJPROP_COLOR, FxCol(rgb));
+   if(created || !useCache || !g_fxTCache[idx].valid || g_fxTCache[idx].xdist != xdist)
+      ObjectSetInteger(0, name, OBJPROP_XDISTANCE, xdist);
+   if(created || !useCache || !g_fxTCache[idx].valid || g_fxTCache[idx].ydist != ydist)
+      ObjectSetInteger(0, name, OBJPROP_YDISTANCE, ydist);
+   if(useCache)
+   {
+      g_fxTCache[idx].valid = true; g_fxTCache[idx].text = text;
+      g_fxTCache[idx].rgb = rgb; g_fxTCache[idx].xdist = xdist; g_fxTCache[idx].ydist = ydist;
+   }
 }
 
-void FxEnsureLabelBg(string name, int left, int top, int w, int h, bool visible)
+void FxEnsureLabelBg(int idx, string name, int left, int top, int w, int h, bool visible)
 {
+   bool useCache = (idx >= 0 && idx < FX_MAX_LEVELS);
    if(!visible)
    {
+      if(useCache && g_fxBCache[idx].valid && !g_fxBCache[idx].visible) return;
       if(ObjectFind(0, name) >= 0)
       {
          ObjectSetInteger(0, name, OBJPROP_XDISTANCE, -1000);
@@ -217,8 +251,10 @@ void FxEnsureLabelBg(string name, int left, int top, int w, int h, bool visible)
          ObjectSetInteger(0, name, OBJPROP_XSIZE, 1);
          ObjectSetInteger(0, name, OBJPROP_YSIZE, 1);
       }
+      if(useCache) { g_fxBCache[idx].valid = true; g_fxBCache[idx].visible = false; }
       return;
    }
+   bool created = false;
    if(ObjectFind(0, name) < 0)
    {
       ObjectCreate(0, name, OBJ_RECTANGLE_LABEL, 0, 0, 0);
@@ -231,15 +267,26 @@ void FxEnsureLabelBg(string name, int left, int top, int w, int h, bool visible)
       ObjectSetInteger(0, name, OBJPROP_BGCOLOR, FxCol(0x0A0E18));
       ObjectSetInteger(0, name, OBJPROP_COLOR, FxCol(0x0A0E18));
       ObjectSetString(0, name, OBJPROP_TOOLTIP, "\n");
+      created = true;
    }
-   ObjectSetInteger(0, name, OBJPROP_XDISTANCE, left);
-   ObjectSetInteger(0, name, OBJPROP_YDISTANCE, top);
-   ObjectSetInteger(0, name, OBJPROP_XSIZE, w);
-   ObjectSetInteger(0, name, OBJPROP_YSIZE, h);
+   if(created || !useCache || !g_fxBCache[idx].valid || !g_fxBCache[idx].visible || g_fxBCache[idx].left != left)
+      ObjectSetInteger(0, name, OBJPROP_XDISTANCE, left);
+   if(created || !useCache || !g_fxBCache[idx].valid || !g_fxBCache[idx].visible || g_fxBCache[idx].top != top)
+      ObjectSetInteger(0, name, OBJPROP_YDISTANCE, top);
+   if(created || !useCache || !g_fxBCache[idx].valid || !g_fxBCache[idx].visible || g_fxBCache[idx].w != w)
+      ObjectSetInteger(0, name, OBJPROP_XSIZE, w);
+   if(created || !useCache || !g_fxBCache[idx].valid || !g_fxBCache[idx].visible || g_fxBCache[idx].h != h)
+      ObjectSetInteger(0, name, OBJPROP_YSIZE, h);
+   if(useCache)
+   {
+      g_fxBCache[idx].valid = true; g_fxBCache[idx].visible = true;
+      g_fxBCache[idx].left = left; g_fxBCache[idx].top = top; g_fxBCache[idx].w = w; g_fxBCache[idx].h = h;
+   }
 }
 
-void FxEnsureSeg(string name, datetime a1, double v1, datetime a2, double v2, uint rgb, int width)
+void FxEnsureSeg(int idx, string name, datetime a1, double v1, datetime a2, double v2, uint rgb, int width)
 {
+   bool created = false;
    if(ObjectFind(0, name) < 0)
    {
       ObjectCreate(0, name, OBJ_TREND, 0, a1, v1, a2, v2);
@@ -248,13 +295,24 @@ void FxEnsureSeg(string name, datetime a1, double v1, datetime a2, double v2, ui
       ObjectSetInteger(0, name, OBJPROP_SELECTABLE, false);
       ObjectSetInteger(0, name, OBJPROP_HIDDEN, true);
       ObjectSetInteger(0, name, OBJPROP_ZORDER, 30);
+      ObjectSetInteger(0, name, OBJPROP_STYLE, STYLE_SOLID);
       ObjectSetString(0, name, OBJPROP_TOOLTIP, "\n");
+      created = true;
    }
-   ObjectMove(0, name, 0, a1, v1);
-   ObjectMove(0, name, 1, a2, v2);
-   ObjectSetInteger(0, name, OBJPROP_COLOR, FxCol(rgb));
-   ObjectSetInteger(0, name, OBJPROP_WIDTH, width);
-   ObjectSetInteger(0, name, OBJPROP_STYLE, STYLE_SOLID);
+   bool useCache = (idx >= 0 && idx < FX_MAX_SEGS);
+   if(created || !useCache || !g_fxSCache[idx].valid || g_fxSCache[idx].a1 != a1 || MathAbs(g_fxSCache[idx].v1 - v1) > 1e-9)
+      ObjectMove(0, name, 0, a1, v1);
+   if(created || !useCache || !g_fxSCache[idx].valid || g_fxSCache[idx].a2 != a2 || MathAbs(g_fxSCache[idx].v2 - v2) > 1e-9)
+      ObjectMove(0, name, 1, a2, v2);
+   if(created || !useCache || !g_fxSCache[idx].valid || g_fxSCache[idx].rgb != rgb)
+      ObjectSetInteger(0, name, OBJPROP_COLOR, FxCol(rgb));
+   if(created || !useCache || !g_fxSCache[idx].valid || g_fxSCache[idx].width != width)
+      ObjectSetInteger(0, name, OBJPROP_WIDTH, width);
+   if(useCache)
+   {
+      g_fxSCache[idx].valid = true; g_fxSCache[idx].a1 = a1; g_fxSCache[idx].v1 = v1;
+      g_fxSCache[idx].a2 = a2; g_fxSCache[idx].v2 = v2; g_fxSCache[idx].rgb = rgb; g_fxSCache[idx].width = width;
+   }
 }
 
 void FxDeleteIf(string name)
@@ -706,14 +764,13 @@ void FxAddTradeLevels(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw
 {
    // Visual tester keeps its own trade-level overlay even when the chart property
    // is off; skip our copy there to avoid duplicate lines (live uses ours).
-   if(MQLInfoInteger(MQL_TESTER)) return;
+   if(g_blIsTester) return;
    for(int i = OrdersTotal() - 1; i >= 0; i--)
    {
       ulong tk = OrderGetTicket(i);
       if(tk == 0) continue;
       if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
-      long mg = OrderGetInteger(ORDER_MAGIC);
-      if(mg < g_blMagic || mg > g_blMagic + 95) continue;
+      if(!BL_IsOwnMagic(OrderGetInteger(ORDER_MAGIC))) continue;
       ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
       if(ot != ORDER_TYPE_BUY_STOP && ot != ORDER_TYPE_BUY_LIMIT &&
          ot != ORDER_TYPE_SELL_STOP && ot != ORDER_TYPE_SELL_LIMIT) continue;
@@ -736,8 +793,7 @@ void FxAddTradeLevels(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw
       ulong tk = PositionGetTicket(i);
       if(tk == 0) continue;
       if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
-      long mg = PositionGetInteger(POSITION_MAGIC);
-      if(mg < g_blMagic || mg > g_blMagic + 95) continue;
+      if(!BL_IsOwnMagic(PositionGetInteger(POSITION_MAGIC))) continue;
       bool isBuy = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
       double op = PositionGetDouble(POSITION_PRICE_OPEN);
       double sl = PositionGetDouble(POSITION_SL);
@@ -767,15 +823,22 @@ void FxAddTradeLevels(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw
    }
 }
 
+void QN_FxResetCaches()
+{
+   for(int i = 0; i < FX_MAX_LEVELS; i++) { g_fxLCache[i].valid = false; g_fxTCache[i].valid = false; g_fxBCache[i].valid = false; }
+   for(int i = 0; i < FX_MAX_SEGS; i++)   g_fxSCache[i].valid = false;
+   for(int i = 0; i < FX_MAX_ARROWS; i++) { g_fxACache[i].valid = false; g_fxArrDir[i] = 0; }
+}
+
 //--- public API ------------------------------------------------------
 void QN_FxInit(bool enabled)
 {
-   g_fxActive = enabled && (!MQLInfoInteger(MQL_TESTER) || MQLInfoInteger(MQL_VISUAL_MODE));
+   g_fxActive = enabled && (!g_blIsTester || g_blIsVisual);
    g_fxEvHead = 0; g_fxEvCount = 0; g_fxEvDirty = true; g_fxChartDirty = false;
    g_fxLastUs = 0; g_fxArrowUsed = 0; g_fxLvlUsed = 0; g_fxSegUsed = 0;
    g_fxSigPrev = 0; g_fxEvVer = 1;
    g_fxChipKey = ""; g_fxChipDrawW = 0;
-   for(int i = 0; i < FX_MAX_ARROWS; i++) g_fxArrDir[i] = 0;
+   QN_FxResetCaches();
 }
 
 void QN_FxDeinit()
@@ -794,6 +857,7 @@ void QN_FxDeinit()
    g_fxArrowUsed = 0; g_fxLvlUsed = 0; g_fxSegUsed = 0;
    g_fxActive = false;
    g_fxChartDirty = false;
+   QN_FxResetCaches();
 }
 
 // Returns true iff any chart object or chip was updated (caller issues single ChartRedraw).
@@ -891,13 +955,14 @@ bool QN_FxRefresh(bool force = false)
    for(int i = 0; i < nl; i++)
    {
       string nm = FX_PFX + "L_" + IntegerToString(i);
-      FxEnsureHLine(nm, lp[i], lc[i], ls[i], lw[i]);
+      FxEnsureHLine(i, nm, lp[i], lc[i], ls[i], lw[i]);
    }
    for(int i = nl; i < g_fxLvlUsed; i++)
    {
       FxDeleteIf(FX_PFX + "L_" + IntegerToString(i));
       FxDeleteIf(FX_PFX + "T_" + IntegerToString(i));
       FxDeleteIf(FX_PFX + "B_" + IntegerToString(i));
+      g_fxLCache[i].valid = false; g_fxTCache[i].valid = false; g_fxBCache[i].valid = false;
    }
    int lastY[FX_MAX_LEVELS];
    int placed = 0;
@@ -926,16 +991,16 @@ bool QN_FxRefresh(bool force = false)
       if(show)
       {
          int xdist = 78 + (int)tw;
-         FxEnsureLabel(ln, lt[i], lc[i], xdist, ydist);
+         FxEnsureLabel(i, ln, lt[i], lc[i], xdist, ydist);
          // subtle chip behind the text masks any neighboring line so the
          // label is never struck through when several levels are close
-         FxEnsureLabelBg(bn, cw - 80 - (int)tw, ydist - 2, (int)tw + 4, (int)th + 3, true);
+         FxEnsureLabelBg(i, bn, cw - 80 - (int)tw, ydist - 2, (int)tw + 4, (int)th + 3, true);
          lastY[placed++] = ydist;
       }
       else
       {
-         FxEnsureLabel(ln, "", lc[i], 80, -100);
-         FxEnsureLabelBg(bn, 0, 0, 1, 1, false);
+         FxEnsureLabel(i, ln, "", lc[i], 80, -100);
+         FxEnsureLabelBg(i, bn, 0, 0, 1, 1, false);
       }
    }
    g_fxLvlUsed = nl;
@@ -944,21 +1009,25 @@ bool QN_FxRefresh(bool force = false)
    for(int i = 0; i < ns; i++)
    {
       string nm = FX_PFX + "S_" + IntegerToString(i);
-      FxEnsureSeg(nm, st1[i], sp1[i], st2[i], sp2[i], sc[i], sw[i]);
+      FxEnsureSeg(i, nm, st1[i], sp1[i], st2[i], sp2[i], sc[i], sw[i]);
    }
    for(int i = ns; i < g_fxSegUsed; i++)
+   {
       FxDeleteIf(FX_PFX + "S_" + IntegerToString(i));
+      g_fxSCache[i].valid = false;
+   }
    g_fxSegUsed = ns;
 
    //--- apply entry arrows (ring buffer, latest FX_MAX_ARROWS)
    // Visual tester already draws its own deal markers; live uses ours.
-   int showN = MQLInfoInteger(MQL_TESTER) ? 0 : MathMin(g_fxEvCount, FX_MAX_ARROWS);
+   int showN = g_blIsTester ? 0 : MathMin(g_fxEvCount, FX_MAX_ARROWS);
    for(int j = 0; j < showN; j++)
    {
       int idx = (g_fxEvHead + g_fxEvCount - showN + j) % FX_MAX_EVENTS;
       string nm = FX_PFX + "A_" + IntegerToString(j);
       FxEvent ev = g_fxEv[idx];
       double price = ev.price + ((ev.dir > 0) ? -35.0 : 35.0) * _Point;
+      bool created = false;
       if(ObjectFind(0, nm) < 0)
       {
          ObjectCreate(0, nm, OBJ_ARROW, 0, ev.t, price);
@@ -968,18 +1037,26 @@ bool QN_FxRefresh(bool force = false)
          ObjectSetInteger(0, nm, OBJPROP_ZORDER, 50);
          ObjectSetString(0, nm, OBJPROP_TOOLTIP, "\n");
          g_fxArrDir[j] = 0;
+         created = true;
       }
-      if(g_fxArrDir[j] != ev.dir)
+      if(created || g_fxArrDir[j] != ev.dir)
       {
          ObjectSetInteger(0, nm, OBJPROP_ARROWCODE, (ev.dir > 0) ? 233 : 234);
          ObjectSetInteger(0, nm, OBJPROP_COLOR, FxCol((ev.dir > 0) ? FX_C_UP_T : FX_C_DN_T));
          ObjectSetInteger(0, nm, OBJPROP_WIDTH, 1);
          g_fxArrDir[j] = ev.dir;
       }
-      ObjectMove(0, nm, 0, ev.t, price);
+      if(created || !g_fxACache[j].valid || g_fxACache[j].t != ev.t || MathAbs(g_fxACache[j].price - price) > 1e-9)
+      {
+         ObjectMove(0, nm, 0, ev.t, price);
+         g_fxACache[j].valid = true; g_fxACache[j].t = ev.t; g_fxACache[j].price = price; g_fxACache[j].dir = ev.dir;
+      }
    }
    for(int j = showN; j < g_fxArrowUsed; j++)
+   {
       FxDeleteIf(FX_PFX + "A_" + IntegerToString(j));
+      g_fxACache[j].valid = false;
+   }
    g_fxArrowUsed = showN;
    g_fxEvDirty = false;
 

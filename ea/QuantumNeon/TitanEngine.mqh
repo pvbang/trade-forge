@@ -30,11 +30,14 @@ datetime g_titTrigT[TITAN_SLOTS];
 
 datetime g_titLastH1Bar   = 0;
 long     g_titLastM1Bkt   = -1;
+bool     g_titFriCutCached= false;
 bool     g_titSeeded      = false;
 double   g_titPrevBid     = 0.0;
 double   g_titPrevAsk     = 0.0;
 ulong    g_titLockArmedTk = 0;
 ulong    g_titLockDoneTk  = 0;
+ulong    g_titRecCheckedTk= 0;
+int      g_titMaxUsedIdx  = -1;
 
 int      g_titSigDir      = 0;
 double   g_titSigSl       = 0.0;
@@ -50,11 +53,14 @@ void QN_TitanReset()
    }
    g_titLastH1Bar = 0;
    g_titLastM1Bkt = -1;
+   g_titFriCutCached = false;
    g_titSeeded = false;
    g_titPrevBid = 0.0;
    g_titPrevAsk = 0.0;
    g_titLockArmedTk = 0;
    g_titLockDoneTk = 0;
+   g_titRecCheckedTk = 0;
+   g_titMaxUsedIdx = -1;
    g_titSigDir = 0; g_titSigSl = 0.0; g_titSigTp = 0.0; g_titSigBar = 0;
 }
 
@@ -82,6 +88,7 @@ void QN_TitanInsertSlot(double lvl, int dir, datetime expT, datetime now)
    g_titDir[dst] = dir;
    g_titExp[dst] = expT;
    g_titTrigT[dst] = 0;
+   if(dst > g_titMaxUsedIdx) g_titMaxUsedIdx = dst;
 }
 
 //--- Check if closed H1 bar at `shift` (relative to current forming bar 0) is a causal 24/26 pivot
@@ -131,63 +138,125 @@ void QN_TitanCheckShift(int shift, datetime now, bool verifyUnbroken)
 
 void QN_TitanSeedHistory(datetime now)
 {
+   int availH1 = Bars(_Symbol, PERIOD_H1);
+   if(availH1 < TITAN_N_NEWER + TITAN_N_OLDER + 10) return; // wait until H1 history syncs on cold start
    g_titSeeded = true;
-   int maxS = MathMin(140, Bars(_Symbol, PERIOD_H1) - TITAN_N_OLDER - 3);
+   int maxS = MathMin(140, availH1 - TITAN_N_OLDER - 3);
    for(int s = maxS; s >= TITAN_N_NEWER + 1; s--)
       QN_TitanCheckShift(s, now, true);
 }
 
+bool QN_TitanIsFriCut(datetime now)
+{
+   // O(1) weekday check on UTC time before full TimeToStruct (Friday = 5)
+   datetime utc = QN_SuToUtc(now);
+   int dow = (int)((((long)utc / 86400L) + 4L) % 7L);
+   if(dow != 5) return false;
+   MqlDateTime udt;
+   TimeToStruct(utc, udt);
+   int todSec = udt.hour * 3600 + udt.min * 60 + udt.sec;
+   // Friday pre-close flatten: 20:55 UTC in US DST (summer), 21:55 UTC in winter (~22:55 UTC+2/+3)
+   int friCut = QN_SuIsUSDST(udt) ? (20 * 3600 + 55 * 60) : (21 * 3600 + 55 * 60);
+   return (todSec >= friCut);
+}
+
 void QN_TitanTick(datetime now)
 {
-   MqlTick tk;
-   if(!SymbolInfoTick(_Symbol, tk)) return;
-   double bid = tk.bid, ask = tk.ask;
+   double bid = 0.0, ask = 0.0;
+   if(g_snap.valid && !g_snap.dirty && g_snap.tickOk)
+   {
+      bid = g_snap.tick.bid; ask = g_snap.tick.ask;
+   }
+   else
+   {
+      MqlTick tk;
+      if(!SymbolInfoTick(_Symbol, tk)) return;
+      bid = tk.bid; ask = tk.ask;
+   }
    if(bid <= 0.0 || ask <= 0.0) return;
 
-   datetime h1T = iTime(_Symbol, PERIOD_H1, 0);
-   if(h1T > 0 && h1T != g_titLastH1Bar)
+   datetime h1T = QN_BarTimeCached(PERIOD_H1, now);
+   if(h1T > 0 && (h1T != g_titLastH1Bar || !g_titSeeded))
    {
-      g_titLastH1Bar = h1T;
-      if(!g_titSeeded) QN_TitanSeedHistory(now);
-      else QN_TitanCheckShift(TITAN_N_NEWER + 1, now, false);
+      if(!g_titSeeded)
+      {
+         QN_TitanSeedHistory(now);
+         if(g_titSeeded) g_titLastH1Bar = h1T;
+      }
+      else
+      {
+         g_titLastH1Bar = h1T;
+         QN_TitanCheckShift(TITAN_N_NEWER + 1, now, false);
+      }
    }
 
    long magic = g_blMagic + TITAN_MAGIC_OFF;
    ulong posTk = 0;
    int posDir = 0;
    double posOpen = 0.0, posSl = 0.0, posTp = 0.0;
-   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   if(g_snap.valid && !g_snap.dirty)
    {
-      ulong t = PositionGetTicket(i);
-      if(t == 0) continue;
-      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
-      if(PositionGetInteger(POSITION_MAGIC) != magic) continue;
-      posTk = t;
-      posDir = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) ? 1 : -1;
-      posOpen = PositionGetDouble(POSITION_PRICE_OPEN);
-      posSl = PositionGetDouble(POSITION_SL);
-      posTp = PositionGetDouble(POSITION_TP);
-      break;
+      posTk   = g_snap.titanPosTk;
+      posDir  = g_snap.titanPosDir;
+      posOpen = g_snap.titanPosOpen;
+      posSl   = g_snap.titanPosSl;
+      posTp   = g_snap.titanPosTp;
+   }
+   else
+   {
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+      {
+         ulong t = PositionGetTicket(i);
+         if(t == 0) continue;
+         if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+         if(PositionGetInteger(POSITION_MAGIC) != magic) continue;
+         posTk = t;
+         posDir = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) ? 1 : -1;
+         posOpen = PositionGetDouble(POSITION_PRICE_OPEN);
+         posSl = PositionGetDouble(POSITION_SL);
+         posTp = PositionGetDouble(POSITION_TP);
+         break;
+      }
    }
 
    long m1Bkt = (long)now / 60;
    bool newM1 = (g_titLastM1Bkt >= 0 && m1Bkt != g_titLastM1Bkt);
-   g_titLastM1Bkt = m1Bkt;
+   if(m1Bkt != g_titLastM1Bkt)
+   {
+      g_titLastM1Bkt = m1Bkt;
+      g_titFriCutCached = QN_TitanIsFriCut(now);
+   }
+   bool friCutNow = g_titFriCutCached;
 
-   //--- Manage open Titan position (Friday 22:57 UTC close + M1-close profit lock)
+   //--- Manage open Titan position (Friday pre-close flatten + M1-close profit lock)
    if(posTk != 0)
    {
-      MqlDateTime udt;
-      TimeToStruct(QN_SuToUtc(now), udt);
-      int todSec = udt.hour * 3600 + udt.min * 60 + udt.sec;
-      // Friday pre-close flatten: 20:55 UTC in US DST (summer), 21:55 UTC in winter (~22:55 UTC+2/+3)
-      int friCut = QN_SuIsUSDST(udt) ? (20 * 3600 + 55 * 60) : (21 * 3600 + 55 * 60);
-      if(udt.day_of_week == 5 && todSec >= friCut)
+      if(friCutNow)
       {
-         BL_ClosePosition(posTk, "QN|TIT_FRI", false, true);
+         BL_ClosePosition(posTk, "QN|TIT_FRI", !g_blIsTester, true);
       }
       else if(posOpen > 0.0)
       {
+         // Crash/restart recovery: check closed M1 bars since posTime once if lock arm state was lost
+         if(g_titRecCheckedTk != posTk && g_titLockArmedTk != posTk && g_titLockDoneTk != posTk)
+         {
+            g_titRecCheckedTk = posTk;
+            if(PositionSelectByTicket(posTk))
+            {
+               datetime posTime = (datetime)PositionGetInteger(POSITION_TIME);
+               if(posTime > 0 && (long)(now - posTime) > 60)
+               {
+                  double cc[];
+                  int ng = CopyClose(_Symbol, PERIOD_M1, posTime, now - 60, cc);
+                  double armDist = posOpen * TITAN_LOCK_ARM;
+                  for(int j = 0; j < ng; j++)
+                  {
+                     double favC = (posDir > 0) ? (cc[j] - posOpen) : (posOpen - cc[j]);
+                     if(favC >= armDist) { g_titLockArmedTk = posTk; break; }
+                  }
+               }
+            }
+         }
          if(newM1 && g_titLockArmedTk != posTk && g_titPrevBid > 0.0)
          {
             double fav = (posDir > 0) ? (g_titPrevBid - posOpen) : (posOpen - g_titPrevAsk);
@@ -208,12 +277,14 @@ void QN_TitanTick(datetime now)
    {
       g_titLockArmedTk = 0;
       g_titLockDoneTk = 0;
+      g_titRecCheckedTk = 0;
    }
 
-   //--- Scan 64 pivot slots for tick crossover trigger
-   if(g_titPrevBid > 0.0)
+   //--- Scan active pivot slots (0..g_titMaxUsedIdx) for tick crossover trigger
+   if(g_titPrevBid > 0.0 && g_titMaxUsedIdx >= 0)
    {
-      for(int k = 0; k < TITAN_SLOTS; k++)
+      int newMax = -1;
+      for(int k = 0; k <= g_titMaxUsedIdx; k++)
       {
          if(!g_titUsed[k]) continue;
          if(now >= g_titExp[k]) { g_titUsed[k] = false; continue; }
@@ -222,8 +293,9 @@ void QN_TitanTick(datetime now)
          if(dr > 0)
          {
             if(g_titPrevBid > lvl) { g_titUsed[k] = false; continue; }
+            newMax = k;
             double trig = lvl * (1.0 - TITAN_FR_PCT);
-            if(bid >= trig && g_titPrevBid < trig && posTk == 0 && (long)(now - g_titTrigT[k]) >= 60)
+            if(bid >= trig && g_titPrevBid < trig && posTk == 0 && !friCutNow && (long)(now - g_titTrigT[k]) >= 60)
             {
                g_titTrigT[k] = now;
                if(QN_SuEntryAllowed(magic, g_blMaxSpreadPts, now, 1) && QN_RiskCapAllows(1.0))
@@ -231,7 +303,7 @@ void QN_TitanTick(datetime now)
                   double sl = BL_NormPrice(ask - lvl * TITAN_SL_PCT);
                   double tp = BL_NormPrice(ask + lvl * TITAN_TP_PCT);
                   double lots = BL_LotForOrder(1, ask, sl, g_blFixedMode, g_blFixedLot, g_blRiskPct);
-                  if(lots > 0.0 && BL_MoneyOk(true, lots, ask))
+                  if(lots > 0.0 && (!g_blFixedMode || BL_MoneyOk(true, lots, ask)))
                   {
                      ulong outPos = 0;
                      if(BL_SendMarket(true, lots, sl, tp, magic, "QN|TIT", outPos))
@@ -246,8 +318,9 @@ void QN_TitanTick(datetime now)
          else
          {
             if(g_titPrevBid < lvl) { g_titUsed[k] = false; continue; }
+            newMax = k;
             double trig = lvl * (1.0 + TITAN_FR_PCT);
-            if(bid <= trig && g_titPrevBid > trig && posTk == 0 && (long)(now - g_titTrigT[k]) >= 60)
+            if(bid <= trig && g_titPrevBid > trig && posTk == 0 && !friCutNow && (long)(now - g_titTrigT[k]) >= 60)
             {
                g_titTrigT[k] = now;
                if(QN_SuEntryAllowed(magic, g_blMaxSpreadPts, now, 1) && QN_RiskCapAllows(1.0))
@@ -255,7 +328,7 @@ void QN_TitanTick(datetime now)
                   double sl = BL_NormPrice(bid + lvl * TITAN_SL_PCT);
                   double tp = BL_NormPrice(bid - lvl * TITAN_TP_PCT);
                   double lots = BL_LotForOrder(-1, bid, sl, g_blFixedMode, g_blFixedLot, g_blRiskPct);
-                  if(lots > 0.0 && BL_MoneyOk(false, lots, bid))
+                  if(lots > 0.0 && (!g_blFixedMode || BL_MoneyOk(false, lots, bid)))
                   {
                      ulong outPos = 0;
                      if(BL_SendMarket(false, lots, sl, tp, magic, "QN|TIT", outPos))
@@ -268,6 +341,7 @@ void QN_TitanTick(datetime now)
             }
          }
       }
+      g_titMaxUsedIdx = newMax;
    }
 
    g_titPrevBid = bid;

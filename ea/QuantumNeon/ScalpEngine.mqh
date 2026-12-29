@@ -353,7 +353,7 @@ bool BL_ClosedMoveOverThresh(ulong posId, double openPxHint, double dir, double 
 bool BL_HoggyTrail(const MqlTick &tk, datetime now)
 {
    bool sentSync = false;
-   bool isTester = (MQLInfoInteger(MQL_TESTER) != 0);
+   if(g_snap.valid && !g_snap.dirty && g_snap.ownPosTotal == 0) return false;
    for(int i = PositionsTotal() - 1; i >= 0; i--)
    {
       ulong posTk = PositionGetTicket(i);
@@ -406,7 +406,7 @@ bool BL_HoggyTrail(const MqlTick &tk, datetime now)
          if(virtSL > 0.0 && (effSL <= 0.0 || (virtSL - effSL) * dir > 1e-9)) effSL = virtSL;
          if(effSL <= 0.0 || (candSL - effSL) * dir > 1e-9)
          {
-            if(BL_ModifySLTP(posTk, candSL, curTP, false, true) && isTester)
+            if(BL_ModifySLTP(posTk, candSL, curTP, false, true) && g_blIsTester)
                sentSync = true;
          }
       }
@@ -720,7 +720,7 @@ void BL_HoggyTick(datetime now)
    double bid = tk.bid;
    double ask = tk.ask;
 
-   datetime h1Bar = iTime(_Symbol, PERIOD_H1, 0);
+   datetime h1Bar = QN_BarTimeCached(PERIOD_H1, now);
    if(h1Bar <= 0) return;
    if(!g_hoggyInit)
    {
@@ -775,8 +775,8 @@ void BL_HoggyTick(datetime now)
    bool riskCapBlk = QN_RiskCapReached();
    bool canPlace   = (g_blAllowEntries && !nearRoll && !newsBlk && !riskCapBlk && QN_RiskCapAllows(1.0) &&
                       BL_TradeSessionOpen(now) && BL_SpreadOk() && !BL_InMarketClosedCooldown(now));
-   bool isTester = (MQLInfoInteger(MQL_TESTER) != 0);
-   ulong nowUs   = GetMicrosecondCount();
+   bool isTester = g_blIsTester;
+   ulong nowUs   = (g_snap.valid && !g_snap.dirty) ? g_snap.nowUs : GetMicrosecondCount();
    int  sentStopsThisTick = 0;
    // Lazy per-tick book snapshot (avoids repeated PositionsTotal/OrdersTotal scans across eligible items)
    bool snapReady = false;
@@ -1143,7 +1143,7 @@ void BL_HoggyTick(datetime now)
             {
                ulong delTk = g_hq[weakIdx].ticket;
                bool delInFlight = (!isTester && BL_IsAsyncDelInFlight(delTk, nowUs));
-               bool delBackoff  = BL_InModBackoff(delTk, now);
+               bool delBackoff  = BL_InModBackoff(delTk, nowUs);
                if(delInFlight)
                {
                   // Async delete still travelling: re-check on the next tick, don't sleep the slot
@@ -1407,7 +1407,7 @@ void BL_UbsManagePositions(double bid, double ask)
                         (firstSeen && (isBuy ? (curSL < bid - 3.0) : (curSL > ask + 3.0)));
       if(needInitSL)
       {
-         double initSL = NormalizeDouble(isBuy ? (bid - 3.0) : (ask + 3.0), g_blDigits);
+         double initSL = BL_NormPrice(isBuy ? (bid - 3.0) : (ask + 3.0));
          if(BL_ModifySLTP(tk, initSL, curTP)) curSL = initSL;
       }
       if(isBuy ? (bid <= open - 3.0 + 1e-9) : (ask >= open + 3.0 - 1e-9))
@@ -1419,7 +1419,7 @@ void BL_UbsManagePositions(double bid, double ask)
       if(profit >= 0.8 - 1e-9)
       {
          double scale = g_ubsScaleTrail[grp] ? BL_UbsDailyScale(openT) : 1.0;
-         double candSL = NormalizeDouble(isBuy ? (bid - 0.8 * scale) : (ask + 0.8 * scale), g_blDigits);
+         double candSL = BL_NormPrice(isBuy ? (bid - 0.8 * scale) : (ask + 0.8 * scale));
          bool better = (curSL <= 0.0) || (isBuy ? (candSL > curSL + 0.004 - 1e-9) : (candSL < curSL - 0.004 + 1e-9));
          if(better) BL_ModifySLTP(tk, candSL, curTP);
       }
@@ -1540,7 +1540,7 @@ void BL_UbsTick(datetime now)
          double piv = isBuy ? pivBuy : pivSell;
          if(piv <= 0.0) continue;
          int slot = grp * 2 + d;
-         double entry = NormalizeDouble(piv + (isBuy ? -offset : offset), g_blDigits);
+         double entry = BL_NormPrice(piv + (isBuy ? -offset : offset));
          if(g_ubsPend[slot] != 0)
          {
             if(MathAbs(g_ubsPendPrice[slot] - entry) < 0.005) continue;
@@ -1549,8 +1549,8 @@ void BL_UbsTick(datetime now)
          }
          if(!BL_TotalPosAllows(isBuy ? 1 : -1)) continue;
          if(!g_blAllowOverlap && BL_CountSameSideNearPrice(isBuy, entry, BL_DefaultOverlapTol(entry)) >= 1) continue;
-         double sl = NormalizeDouble(entry + (isBuy ? -3.0 : 3.0), g_blDigits);
-         double tp = NormalizeDouble(entry + (isBuy ? 10.0 : -10.0), g_blDigits);
+         double sl = BL_NormPrice(entry + (isBuy ? -3.0 : 3.0));
+         double tp = BL_NormPrice(entry + (isBuy ? 10.0 : -10.0));
          double lots = BL_LotForOrder(isBuy ? 1 : -1, entry, sl, g_blFixedMode, g_blFixedLot, g_blRiskPct);
          if(lots <= 0.0) continue;
          if(g_blFixedMode && !BL_MoneyOk(isBuy, lots, entry)) continue;

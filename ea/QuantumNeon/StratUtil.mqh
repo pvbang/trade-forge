@@ -31,6 +31,8 @@ bool QN_SuIsUSDST(const MqlDateTime &dt)
 //    base is recovered by removing the current DST hour, then re-applied per timestamp.
 int QN_SuObservedOffsetSec()
 {
+   // Do not measure (TimeTradeServer - TimeGMT) while disconnected on Live: server clock freezes while GMT advances
+   if(!g_blIsTester && !TerminalInfoInteger(TERMINAL_CONNECTED)) return -999999;
    datetime srv = TimeTradeServer();
    datetime gmt = TimeGMT();
    if(srv > 0 && gmt > 0)
@@ -44,16 +46,76 @@ int QN_SuObservedOffsetSec()
 
 int g_suTesterBaseOffSec = 7200; // Tester broker base offset: 7200 (Vantage UTC+2/+3 DST) or 0 (Exness UTC+0)
 
+//--- O(1) hour-bucket caches for UTC offset & Prague CE(S)T day key (0 struct calls on hot ticks)
+long     g_suOffHourBkt   = -1;
+int      g_suOffCachedSec = 7200;
+long     g_suCestHourBkt  = -1;
+datetime g_suCestCachedDk = 0;
+
+//--- O(1) cached bar-open time table (eliminates millions of redundant iTime() mutex calls/yr)
+#define QN_BAR_CACHE_N 7
+ENUM_TIMEFRAMES g_bcTf[QN_BAR_CACHE_N] = { PERIOD_M1, PERIOD_M5, PERIOD_M15, PERIOD_M30, PERIOD_H1, PERIOD_H4, PERIOD_D1 };
+int             g_bcSec[QN_BAR_CACHE_N]= { 60, 300, 900, 1800, 3600, 14400, 86400 };
+datetime        g_bcTime[QN_BAR_CACHE_N];
+datetime        g_bcNext[QN_BAR_CACHE_N];
+long            g_bcHourChk[QN_BAR_CACHE_N];
+
+void QN_SuResetClockCaches()
+{
+   g_suOffHourBkt = -1;
+   g_suCestHourBkt = -1;
+   g_suCestCachedDk = 0;
+   for(int i = 0; i < QN_BAR_CACHE_N; i++) { g_bcTime[i] = 0; g_bcNext[i] = 0; g_bcHourChk[i] = -1; }
+}
+
+datetime QN_BarTimeCached(ENUM_TIMEFRAMES tf, datetime now)
+{
+   int idx = -1;
+   switch(tf)
+   {
+      case PERIOD_M1:  idx = 0; break;
+      case PERIOD_M5:  idx = 1; break;
+      case PERIOD_M15: idx = 2; break;
+      case PERIOD_M30: idx = 3; break;
+      case PERIOD_H1:  idx = 4; break;
+      case PERIOD_H4:  idx = 5; break;
+      case PERIOD_D1:  idx = 6; break;
+      default: return iTime(_Symbol, tf, 0);
+   }
+   if(idx <= 4)
+   {
+      // M1 / M5 / M15 / M30 / H1: bars align to exact multiples of pSec on all MT5 brokers
+      if(g_bcTime[idx] > 0 && now >= g_bcTime[idx] && now < g_bcNext[idx])
+         return g_bcTime[idx];
+      datetime t = iTime(_Symbol, tf, 0);
+      if(t > 0)
+      {
+         g_bcTime[idx] = t;
+         long pSec = (long)g_bcSec[idx];
+         g_bcNext[idx] = (datetime)((((long)t / pSec) + 1L) * pSec);
+      }
+      return t;
+   }
+   // H4 / D1: refresh once per minute (handles Sunday partial bars, broker rollover offsets & live sync lag)
+   long mBkt = (long)now / 60L;
+   if(g_bcTime[idx] > 0 && mBkt == g_bcHourChk[idx]) return g_bcTime[idx];
+   datetime t = iTime(_Symbol, tf, 0);
+   if(t > 0) { g_bcTime[idx] = t; g_bcHourChk[idx] = mBkt; }
+   return t;
+}
+
 int QN_SuServerBaseOffsetSec()
 {
    static datetime lastCalc = 0;
    static int cachedBase = -999999;
-   datetime nowSrv = TimeTradeServer();
    // Strategy Tester sets TimeTradeServer()==TimeGMT() (offset 0) regardless of the real
    // broker clock. Use InpTesterGmt (default 7200 Vantage UTC+2/+3 US-DST; 0 for Exness UTC+0).
    // Live terminals are auto-detected from the real server/GMT clocks.
-   if(MQLInfoInteger(MQL_TESTER))
+   if(g_blIsTester)
       return g_suTesterBaseOffSec;
+   if(!TerminalInfoInteger(TERMINAL_CONNECTED))
+      return (cachedBase != -999999) ? cachedBase : 7200;
+   datetime nowSrv = TimeTradeServer();
    if(cachedBase != -999999 && lastCalc > 0 && MathAbs((long)nowSrv - (long)lastCalc) < 1800)
       return cachedBase;
    int obs = QN_SuObservedOffsetSec();
@@ -69,14 +131,8 @@ int QN_SuServerBaseOffsetSec()
       lastCalc = nowSrv;
       return base;
    }
-   // Fallback only if terminal clocks are unavailable/nonsensical:
-   // legacy Vantage-style UTC+2/+3 assumption with US DST.
-   MqlDateTime dt;
-   TimeToStruct(nowSrv, dt);
-   cachedBase = QN_SuIsUSDST(dt) ? 7200 : 7200; // base UTC+2, DST added per timestamp
-   base = cachedBase;
-   lastCalc = nowSrv;
-   return base;
+   // Transient clock gap: return previous valid base or 7200 WITHOUT locking lastCalc for 30 min
+   return (cachedBase != -999999) ? cachedBase : 7200;
 }
 
 int QN_SuOffsetFromBaseSec(datetime serverTime, int baseSec)
@@ -89,15 +145,14 @@ int QN_SuOffsetFromBaseSec(datetime serverTime, int baseSec)
 
 int QN_SuServerOffsetSec(datetime serverTime)
 {
-   int obs = QN_SuObservedOffsetSec();
-   if(obs != -999999)
-   {
-      int base = QN_SuServerBaseOffsetSec();
-      if(base != -999999) return QN_SuOffsetFromBaseSec(serverTime, base);
-      return obs;
-   }
+   long hBkt = (long)serverTime / 3600L;
+   if(hBkt == g_suOffHourBkt) return g_suOffCachedSec;
    int base = QN_SuServerBaseOffsetSec();
-   return QN_SuOffsetFromBaseSec(serverTime, base);
+   int sec = (base != -999999) ? QN_SuOffsetFromBaseSec(serverTime, base) : QN_SuObservedOffsetSec();
+   if(sec == -999999) sec = 7200;
+   g_suOffHourBkt = hBkt;
+   g_suOffCachedSec = sec;
+   return sec;
 }
 
 int QN_SuServerOffsetMin(datetime serverTime)
@@ -136,11 +191,17 @@ bool QN_SuIsEuDST(datetime utcTime)
 
 //--- Prague CE(S)T calendar day key (00:00 CE(S)T = UTC+1 winter / UTC+2 summer)
 //    Aligns Prop-Firm Daily Loss reset with FTMO midnight Prague across any broker clock.
+//    Cached per 15-minute bucket (exact for whole, half, and quarter-hour broker offsets).
 datetime QN_SuCestDayKey(datetime serverTime)
 {
+   long qBkt = (long)serverTime / 900L;
+   if(qBkt == g_suCestHourBkt && g_suCestCachedDk > 0) return g_suCestCachedDk;
    datetime utc = QN_SuToUtc(serverTime);
    long cest = (long)utc + (QN_SuIsEuDST(utc) ? 7200 : 3600);
-   return (datetime)(cest / 86400 * 86400);
+   datetime dk = (datetime)(cest / 86400 * 86400);
+   g_suCestHourBkt = qBkt;
+   g_suCestCachedDk = dk;
+   return dk;
 }
 
 int QN_SuPosCount(long magic)
@@ -246,7 +307,8 @@ void QN_SuTrailTick(long magic, bool useTrail, double trailMult, double startR,
                     double tier2R = 0.0, double tier2Mult = 0.0,
                     double distR = 0.0, double capR = 0.0)
 {
-   datetime m5 = iTime(_Symbol, PERIOD_M5, 0);
+   datetime now = (g_snap.valid && !g_snap.dirty) ? g_snap.now : TimeCurrent();
+   datetime m5 = QN_BarTimeCached(PERIOD_M5, now);
    if(m5 <= 0) return;
    int mi = -1;
    for(int k = 0; k < QN_SU_TR_MAGICS; k++)
@@ -263,7 +325,8 @@ void QN_SuTrailTick(long magic, bool useTrail, double trailMult, double startR,
    double lo1 = iLow(_Symbol, PERIOD_M5, 1);
    if(barTime <= 0 || hi1 <= 0.0 || lo1 <= 0.0) return;
    MqlTick tk;
-   if(!SymbolInfoTick(_Symbol, tk)) return;
+   if(g_snap.valid && !g_snap.dirty && g_snap.tickOk) tk = g_snap.tick;
+   else if(!SymbolInfoTick(_Symbol, tk)) return;
    double minDist = BL_MinStopDistance();
    for(int i = PositionsTotal() - 1; i >= 0; i--)
    {
@@ -313,8 +376,26 @@ void QN_SuTrailTick(long magic, bool useTrail, double trailMult, double startR,
          g_suTrTicket[slot] = tkt;
          g_suTrRisk[slot] = risk;
          g_suTrAtr[slot] = atrVal;
-         g_suTrMfe[slot] = entry;
-         g_suTrActive[slot] = (curSL > 0.0 && (curSL - entry) * dir > 1e-9);
+         double recMfe = entry;
+         // Crash/restart recovery: reconstruct historical MFE from closed M5 bars since posTime
+         if(posTime > 0 && (long)(now - posTime) > 300 && barTime >= posTime)
+         {
+            if(isBuy)
+            {
+               double hh[];
+               int ng = CopyHigh(_Symbol, PERIOD_M5, posTime, barTime, hh);
+               for(int j = 0; j < ng; j++) if(hh[j] > recMfe) recMfe = hh[j];
+            }
+            else
+            {
+               double ll[];
+               int ng = CopyLow(_Symbol, PERIOD_M5, posTime, barTime, ll);
+               for(int j = 0; j < ng; j++) if(ll[j] > 0.0 && ll[j] < recMfe) recMfe = ll[j];
+            }
+         }
+         g_suTrMfe[slot] = recMfe;
+         bool mfeHitTrail = (useTrail && risk > 0.0 && (recMfe - entry) * dir >= startR * risk - 1e-9);
+         g_suTrActive[slot] = (curSL > 0.0 && (curSL - entry) * dir > 1e-9) || mfeHitTrail;
          g_suTrBeDone[slot] = (curSL > 0.0 && (curSL - entry) * dir >= -1e-9);
          g_suTrTpCleared[slot] = (curTP <= 0.0);
       }
@@ -386,8 +467,9 @@ void QN_SuTrailTick(long magic, bool useTrail, double trailMult, double startR,
                }
                else
                {
-                  // price already at/beyond the trail or lock floor: exit at market (no TP removal needed)
+                  // price already at/beyond the trail or lock floor: exit at market (arm Virtual SL fallback on fail)
                   if(BL_ClosePosition(tkt, "QN|trail-stop", false, true)) closedNow = true;
+                  else BL_ForceVirtSL(tkt, cand);
                }
             }
          }
@@ -431,15 +513,15 @@ bool QN_PosIsBreakEvenPlus(bool isBuy, double openPx, double sl)
 
 double QN_ActiveRiskR()
 {
+   if(g_snap.valid && !g_snap.dirty && g_snap.riskReady)
+      return g_snap.activeRiskR;
    double sum = 0.0;
    for(int i = PositionsTotal() - 1; i >= 0; i--)
    {
       ulong tk = PositionGetTicket(i);
       if(tk == 0) continue;
       if(!g_qnGlobalRiskCap && PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
-      long magic = PositionGetInteger(POSITION_MAGIC);
-      long off = magic - g_blMagic;
-      if(off < 0 || off > 95) continue;
+      if(!BL_IsOwnMagic(PositionGetInteger(POSITION_MAGIC))) continue;
       bool isBuy = ((ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
       double openPx = PositionGetDouble(POSITION_PRICE_OPEN);
       double sl     = PositionGetDouble(POSITION_SL);
@@ -467,25 +549,128 @@ bool QN_RiskCapAllows(double addRiskR = 1.0)
 bool QN_RiskCapReached()
 {
    if(g_qnRiskCapR <= 0.0) return false;
+   if(g_snap.valid && !g_snap.dirty && g_snap.riskReady)
+      return g_snap.riskCapReached;
    return (QN_ActiveRiskR() >= g_qnRiskCapR - 1e-9);
 }
 
 void QN_CancelPendingsAtRiskCap(datetime now)
 {
    if(g_qnRiskCapR <= 0.0 || !QN_RiskCapReached()) return;
-   if(!BL_TradeSessionOpen(now) || BL_InMarketClosedCooldown(now)) return;
+   if(OrdersTotal() <= 0) return;
+   if(!BL_TradeCanManage(now) || BL_InMarketClosedCooldown(now)) return;
    for(int i = OrdersTotal() - 1; i >= 0; i--)
    {
       ulong otk = OrderGetTicket(i);
       if(otk == 0) continue;
+      if(!BL_IsOwnMagic(OrderGetInteger(ORDER_MAGIC))) continue;
       if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
-      long off = OrderGetInteger(ORDER_MAGIC) - g_blMagic;
-      if(off < 0 || off > 95) continue;
       ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
       if(ot != ORDER_TYPE_BUY_STOP && ot != ORDER_TYPE_SELL_STOP &&
          ot != ORDER_TYPE_BUY_LIMIT && ot != ORDER_TYPE_SELL_LIMIT) continue;
       BL_DeleteOrder(otk, true);
    }
+}
+
+//--- Single-pass per-tick snapshot builder (0 OrdersTotal scans on hot ticks; integer magic checked before string symbol)
+void QN_SnapBuild(datetime now, ulong nowUs)
+{
+   g_snap.valid           = true;
+   g_snap.dirty           = false;
+   g_snap.now             = now;
+   g_snap.nowUs           = nowUs;
+   g_snap.tickOk          = SymbolInfoTick(_Symbol, g_snap.tick) && g_snap.tick.bid > 0.0 && g_snap.tick.ask > 0.0;
+   g_snap.newsBlocked     = BL_NewsBlocked(now);
+
+   g_snap.ownPosTotal     = 0;
+   g_snap.ownPosBuy       = 0;
+   g_snap.ownPosSell      = 0;
+   g_snap.corePosCount    = 0;
+   g_snap.reaperPosCount  = 0;
+   g_snap.titanPosCount   = 0;
+   g_snap.ubsaPosCount    = 0;
+   g_snap.titanPosTk      = 0;
+   g_snap.titanPosDir     = 0;
+   g_snap.titanPosOpen    = 0.0;
+   g_snap.titanPosSl      = 0.0;
+   g_snap.titanPosTp      = 0.0;
+   g_snap.ubsaPosTk[0]    = 0; g_snap.ubsaPosTk[1] = 0; g_snap.ubsaPosTk[2] = 0;
+   g_snap.ubsaPosDir[0]   = 0; g_snap.ubsaPosDir[1] = 0; g_snap.ubsaPosDir[2] = 0;
+
+   g_snap.activeRiskR     = 0.0;
+   g_snap.riskCapReached  = false;
+   g_snap.riskReady       = true;
+   g_snap.pendReady       = false;
+
+   int pTot = PositionsTotal();
+   if(pTot <= 0) return;
+
+   bool needRisk = (g_qnRiskCapR > 0.0);
+   for(int i = pTot - 1; i >= 0; i--)
+   {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      long mg = PositionGetInteger(POSITION_MAGIC);
+      if(!BL_IsOwnMagic(mg)) continue;
+      bool sameSym = (PositionGetString(POSITION_SYMBOL) == _Symbol);
+      if(!sameSym && !g_qnGlobalRiskCap) continue;
+      long off = mg - g_blMagic;
+      bool isBuy = ((ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+
+      if(sameSym)
+      {
+         g_snap.ownPosTotal++;
+         if(isBuy) g_snap.ownPosBuy++; else g_snap.ownPosSell++;
+         if(off >= 2 && off <= 20) g_snap.corePosCount++;
+         else if(off >= 52 && off <= 59) g_snap.reaperPosCount++;
+         else if(off == 51)
+         {
+            g_snap.titanPosCount++;
+            if(g_snap.titanPosTk == 0)
+            {
+               g_snap.titanPosTk   = tk;
+               g_snap.titanPosDir  = isBuy ? 1 : -1;
+               g_snap.titanPosOpen = PositionGetDouble(POSITION_PRICE_OPEN);
+               g_snap.titanPosSl   = PositionGetDouble(POSITION_SL);
+               g_snap.titanPosTp   = PositionGetDouble(POSITION_TP);
+            }
+         }
+         else if(off >= 30 && off <= 32)
+         {
+            g_snap.ubsaPosCount++;
+            int g = (int)(off - 30);
+            if(g_snap.ubsaPosTk[g] == 0)
+            {
+               g_snap.ubsaPosTk[g]  = tk;
+               g_snap.ubsaPosDir[g] = isBuy ? 1 : -1;
+            }
+         }
+      }
+
+      if(needRisk)
+      {
+         double openPx = PositionGetDouble(POSITION_PRICE_OPEN);
+         double sl     = PositionGetDouble(POSITION_SL);
+         double vsl    = sameSym ? BL_VirtGetSL(tk) : 0.0;
+         double effSl  = sl;
+         if(vsl > 0.0 && (effSl <= 0.0 || (isBuy ? (vsl > effSl) : (vsl < effSl))))
+            effSl = vsl;
+         if(!QN_PosIsBreakEvenPlus(isBuy, openPx, effSl))
+         {
+            double posR = 1.0;
+            if(off >= 30 && off <= 32)
+            {
+               string cmt = PositionGetString(POSITION_COMMENT);
+               int clen = StringLen(cmt);
+               if(clen >= 8 && StringFind(cmt, "QN|UBSA") == 0 && StringGetCharacter(cmt, clen - 1) == 'S')
+                  posR = 0.40;
+            }
+            g_snap.activeRiskR += posR;
+         }
+      }
+   }
+   if(needRisk)
+      g_snap.riskCapReached = (g_snap.activeRiskR >= g_qnRiskCapR - 1e-9);
 }
 
 #endif

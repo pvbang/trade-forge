@@ -106,22 +106,50 @@ void QN_DvolUpdate(datetime now)
    long keyNow = ((long)curT - (long)offNow) / 86400;
    if(curT != g_dvolLastM5)
    {
-      datetime pT = iTime(_Symbol, PERIOD_M5, 1);
-      if(pT > 0 && g_dvolN > 0)
+      long gapBars = (g_dvolLastM5 > 0 && curT > g_dvolLastM5) ? ((long)(curT - g_dvolLastM5) / 300L) : 1L;
+      if(gapBars > 1L)
       {
-         int offP = QN_DvolOffAt(pT, g_dvolBaseOff);
-         long keyP = ((long)pT - (long)offP) / 86400;
-         double pH = iHigh(_Symbol, PERIOD_M5, 1), pL = iLow(_Symbol, PERIOD_M5, 1);
-         double pC = iClose(_Symbol, PERIOD_M5, 1);
-         int jp = g_dvolN - 1;
-         if(g_dvolKey[jp] == keyP)
+         // Reconnect/gap self-heal: backfill missed closed M5 bars in chronological order (capped at 500)
+         int want = (int)MathMin(gapBars + 2L, 500L);
+         MqlRates mr[];
+         ArraySetAsSeries(mr, false);
+         int got = CopyRates(_Symbol, PERIOD_M5, 1, want, mr);
+         for(int i = 0; i < got; i++)
          {
-            if(pH > g_dvolH[jp]) g_dvolH[jp] = pH;
-            if(pL < g_dvolL[jp]) g_dvolL[jp] = pL;
-            g_dvolC[jp] = pC;
+            if(mr[i].time < g_dvolLastM5) continue;
+            int offM = QN_DvolOffAt(mr[i].time, g_dvolBaseOff);
+            long keyM = ((long)mr[i].time - (long)offM) / 86400;
+            if(g_dvolN > 0 && g_dvolKey[g_dvolN - 1] == keyM)
+            {
+               int jm = g_dvolN - 1;
+               if(mr[i].high > g_dvolH[jm]) g_dvolH[jm] = mr[i].high;
+               if(mr[i].low  < g_dvolL[jm]) g_dvolL[jm] = mr[i].low;
+               g_dvolC[jm] = mr[i].close;
+               g_dvolCnt[jm]++;
+            }
+            else
+               QN_DvolAppend(keyM, mr[i].high, mr[i].low, mr[i].close);
          }
       }
-      if(keyNow != g_dvolKey[g_dvolN - 1])
+      else
+      {
+         datetime pT = iTime(_Symbol, PERIOD_M5, 1);
+         if(pT > 0 && g_dvolN > 0)
+         {
+            int offP = QN_DvolOffAt(pT, g_dvolBaseOff);
+            long keyP = ((long)pT - (long)offP) / 86400;
+            double pH = iHigh(_Symbol, PERIOD_M5, 1), pL = iLow(_Symbol, PERIOD_M5, 1);
+            double pC = iClose(_Symbol, PERIOD_M5, 1);
+            int jp = g_dvolN - 1;
+            if(g_dvolKey[jp] == keyP)
+            {
+               if(pH > g_dvolH[jp]) g_dvolH[jp] = pH;
+               if(pL < g_dvolL[jp]) g_dvolL[jp] = pL;
+               g_dvolC[jp] = pC;
+            }
+         }
+      }
+      if(g_dvolN == 0 || keyNow != g_dvolKey[g_dvolN - 1])
          QN_DvolAppend(keyNow, iHigh(_Symbol, PERIOD_M5, 0), iLow(_Symbol, PERIOD_M5, 0), iClose(_Symbol, PERIOD_M5, 0));
       else
       {

@@ -39,6 +39,7 @@ int      g_ubsaSigDir = 0;
 double   g_ubsaSigSl = 0.0, g_ubsaSigTp = 0.0;
 datetime g_ubsaSigBar = 0;
 long     g_ubsaCtxDay = -1;
+long     g_ubsaCtxHourChk = -1;
 double   g_ubsaCtxAtr = 0.0, g_ubsaCtxMed = 0.0;
 bool     g_ubsaCtxOk = false;
 
@@ -58,7 +59,7 @@ void QN_UbsaReset()
       g_ubsaGrpAtr[g] = 0.0; g_ubsaPosAtr[g] = 0.0; g_ubsaManaged[g] = 0;
    }
    g_ubsaLastM5Bucket = -1; g_ubsaInitDone = false; g_ubsaForceRescan = false;
-   g_ubsaCtxDay = -1; g_ubsaCtxAtr = 0.0; g_ubsaCtxMed = 0.0; g_ubsaCtxOk = false;
+   g_ubsaCtxDay = -1; g_ubsaCtxHourChk = -1; g_ubsaCtxAtr = 0.0; g_ubsaCtxMed = 0.0; g_ubsaCtxOk = false;
    g_ubsaSigDir = 0; g_ubsaSigSl = 0.0; g_ubsaSigTp = 0.0; g_ubsaSigBar = 0;
 }
 
@@ -67,6 +68,15 @@ void QN_UbsaDeinit() {}
 
 void QN_UbsaScanPos()
 {
+   if(g_snap.valid && !g_snap.dirty)
+   {
+      for(int g = 0; g < UBSA_GROUPS; g++)
+      {
+         g_ubsaPosTk[g]  = g_snap.ubsaPosTk[g];
+         g_ubsaPosDir[g] = g_snap.ubsaPosDir[g];
+      }
+      return;
+   }
    for(int g = 0; g < UBSA_GROUPS; g++) { g_ubsaPosTk[g] = 0; g_ubsaPosDir[g] = 0; }
    for(int i = PositionsTotal() - 1; i >= 0; i--)
    {
@@ -133,6 +143,8 @@ double QN_UbsaFindPivot(bool lookHigh, double refBid, ENUM_TIMEFRAMES tf, int ma
 
 void QN_UbsaManage(double bid, double ask, double atrD1)
 {
+   if(g_ubsaPosTk[0] == 0 && g_ubsaPosTk[1] == 0 && g_ubsaPosTk[2] == 0 &&
+      g_ubsaManaged[0] == 0 && g_ubsaManaged[1] == 0 && g_ubsaManaged[2] == 0) return;
    for(int g = 0; g < UBSA_GROUPS; g++)
    {
       long magic = g_blMagic + UBSA_MAGIC_OFF + g;
@@ -148,11 +160,34 @@ void QN_UbsaManage(double bid, double ask, double atrD1)
       if(firstSeen)
       {
          g_ubsaManaged[g] = tk;
-         // ATR snapshot of the filled side's pending creation (fallback group/current ATR)
+         // ATR snapshot of the filled side's pending creation (fallback opening deal SL, group, current ATR)
          int fslot = g * 2 + ((dir > 0) ? 0 : 1);
          double atf = g_ubsaPendAtr[fslot];
          if(atf <= 0.0) atf = g_ubsaPendAtr[g * 2 + ((dir > 0) ? 1 : 0)];
          if(atf <= 0.0) atf = g_ubsaGrpAtr[g];
+         if(atf <= 0.0 && PositionSelectByTicket(tk))
+         {
+            // Crash/restart recovery: reconstruct entry-day ATR from opening deal's initial SL
+            double entry0 = PositionGetDouble(POSITION_PRICE_OPEN);
+            if(entry0 > 0.0 && HistorySelectByPosition((long)tk))
+            {
+               int nd = HistoryDealsTotal();
+               for(int di = 0; di < nd; di++)
+               {
+                  ulong dtk = HistoryDealGetTicket(di);
+                  if(dtk == 0) continue;
+                  if((ENUM_DEAL_ENTRY)HistoryDealGetInteger(dtk, DEAL_ENTRY) == DEAL_ENTRY_IN)
+                  {
+                     double dsl = HistoryDealGetDouble(dtk, DEAL_SL);
+                     if(dsl > 0.0 && MathAbs(entry0 - dsl) > 1e-9)
+                     {
+                        atf = MathAbs(entry0 - dsl) / UBSA_SL_FRAC;
+                        break;
+                     }
+                  }
+               }
+            }
+         }
          if(atf <= 0.0) atf = atrD1;
          g_ubsaPosAtr[g] = atf;
          // cancel sibling/remaining pending orders of this group (one position per group)
@@ -181,8 +216,13 @@ void QN_UbsaManage(double bid, double ask, double atrD1)
             double curTP = PositionGetDouble(POSITION_TP);
             double wantSL = BL_NormPrice(entry - (double)dir * UBSA_SL_FRAC * atf);
             double wantTP = BL_NormPrice(entry + (double)dir * UBSA_TP_FRAC * atf);
-            if(MathAbs(curSL - wantSL) > 0.5 * g_blTickSize || MathAbs(curTP - wantTP) > 0.5 * g_blTickSize)
-               BL_ModifySLTP(tk, wantSL, wantTP, false, true, true);
+            // NEVER widen an already BE+ or tighter trailed SL on VPS restart!
+            bool slAlreadyBetter = (curSL > 0.0 &&
+               ((dir > 0 && (curSL >= entry - 1e-9 || curSL > wantSL + 0.5 * g_blTickSize)) ||
+                (dir < 0 && (curSL <= entry + 1e-9 || curSL < wantSL - 0.5 * g_blTickSize))));
+            double applySL = slAlreadyBetter ? curSL : wantSL;
+            if(MathAbs(curSL - applySL) > 0.5 * g_blTickSize || MathAbs(curTP - wantTP) > 0.5 * g_blTickSize)
+               BL_ModifySLTP(tk, applySL, wantTP, false, true, true);
          }
       }
       if(!PositionSelectByTicket(tk)) continue;
@@ -201,9 +241,12 @@ void QN_UbsaManage(double bid, double ask, double atrD1)
       if(profit >= UBSA_TRAIL_FRAC * atf - 1e-9)
       {
          double cand = BL_NormPrice((dir > 0) ? (bid - UBSA_TRAIL_FRAC * atf) : (ask + UBSA_TRAIL_FRAC * atf));
-         bool better = (curSL <= 0.0) ||
-                       ((dir > 0) && (cand > curSL + 0.4 * g_blTickSize - 1e-9)) ||
-                       ((dir < 0) && (cand < curSL - 0.4 * g_blTickSize + 1e-9));
+         double vsl = BL_VirtGetSL(tk);
+         double effSL = curSL;
+         if(vsl > 0.0 && (effSL <= 0.0 || (dir > 0 ? (vsl > effSL) : (vsl < effSL)))) effSL = vsl;
+         bool better = (effSL <= 0.0) ||
+                       ((dir > 0) && (cand > effSL + 0.4 * g_blTickSize - 1e-9)) ||
+                       ((dir < 0) && (cand < effSL - 0.4 * g_blTickSize + 1e-9));
          if(better)
          {
             bool isBeCross = (curSL <= 0.0 || (dir > 0 ? curSL < entry - 1e-9 : curSL > entry + 1e-9)) &&
@@ -217,17 +260,31 @@ void QN_UbsaManage(double bid, double ask, double atrD1)
 void QN_UbsaTick(datetime now)
 {
    QN_DvolUpdate(now);
-   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
-   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double bid = 0.0, ask = 0.0;
+   if(g_snap.valid && !g_snap.dirty && g_snap.tickOk)
+   {
+      bid = g_snap.tick.bid; ask = g_snap.tick.ask;
+   }
+   else
+   {
+      bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+      ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   }
    if(bid <= 0.0 || ask <= 0.0) return;
    if(!g_ubsaInitDone) QN_UbsaReconcile(now);
-   datetime utcNow = QN_SuToUtc(now);
-   long dayNow = (long)utcNow / 86400;
-   if(dayNow != g_ubsaCtxDay)
+   long hChk = (long)now / 3600L;
+   if(hChk != g_ubsaCtxHourChk || (!g_ubsaCtxOk && g_dvolReady))
    {
-      g_ubsaCtxDay = dayNow;
-      g_ubsaCtxAtr = 0.0; g_ubsaCtxMed = 0.0;
-      g_ubsaCtxOk = QN_DvolAtrCtx(g_ubsaCtxAtr, g_ubsaCtxMed);
+      g_ubsaCtxHourChk = hChk;
+      datetime utcNow = QN_SuToUtc(now);
+      long dayNow = (long)utcNow / 86400;
+      // Fix cold-start 24h freeze: only cache g_ubsaCtxDay once QN_DvolAtrCtx succeeds
+      if(dayNow != g_ubsaCtxDay || (!g_ubsaCtxOk && g_dvolReady))
+      {
+         g_ubsaCtxAtr = 0.0; g_ubsaCtxMed = 0.0;
+         g_ubsaCtxOk = QN_DvolAtrCtx(g_ubsaCtxAtr, g_ubsaCtxMed);
+         if(g_ubsaCtxOk) g_ubsaCtxDay = dayNow;
+      }
    }
    double atrD1 = g_ubsaCtxAtr;
    bool highVol = (g_ubsaCtxOk && atrD1 > 0.0 && g_ubsaCtxMed > 0.0 && atrD1 >= g_ubsaCtxMed - 1e-12);
@@ -254,7 +311,7 @@ void QN_UbsaTick(datetime now)
    QN_UbsaScanPos();
    QN_UbsaManage(bid, ask, atrD1);
 
-   bool newsBlk = BL_NewsBlocked(now);
+   bool newsBlk = (g_snap.valid && !g_snap.dirty) ? g_snap.newsBlocked : BL_NewsBlocked(now);
    bool capBlk  = QN_RiskCapReached();
    if(newsBlk || capBlk)
    {
@@ -272,6 +329,7 @@ void QN_UbsaTick(datetime now)
    g_ubsaLastM5Bucket = m5Bucket;
    if(!m5Due) return;
    g_ubsaForceRescan = false;
+   ulong nowUs = (g_snap.valid && !g_snap.dirty) ? g_snap.nowUs : GetMicrosecondCount();
    // expire pending orders at M5 scan (research checks expiry only on scan timestamps)
    for(int slot = 0; slot < 6; slot++)
    {
@@ -321,7 +379,13 @@ void QN_UbsaTick(datetime now)
          if(g_ubsaPend[slot] != 0)
          {
             if(MathAbs(g_ubsaPendPrice[slot] - entry) < 0.5 * g_blTickSize) continue;
-            if(!BL_DeleteOrder(g_ubsaPend[slot], true)) continue;
+            ulong oldTk = g_ubsaPend[slot];
+            if(!BL_DeleteOrder(oldTk, true))
+            {
+               // On Live, async delete was queued -> rescan as soon as deletion settles instead of losing 5 min
+               if(!g_blIsTester && BL_IsAsyncDelInFlight(oldTk, nowUs)) g_ubsaForceRescan = true;
+               continue;
+            }
             g_ubsaPend[slot] = 0;
          }
          // pending stop must be on the valid side at the scan (research e > ask for buy, e < bid for sell)
@@ -332,7 +396,7 @@ void QN_UbsaTick(datetime now)
          double tp = BL_NormPrice(isBuy ? (entry + UBSA_TP_FRAC * atrD1) : (entry - UBSA_TP_FRAC * atrD1));
          double lots = BL_LotForOrder(isBuy ? 1 : -1, entry, sl, g_blFixedMode, g_blFixedLot, g_blRiskPct * riskMult);
          if(lots <= 0.0) continue;
-         if(!BL_MoneyOk(isBuy, lots, entry)) continue;
+         if(g_blFixedMode && !BL_MoneyOk(isBuy, lots, entry)) continue;
          ulong ord = 0;
          string cmt = "QN|UBSA" + IntegerToString(grp) + ((riskMult < 0.99) ? "S" : "");
          if(BL_SendStop(isBuy, lots, entry, sl, tp, magic, cmt, 0, ord) && ord != 0)

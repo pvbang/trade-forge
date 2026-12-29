@@ -96,10 +96,12 @@ bool QN_IronInit()
    hIrEma20D1 = iMA(_Symbol, PERIOD_D1, 20, 0, MODE_EMA, PRICE_CLOSE);
    hIrEma50D1 = iMA(_Symbol, PERIOD_D1, 50, 0, MODE_EMA, PRICE_CLOSE);
    hIrAtr1H   = iATR(_Symbol, PERIOD_H1, 14);
-   return (hIrMacd != INVALID_HANDLE && hIrSar != INVALID_HANDLE &&
-           hIrEma20H4 != INVALID_HANDLE && hIrEma50H4 != INVALID_HANDLE &&
-           hIrEma20D1 != INVALID_HANDLE && hIrEma50D1 != INVALID_HANDLE &&
-           hIrAtr1H != INVALID_HANDLE);
+   bool ok = (hIrMacd != INVALID_HANDLE && hIrSar != INVALID_HANDLE &&
+              hIrEma20H4 != INVALID_HANDLE && hIrEma50H4 != INVALID_HANDLE &&
+              hIrEma20D1 != INVALID_HANDLE && hIrEma50D1 != INVALID_HANDLE &&
+              hIrAtr1H != INVALID_HANDLE);
+   if(!ok) QN_IronDeinit();
+   return ok;
 }
 
 //--- Dual-TF trend filter: H4 EMA20/50 AND D1 EMA20/50 must agree (strictly closed shift 1)
@@ -213,7 +215,7 @@ bool QN_IronOpen(int side, double atr1h, datetime now, datetime bar0)
    }
    double lots = QN_SuScaledLots(side, entryPx, sl, 1.0);
    if(lots <= 0.0) return false;
-   if(!BL_MoneyOk(side > 0, lots, entryPx)) return false;
+   if(g_blFixedMode && !BL_MoneyOk(side > 0, lots, entryPx)) return false;
    ulong pos = 0;
    if(!BL_SendMarket(side > 0, lots, sl, tp, QN_IronMagic(), "QN|IRON", pos)) return false;
    g_irSigBar = bar0;
@@ -231,7 +233,7 @@ void QN_IronTick(datetime now)
                   true, IRON_BE_R, INVALID_HANDLE, INVALID_HANDLE, "",
                   IRON_LOCK_R, false, 0.0, 0.0, 0.0, 0.0, IRON_TRAIL_DIST_R);
 
-   datetime bar0 = iTime(_Symbol, PERIOD_M30, 0);
+   datetime bar0 = QN_BarTimeCached(PERIOD_M30, now);
    if(bar0 <= 0) return;
    if(bar0 == g_irLastBar0) return;
    g_irLastBar0 = bar0;

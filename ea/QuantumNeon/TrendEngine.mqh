@@ -72,8 +72,20 @@ int QN_HourOfDay(datetime t)
    return d.hour;
 }
 
+void QN_TrendDeinit()
+{
+   if(g_trHAtr     != INVALID_HANDLE) { IndicatorRelease(g_trHAtr);     g_trHAtr     = INVALID_HANDLE; }
+   if(g_trHAtrSlow != INVALID_HANDLE) { IndicatorRelease(g_trHAtrSlow); g_trHAtrSlow = INVALID_HANDLE; }
+   if(g_trHEmaFast != INVALID_HANDLE) { IndicatorRelease(g_trHEmaFast); g_trHEmaFast = INVALID_HANDLE; }
+   if(g_trHEmaSlow != INVALID_HANDLE) { IndicatorRelease(g_trHEmaSlow); g_trHEmaSlow = INVALID_HANDLE; }
+   if(g_trHHtfFast != INVALID_HANDLE) { IndicatorRelease(g_trHHtfFast); g_trHHtfFast = INVALID_HANDLE; }
+   if(g_trHHtfSlow != INVALID_HANDLE) { IndicatorRelease(g_trHHtfSlow); g_trHHtfSlow = INVALID_HANDLE; }
+   if(g_trHHtfAtr  != INVALID_HANDLE) { IndicatorRelease(g_trHHtfAtr);  g_trHHtfAtr  = INVALID_HANDLE; }
+}
+
 bool QN_TrendInit()
 {
+   QN_TrendDeinit();
    g_trHAtr     = iATR(_Symbol, PERIOD_M15, 14);
    g_trHAtrSlow = iATR(_Symbol, PERIOD_M15, 50);
    g_trHEmaFast = iMA(_Symbol, PERIOD_M15, 20, 0, MODE_EMA, PRICE_CLOSE);
@@ -84,24 +96,13 @@ bool QN_TrendInit()
    if(g_trHAtr == INVALID_HANDLE || g_trHAtrSlow == INVALID_HANDLE ||
       g_trHEmaFast == INVALID_HANDLE || g_trHEmaSlow == INVALID_HANDLE ||
       g_trHHtfFast == INVALID_HANDLE || g_trHHtfSlow == INVALID_HANDLE ||
-      g_trHHtfAtr == INVALID_HANDLE) return false;
+      g_trHHtfAtr == INVALID_HANDLE) { QN_TrendDeinit(); return false; }
    g_trLastBar = 0; g_trLastSignalBar = 0;
    g_trHas = false; g_trTicket = 0; g_trDir = 0; g_trEntry = 0; g_trRisk = 0;
    g_trOpenTime = 0; g_trLastCloseTry = 0;
    g_trPendDir = 0; g_trPendSl = 0.0; g_trPendBar = 0; g_trPendTries = 0; g_trPendLastTry = 0;
    g_trCtx.ready = false;
    return true;
-}
-
-void QN_TrendDeinit()
-{
-   if(g_trHAtr != INVALID_HANDLE) IndicatorRelease(g_trHAtr);
-   if(g_trHAtrSlow != INVALID_HANDLE) IndicatorRelease(g_trHAtrSlow);
-   if(g_trHEmaFast != INVALID_HANDLE) IndicatorRelease(g_trHEmaFast);
-   if(g_trHEmaSlow != INVALID_HANDLE) IndicatorRelease(g_trHEmaSlow);
-   if(g_trHHtfFast != INVALID_HANDLE) IndicatorRelease(g_trHHtfFast);
-   if(g_trHHtfSlow != INVALID_HANDLE) IndicatorRelease(g_trHHtfSlow);
-   if(g_trHHtfAtr != INVALID_HANDLE) IndicatorRelease(g_trHHtfAtr);
 }
 
 double QN_Buf(int handle, int shift)
@@ -203,6 +204,7 @@ int QN_TrendSignal(double &slOut)
 double QN_TrendLot(int dir, double entry, double sl)
 {
    if(g_blFixedMode) return BL_NormLot(g_blFixedLot);
+   if(g_blRiskPct <= 0.0) return 0.0;
    double dist = MathAbs(entry - sl);
    double ts = 0.0, tv = 0.0;
    if(dist <= 0.0 || !BL_GetTickParams(ts, tv)) return 0.0;
@@ -212,14 +214,14 @@ double QN_TrendLot(int dir, double entry, double sl)
    double eq  = AccountInfoDouble(ACCOUNT_EQUITY);
    double base = MathMin(bal, eq);
    if(base <= 0.0) base = eq;
+   if(base <= 0.0) return 0.0;
    double riskMoney = base * g_blRiskPct / 100.0;
    double lot = riskMoney / lossPerLot;
    lot = MathFloor(lot / g_blLotStep + 1e-9) * g_blLotStep;
    lot = NormalizeDouble(lot, g_blLotDigits);
    if(lot < g_blLotMin) return 0.0;
-   if(lot > g_blLotMax) lot = g_blLotMax;
-   double price = (dir > 0) ? SymbolInfoDouble(_Symbol, SYMBOL_ASK) : SymbolInfoDouble(_Symbol, SYMBOL_BID);
-   return BL_MarginCapLot(dir > 0, price, lot);
+   if(g_blLotMax > 0.0 && lot > g_blLotMax) lot = g_blLotMax;
+   return BL_MarginCapLot(dir > 0, entry, lot);
 }
 
 void QN_TrendClearState()
@@ -243,8 +245,23 @@ void QN_TrendSync()
       g_trTicket = tk;
       g_trDir = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) ? 1 : -1;
       g_trEntry = PositionGetDouble(POSITION_PRICE_OPEN);
-      double sl = PositionGetDouble(POSITION_SL);
-      g_trRisk = MathAbs(g_trEntry - sl);
+      double initSl = 0.0;
+      if(HistorySelectByPosition((long)tk))
+      {
+         int nd = HistoryDealsTotal();
+         for(int d = 0; d < nd; d++)
+         {
+            ulong dtk = HistoryDealGetTicket(d);
+            if(dtk == 0) continue;
+            if((ENUM_DEAL_ENTRY)HistoryDealGetInteger(dtk, DEAL_ENTRY) == DEAL_ENTRY_IN)
+            {
+               double dsl = HistoryDealGetDouble(dtk, DEAL_SL);
+               if(dsl > 0.0) { initSl = dsl; break; }
+            }
+         }
+      }
+      double sl = (initSl > 0.0) ? initSl : PositionGetDouble(POSITION_SL);
+      g_trRisk = (sl > 0.0) ? MathAbs(g_trEntry - sl) : 0.0;
       g_trOpenTime = (datetime)PositionGetInteger(POSITION_TIME);
       if(g_trRisk <= 0.0) g_trRisk = 1.0 * _Point;
       break;
@@ -380,7 +397,7 @@ void QN_TrendTryEntry(datetime now)
 
 void QN_TrendOnTick(datetime now)
 {
-   datetime bar0 = iTime(_Symbol, PERIOD_M15, 0);
+   datetime bar0 = QN_BarTimeCached(PERIOD_M15, now);
    bool newBar = (bar0 > 0 && bar0 != g_trLastBar);
    if(newBar)
    {

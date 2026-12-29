@@ -1,33 +1,33 @@
-# Quantum Neon v1.21 — EA đa chiến lược & đa thị trường chuẩn Production (Multi-Asset MT5)
+# Quantum Neon v1.22 — EA đa chiến lược & đa thị trường chuẩn Production (Multi-Asset MT5)
 
-> EA: **Quantum Neon v1.21** — file chính `ea/QuantumNeon/Quantum Neon v1.21.mq5` (**17 chiến lược tinh hoa `0..16`**, **20 input chuẩn thương mại**, tinh gọn còn **đúng 2 preset production UTF-16LE** trong `presets/`: `QuantumNeon_Personal_MaxProfit.set` & `QuantumNeon_Prop_FTMO.set`; các bản cũ `v1.06..v1.20` lưu trong `ea/QuantumNeon/versions/`).
-> **v1.21 Production Release** đặt **`Flagship Penta (All-5 Max Profit)`** làm **Enum `0` mặc định** (`InpPortfolioRiskCap = 0.0` OFF cho tài khoản cá nhân tối đa lợi nhuận), nâng cấp **FTMO Guard chuẩn `00:00 CE(S)T` Prague** (`QN_SuIsEuDST` + `QN_SuCestDayKey` + nền `MathMax(Balance, Equity)` + telemetry tick-exact `QN_TESTER_GUARD`), chuẩn hóa workspace nghiên cứu sang `research/lab/`, và kiểm chứng thực tế trên MT5 `Model=4` Real Ticks (`$1k / $10k / $25k`, `100 ms` & `Random delay`) (xem **§17**).
+> EA: **Quantum Neon v1.22** — file chính `ea/QuantumNeon/Quantum Neon v1.22.mq5` (**17 chiến lược tinh hoa `0..16`**, **21 input chuẩn thương mại** gồm `InpWeekendClose`, **đúng 2 preset production UTF-16LE** trong `presets/`: `QuantumNeon_Personal_MaxProfit.set` & `QuantumNeon_Prop_FTMO.set`; các bản cũ `v1.06..v1.21` lưu trong `ea/QuantumNeon/versions/`).
+> **v1.22 Forensic Audit & Low-Latency Release** thực hiện kiểm toán pháp y toàn diện 4 vòng (kèm Subagent độc lập đạt **`0 CRITICAL, 0 HIGH, 0 MEDIUM, 0 LOW`**), vá toàn bộ ngoại lệ Live VPS / Crash Recovery / `TOO_MANY_REQUESTS` / `CLOSEONLY` / FTMO Weekend Close, tái cấu trúc đường nóng `OnTick()` theo chuẩn **Single-Pass Low-Latency** giảm độ trễ trung bình **`-37.2%` (`0.696 µs → 0.437 µs`, `p50 < 1 µs`, `p95 = 1 µs`)** và tốc độ backtest cả năm nhanh hơn **`20–26%`**, đồng thời giữ **0% regression** so với `v1.21` (xem **§18** và `research/lab/AUDIT_v122_REPORT.md`).
 
-## 1. Cấu trúc (v1.21)
+## 1. Cấu trúc (v1.22)
 
 ```
 ea/QuantumNeon/
-  Quantum Neon v1.21.mq5     EA chính (17 chiến lược enum 0..16, 20 input, FTMO CE(S)T guard, news filter, Global BE+-aware risk cap)
-  Quantum Neon v1.21.ex5     bản compile sẵn (đồng bộ sang versions/ và MT5 MQL5/Experts/)
-  Exec.mqh                   tầng thực thi: pre-validate, retry/backoff (150ms price-err / 2s normal), async stop/close/modify/delete, virtual SL/TP, lot sizing, rollover & news gate
-  StratUtil.mqh              helper dùng chung: auto-GMT/US-DST (`QN_SuToUtc`), Prague CE(S)T FTMO reset (`QN_SuIsEuDST`, `QN_SuCestDayKey`), Global/Local BE+-aware `PortfolioRiskCap`, `QN_SuTrailTick`
-  DailyVol.mqh               tổng hợp D1 UTC từ M5 (không lookahead, ngưỡng 200 UTC ngày hỗ trợ cả chỉ số phiên ngắn): `ATR14 D1 + median 250`
-  NewsFilter.mqh             bộ lọc tin tức Native MT5 Economic Calendar (tự phát hiện tiền tệ, gộp cửa sổ tin, hủy pending trước tin, 0 WebRequest)
-  CoreEngine.mqh             kênh breakout M15 % giá + F90 (`SuperCore`, `ComboSafe Clean`, `HiWR v2`, `Breakout Matrix`, `Breakout Duo`)
-  ReaperEngine.mqh           Reaper Safe Multi-Pivot H1 (Groups 2/3/4/7, O(N) monotonic stack M1, magic +52..+59)
-  TitanEngine.mqh            Titan H1 Breakout % giá (24/26 H1 pivot, M1-close profit lock, US-DST Friday close, magic +51)
-  UbsAtrEngine.mqh           UBS-ATR Strict (hard med250) & Active (Soft250 zero drought), magic +30..+32
-  ScalpEngine.mqh            H1 Pivot Scalper (Hoggy, magic +36..+44/+50) & Triple Pivot Scalper (UBS, magic +78..+80)
-  TrendEngine.mqh            Trend Pullback ATR (Forge F1plus, H1/M15, magic +0)
-  IronEngine.mqh             Iron Stops (Swing High-RR, Phase 8 v3: London Close 16:00 UTC, Dual H4/D1, BE +1.5R + Lock >=+1.0R @ +2.5R, magic +77)
-  MultiAssetEngine.mqh       Phase 8 Multi-Asset Diversifiers: US Index D1 RSI(2) MR (+81), Crypto H4 Donchian CTA (+82), Global D1 Donchian CTA (+83)
-  Dash.mqh                   HUD CCanvas (`QN_VER v1.21`) — chỉ live & visual tester (0ms overhead trong non-visual backtest)
-  SignalFx.mqh               lớp vẽ tín hiệu lên chart (17 chiến lược)
-  assets/                    avatar & nút toggle HUD nhúng `#resource`
-  versions/                  lưu trữ lịch sử `.ex5` (`v1.06` .. `v1.21`)
+  Quantum Neon v1.22.mq5     EA chính (17 chiến lược enum 0..16, 21 input, Single-Pass OnTick, FTMO CE(S)T Guard + Weekend Close, news filter, Global BE+-aware risk cap)
+  Quantum Neon v1.22.ex5     bản compile sẵn (0 err/0 warn, đồng bộ sang versions/ và MT5 MQL5/Experts/)
+  Exec.mqh                   tầng thực thi: SQnTickSnap, BL_IsOwnMagic, static spec cache, CLOSEONLY mode, TOO_MANY_REQUESTS circuit breaker + live rate guard, broker-agnostic weekend cutoff, crash-safe virtual SL/TP
+  StratUtil.mqh              helper dùng chung: O(1) cached UTC/CE(S)T clock & QN_BarTimeCached, Single-Pass QN_SnapBuild, Global/Local BE+-aware PortfolioRiskCap, QN_SuTrailTick với khôi phục MFE sau restart
+  DailyVol.mqh               tổng hợp D1 UTC từ M5 (không lookahead, tự backfill M5 gap khi reconnect): ATR14 D1 + median 250
+  NewsFilter.mqh             bộ lọc tin tức Native MT5 Economic Calendar (chạy hoàn toàn trên OnTimer, 0 WebRequest)
+  CoreEngine.mqh             kênh breakout M15 % giá + F90 (bitmask retry 2 chiều, live async expiry fix, O(1) tick protect)
+  ReaperEngine.mqh           Reaper Safe Multi-Pivot H1 (O(N) monotonic stack M1, khôi phục MFE sau restart, VirtSL dedup, magic +52..+59)
+  TitanEngine.mqh            Titan H1 Breakout % giá (chặn re-entry sau friCut, khôi phục lock arm sau restart, magic +51)
+  UbsAtrEngine.mqh           UBS-ATR Strict & Active (vá lỗi cold-start 24h & cấm nới SL BE+ khi restart, live async rescan, magic +30..+32)
+  ScalpEngine.mqh            H1 Pivot Scalper (Hoggy, vá lỗi đơn vị backoff µs, magic +36..+44/+50) & Triple Pivot Scalper (UBS, BL_NormPrice, magic +78..+80)
+  TrendEngine.mqh            Trend Pullback ATR (khôi phục initial SL từ DEAL_SL, clean handle release, magic +0)
+  IronEngine.mqh             Iron Stops (Swing High-RR, Phase 8 v3, magic +77)
+  MultiAssetEngine.mqh       Phase 8 Multi-Asset Diversifiers (khôi phục cooldown 24h/48h lazy khi reconnect, bounded transient retry, magic +81..+83)
+  Dash.mqh                   HUD CCanvas (QN_VER v1.22, hash đủ status/lotInfo, giải phóng mảng BMP, 0 µs khi tắt)
+  SignalFx.mqh               lớp vẽ tín hiệu lên chart với slot-cached Dirty-Flag Diffing (0 µs khi tắt)
+  assets/                    avatar & nút toggle HUD nhúng #resource
+  versions/                  lưu trữ lịch sử .ex5 (v1.06 .. v1.22)
   build.py                   build script: sync → DATA/MQL5/Experts/QuantumNeon → compile bản mới nhất (0 err/0 warn) → deploy repo + versions/ + MQL5/Experts/
-presets/                     đúng 2 preset production `.set` chuẩn UTF-16LE (BOM + CRLF): `QuantumNeon_Personal_MaxProfit.set` & `QuantumNeon_Prop_FTMO.set`
-research/lab/                workspace nghiên cứu định lượng Phase 1–8 (`data/` và `*.pkl` được bỏ qua trong `.gitignore`)
+presets/                     đúng 2 preset production .set chuẩn UTF-16LE (BOM + CRLF): QuantumNeon_Personal_MaxProfit.set & QuantumNeon_Prop_FTMO.set
+research/lab/                workspace nghiên cứu định lượng Phase 1–8 & báo cáo kiểm toán AUDIT_v122_REPORT.md
 ```
 
 **Build:** `python ea/QuantumNeon/build.py`
@@ -66,7 +66,7 @@ research/lab/                workspace nghiên cứu định lượng Phase 1–
 | **15** | **Crypto H4 Donchian CTA** | `MultiAssetEngine` | `+82` | `BTCUSD` (24/7) — H4 Donchian(40) breakout, `SL 2.5×ATR_H4`, **NO TP cap**, `BE +1.0R`, Chandelier `2.5×ATR_H4`, CD 24h (**6/6 năm dương ngay cả ở Stress 2×**) |
 | **16** | **Global D1 Donchian CTA** | `MultiAssetEngine` | `+83` | `USTEC/NAS100`, `BTCUSD` — D1 Donchian(20) breakout, `SL 2.0×ATR_D1`, **NO TP cap**, `BE +1.0R`, Chandelier `2.5×ATR_D1`, CD 48h (giữ `99%` PF ở Stress 2×) |
 
-## 3. Inputs (20 — Chuẩn thương mại v1.21)
+## 3. Inputs (21 — Chuẩn thương mại v1.22)
 
 | Nhóm | Input | Mặc định | Ý nghĩa |
 |---|---|---|---|
@@ -76,6 +76,7 @@ research/lab/                workspace nghiên cứu định lượng Phase 1–
 | | `InpRiskPercent` | `1.0` | % rủi ro/lệnh (tài khoản cá nhân chuẩn; FTMO preset đặt `0.30%`) |
 | PROP FIRM GUARD | `InpDailyLossPct` | `0.0` | Dừng lỗ ngày % trên Equity thực (reset `00:00 CE(S)T` Prague, nền `MathMax(Balance, Equity)`; `0` = tắt; FTMO preset đặt `3.5%`) |
 | | `InpMaxDrawdownPct` | `0.0` | Dừng khi DD từ đỉnh Equity ≥ % (`0` = tắt; FTMO preset đặt `7.5%`) |
+| | `InpWeekendClose` | `false` | Ngưng vào lệnh trước 30 phút & đóng sạch vị thế/pending trước 15 phút đóng cửa thứ 6 (`SymbolInfoSessionTrade`, tự bỏ qua crypto 24/7); mặc định `false` (Cá nhân), bật `true` trong `Prop_FTMO.set` |
 | POSITION LIMIT | `InpMaxTotalPos` | `0` | Trần tổng vị thế mở toàn EA (`0` = không giới hạn) |
 | | `InpAllowOverlap` | `true` | Cho phép xếp tầng nhiều kênh/slot (`true` cần cho Penta/Trio/Core) |
 | | `InpPortfolioRiskCap` | `0.0` | Max concurrent portfolio risk in R (`0` = tắt cho Personal MaxProfit; FTMO preset đặt `3.0R`); **loại trừ vị thế đã khóa `BE+`** và tự hủy/chặn pending khi chạm trần |
@@ -1139,3 +1140,45 @@ Chi tiết đầy đủ: `research/lab/phase8/results/v121_mt5_release_verify.tx
 | **`Prop_FTMO`** | **`$10,000`** | **`100 ms`** | **758 (38)** | **+$4,064.62 (+40.65%)** | **3.04** | **88.26%** | **`1.04%` (`$120.48`)** | **`2.55%`** | **15.45** | **0.98** | **7** | **+$29.33** | 90.9% | **`0 / 0 / 0`** |
 | **`Prop_FTMO`** | **`$10,000`** | **`Random`** | **854 (39)** | **+$4,496.16 (+44.96%)** | **2.53** | 83.96% | **`1.97%` (`$246.83`)** | **`2.87%`** | **13.32** | **0.96** | **9** | **+$98.19** | 88.9% | **`0 / 0 / 0`** |
 | **`Prop_FTMO`** | **`$25,000`** | **`100 ms`** | **758 (38)** | **+$10,990.79 (+43.96%)** | **2.87** | **88.26%** | **`1.41%` (`$481.92`)** | **`2.56%`** | **12.50** | **0.99** | **7** | **+$72.91** | **6.2%** *(0% raw<0.01)* | **`0 / 0 / 0`** |
+
+---
+
+## 18. Quantum Neon v1.22 — Kiểm Toán Pháp Y 4 Vòng, Gia Cố Live Execution & Tối Ưu Low-Latency `OnTick()`
+
+Toàn bộ báo cáo kiểm toán chi tiết (`8 CRITICAL, 9 HIGH, 8 MEDIUM, 4 LOW` ở Vòng 1 + `4 MEDIUM, 3 LOW` ở Vòng 4 Pass 1 → **`0 CRITICAL, 0 HIGH, 0 MEDIUM, 0 LOW`** sau Vòng 4 Pass 2) nằm tại [`research/lab/AUDIT_v122_REPORT.md`](research/lab/AUDIT_v122_REPORT.md).
+
+### 18.1 Những bản vá trọng yếu của `v1.22`
+1. **Chống xung đột & quản trị trạng thái Live (`Zero Interference`):**
+   - Chuẩn hóa dải Magic `QN_MAGIC_SPAN = 95` (`BL_IsOwnMagic`), thu hẹp `BL_CoreTickProtect` về `+2..+20`, kiểm chứng 0 trùng lặp trên toàn bộ 17 chiến lược (`+0..+83`).
+   - Vá lỗi lệch trạng thái Live async delete trong `UbsAtrEngine` (rescan ngay tick sau thay vì mất 5 phút), `CoreEngine` & `ReaperEngine` (không đếm nhầm pending đang hủy in-flight), và lỗi đơn vị `now` (giây) thay vì `nowUs` (micro-giây) trong `ScalpEngine.mqh`.
+   - Tính `g_blLotDigits` động (tới 8 chữ số thập phân), bảo vệ cold-start `g_blLotMax == 0` / `riskPct <= 0`, nâng cấp `CoreEngine` retry sang bitmask 2 chiều.
+2. **Thực thi chống lỗi sàn & phục hồi sau sự cố VPS (`Bulletproof Execution & Crash Recovery`):**
+   - Bổ sung `BL_TradePermissionsOk()` (kiểm tra đủ `TERMINAL_CONNECTED`, `TERMINAL_TRADE_ALLOWED`, `MQL_TRADE_ALLOWED`, `ACCOUNT_TRADE_ALLOWED`, `ACCOUNT_TRADE_EXPERT`), tách `BL_TradeCanManage()` cho phép đóng lệnh/SL-TP ngay cả khi sàn chuyển `SYMBOL_TRADE_MODE_CLOSEONLY`.
+   - Bổ sung Circuit Breaker cho `TOO_MANY_REQUESTS` (`10024`: loại khỏi transient retry, exponential backoff `15s→30s→60s`), `CONNECTION` (`5s`), `NO_MONEY` (`30s` entry-only), `TRADE_DISABLED` (`30s` entry-only), Live Request Rate Guard (`45 req/phút`, `1800 req/ngày` cho non-urgent; luôn giữ headroom cho urgent exits; no-op trong Tester), và tự xoay `type_filling` trên cả luồng sync lẫn async khi gặp `INVALID_FILL`.
+   - Phục hồi đầy đủ sau restart/crash: `UbsAtrEngine` khôi phục ATR từ `DEAL_SL` và **cấm nới rộng SL đã ở BE+/trail**, `ReaperEngine` & `QN_SuTrailTick` khôi phục MFE từ lịch sử M1/M5, `TitanEngine` khôi phục `g_titLockArmedTk` + chặn re-entry sau `friCut`, `TrendEngine` khôi phục initial SL từ `DEAL_SL`, `MultiAssetEngine` khôi phục cooldown 24h/48h lazy sau reconnect, `DailyVol` backfill M5 gap khi reconnect, `BL_VirtSweepStalePersist` dọn khóa cũ sau ≥15s kết nối.
+   - **FTMO Guard & Weekend Close:** Fail-closed đến khi hydrate xong account/clock, gọi `GlobalVariablesFlush()` khi ghi trạng thái khóa/dừng, chạy `QN_GuardUpdate()` + flatten retry cả trong `OnTimer()`, và bổ sung `input bool InpWeekendClose = false` (bật `true` trong `QuantumNeon_Prop_FTMO.set` → **`0` cuối tuần giữ lệnh**, đạt chuẩn cả FTMO Standard lẫn FTMO Swing).
+3. **Tối ưu Low-Latency `OnTick()` & UI `0 µs` khi tắt:**
+   - Single-Pass Tick Snapshot (`SQnTickSnap` — 1 lần `PositionsTotal()`, 0 lần `OrdersTotal()` trên tick thường, lọc `MAGIC` số nguyên trước `SYMBOL` chuỗi), cache O(1) cho `QN_SuToUtc`, `QN_SuCestDayKey` (15 phút), `QN_BarTimeCached` (M1–H1 exact, H4/D1 60s), static symbol specs & `MQL_TESTER`.
+   - Đẩy 100% `BL_NewsRefresh()` sang `OnTimer()`, bổ sung slot-cached Dirty-Flag Diffing cho `SignalFx.mqh`, hash đủ `s.status`/`s.lotInfo` và giải phóng mảng BMP trong `Dash.mqh`.
+
+### 18.2 Benchmark Độ Trễ `OnTick()` (`v1.21` vs `v1.22`, 14,476,500 Real Ticks, Flagship Penta)
+
+| Phiên bản | Chế độ UI | `Avg µs` | `p50 µs` | `p95 µs` | `p99 µs` | `Max µs` | Wall (01/2026) | `OnTimer` `QN_UpdateDash()` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `v1.21` | `Dash=OFF / ON` | `0.696 / 0.687` | `1` | `2` | `2` | `90,316` | `28.52s` | — |
+| **`v1.22`** | **`Dash=OFF`** | **`0.437` (−37.2%)** | **`0`** | **`1` (−50%)** | `2` | `90,305` | **`24.57s`** | **`0.000 µs`** |
+| **`v1.22`** | **`Dash=ON`** | **`0.436` (−36.5%)** | **`0`** | **`1` (−50%)** | `2` | `92,274` | **`25.43s`** | **`0.946 µs`** |
+
+### 18.3 Kiểm Chứng MT5 Strategy Tester CLI (`Quantum Neon v1.22.ex5`, `Model=4` Real Ticks 2026, `0 CritErrors`)
+
+| Kịch bản | Symbol / Delay | Trades | Net Profit (%) | PF | WR% | EqDD% | Daily EqDD | Weekends | ExecWarns (`v1.21→v1.22`) | Wall (`v1.21→v1.22`) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|
+| `Personal_MaxProfit` `$1k` | `XAUUSD+` `100ms` | 948 | **+$6,745.92 (+674.6%)** *(exact)* | 2.91 | 88.19% | 8.38% | 4.72% | 7 | `3 → 1` | `207s → 170s` |
+| `Personal_MaxProfit` `$10k` | `XAUUSD+` `100ms` | 948 | **+$45,242.40 (+452.4%)** *(exact)* | 2.72 | 88.19% | 9.60% | 4.94% | 7 | `3 → 1` | `212s → 169s` |
+| `Prop_FTMO` `$10k` (`wk0`) | `XAUUSD+` `100ms` | 759 | **+$4,086.86 (+40.87%)** | 3.05 | 88.14% | 2.55% | 1.04% | 4 | `10 → 1` | `204s → 156s` |
+| **`Prop_FTMO` `$10k` (`wk1` ★)** | `XAUUSD+` `100ms` | 737 | **+$3,704.69 (+37.05%)** | 2.96 | 88.47% | **2.55%** | **1.04%** | **0** | **`10 → 0`** | `204s → 151s` |
+| **`Prop_FTMO` `$10k` (`wk1` ★)** | `XAUUSD+` `Random` | 827 | **+$4,314.81 (+43.15%)** | **2.56** | 83.68% | **2.66%** | **1.94%** | **0** | **`50 → 9`** | `210s → 155s` |
+| **`Prop_FTMO` `$25k` (`wk1` ★)** | `XAUUSD+` `100ms` | 737 | **+$9,772.59 (+39.09%)** | 2.74 | 88.47% | **2.48%** | **1.47%** | **0** | **`10 → 0`** | `205s → 150s` |
+| `Flagship Trio` `$10k` | `XAUUSD+` `100ms` | 477 | **+$17,072.07 (+170.7%)** | **3.41** | 90.36% | 6.00% | 3.03% | 4 | **`10 → 0`** | `132s` |
+| `Iron Stops` `$10k` | `XAUUSD+` `100ms` | 84 | **+$2,431.65 (+24.32%)** *(exact)* | 1.51 | 39.29% | 7.95% | 2.16% | 14 | **`0 → 0`** | `73s` |
+| `BTCUSD H4 CTA` `$10k` | `BTCUSD` `100ms` | 45 | **+$528.26 (+5.28%)** *(exact)* | 1.25 | 48.89% | 8.37% | 1.47% | 19 | **`0 → 0`** | `39s` |
