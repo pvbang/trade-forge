@@ -1,0 +1,161 @@
+=================================================================================================================================================
+PHASE 8 PILLAR 3A: MULTI-ASSET ALPHA SCAN ACROSS 15 REAL-TICK MARKETS (2021-2026, BASE 1.0x & STRESS 2.0x)
+=================================================================================================================================================
+
+--- XAUUSD (Metals) ---
+  XAUUSD_CoreATR_HiWR_1x         n=1206 WR=79.9% PF=1.43 Net= +87.6 DD=18.1 Cal=0.81 CL= 4 | Stag=321d CLM= 3 0WinM= 0(E 0) PosM=59.7% R60=64.8% | 26JO= +0.6 26ND= +1.0 | 5/6 21:-2 22:+10 23:+8 24:+15 25:+41 26:+15 | S2x:PF=1.30 Net=  +64 (5/6)  <== CANDIDATE
+  XAUUSD_CoreATR_Swing_1x        n=1036 WR=78.6% PF=1.42 Net= +79.3 DD=17.3 Cal=0.76 CL= 6 | Stag=462d CLM= 4 0WinM= 0(E 0) PosM=63.9% R60=66.6% | 26JO= +2.0 26ND= +1.3 | 5/6 21:+12 22:+10 23:-1 24:+11 25:+28 26:+19 | S2x:PF=1.33 Net=  +65 (5/6)  <== CANDIDATE
+  XAUUSD_CoreATR_Combo3_1x       n=1883 WR=80.1% PF=1.41 Net=+132.1 DD=18.4 Cal=1.20 CL= 8 | Stag=318d CLM= 3 0WinM= 0(E 0) PosM=61.1% R60=69.8% | 26JO= +2.3 26ND= -0.5 | 6/6 21:+7 22:+19 23:+13 24:+24 25:+54 26:+14 | S2x:PF=1.24 Net=  +79 (5/6)
+  XAUUSD_TitanATR_Fast_1x        n= 438 WR=81.1% PF=1.65 Net= +52.1 DD= 5.7 Cal=1.53 CL= 3 | Stag=240d CLM= 2 0WinM= 0(E 0) PosM=69.4% R60=76.9% | 26JO= +3.0 26ND= +0.8 | 6/6 21:+8 22:+8 23:+10 24:+8 25:+6 26:+13 | S2x:PF=1.51 Net=  +42 (6/6)  <== CANDIDATE
+  XAUUSD_TitanATR_Wide_1x        n= 425 WR=77.6% PF=1.51 Net= +47.3 DD= 4.8 Cal=1.64 CL= 3 | Stag=224d CLM= 2 0WinM= 0(E 0) PosM=73.6% R60=78.5% | 26JO= +2.7 26ND= +0.3 | 6/6 21:+7 22:+7 23:+12 24:+5 25:+8 26:+7 | S2x:PF=1.42 Net=  +40 (6/6)  <== CANDIDATE
+  XAUUSD_UBS_ATR_Univ_1x         n=3755 WR=78.2% PF=1.35 Net=+149.3 DD=32.1 Cal=0.78 CL=12 | Stag=540d CLM= 4 0WinM= 0(E 0) PosM=70.8% R60=74.1% | 26JO= +4.7 26ND= +3.8 | 5/6 21:+5 22:+35 23:-11 24:+18 25:+52 26:+50 | S2x:PF=1.14 Net=  +64 (4/6)
+
+--- XAGUSD (Metals) ---
+  XAGUSD_CoreATR_HiWR_1x         n=1248 WR=49.0% PF=0.79 Net= -64.7 DD=99.0 Cal=-0.11 CL=45 | Stag=2190d CLM= 5 0WinM= 2(E 0) PosM=38.9% R60=40.4% | 26JO= +6.8 26ND= -2.3 | 2/6 21:-34 22:-6 23:-25 24:-22 25:+10 26:+12 | S2x:PF=0.42 Net= -264 (1/6)
+  XAGUSD_CoreATR_Swing_1x        n=1084 WR=69.4% PF=0.87 Net= -33.6 DD=60.3 Cal=-0.09 CL= 7 | Stag=2170d CLM=12 0WinM= 0(E 0) PosM=31.9% R60=43.4% | 26JO= -3.5 26ND= -2.8 | 3/6 21:-24 22:-6 23:+1 24:-14 25:+10 26:+0 | S2x:PF=0.57 Net= -146 (0/6)
+  XAGUSD_CoreATR_Combo3_1x       n=1957 WR=63.6% PF=0.77 Net=-107.7 DD=154.9 Cal=-0.12 CL=24 | Stag=2170d CLM= 6 0WinM= 0(E 0) PosM=36.1% R60=37.1% | 26JO= +4.1 26ND= -2.0 | 2/6 21:-42 22:-18 23:-40 24:-34 25:+12 26:+14 | S2x:PF=0.46 Net= -342 (1/6)
+  XAGUSD_TitanATR_Fast_1x        n= 447 WR=70.0% PF=0.86 Net= -18.1 DD=41.1 Cal=-0.07 CL= 6 | Stag=2156d CLM= 9 0WinM= 0(E 0) PosM=50.0% R60=45.5% | 26JO= +4.6 26ND= +1.7 | 1/6 21:-15 22:-5 23:-2 24:-7 25:-2 26:+13 | S2x:PF=0.48 Net=  -90 (1/6)
+  XAGUSD_TitanATR_Wide_1x        n= 441 WR=70.1% PF=0.87 Net= -16.1 DD=32.7 Cal=-0.08 CL= 6 | Stag=2102d CLM= 6 0WinM= 0(E 0) PosM=44.4% R60=46.5% | 26JO= -0.6 26ND= +2.4 | 2/6 21:-10 22:-8 23:-2 24:-2 25:+3 26:+3 | S2x:PF=0.54 Net=  -75 (1/6)
+  XAGUSD_UBS_ATR_Univ_1x         n= 734 WR=73.3% PF=0.98 Net=  -2.7 DD=20.3 Cal=-0.02 CL= 7 | Stag=1755d CLM= 3 0WinM=56(E56) PosM= 9.7% R60= 8.4% | 26JO= +0.4 26ND= +0.8 | 1/6 21:+0 22:+0 23:+0 24:+0 25:-16 26:+13 | S2x:PF=0.71 Net=  -42 (0/6)
+
+--- GBPJPY (FX) ---
+  GBPJPY_CoreATR_HiWR_1x         n=1218 WR=63.0% PF=0.95 Net= -11.7 DD=36.2 Cal=-0.05 CL=15 | Stag=1627d CLM= 5 0WinM= 0(E 0) PosM=45.8% R60=47.1% | 26JO=+10.4 26ND= +0.8 | 2/6 21:-10 22:+17 23:-14 24:+4 25:-1 26:-7 | S2x:PF=0.69 Net=  -97 (1/6)
+  GBPJPY_CoreATR_Swing_1x        n=1035 WR=69.3% PF=1.00 Net=  -0.6 DD=33.3 Cal=-0.00 CL= 7 | Stag=1394d CLM= 7 0WinM= 0(E 0) PosM=52.8% R60=53.5% | 26JO=+11.0 26ND= -2.2 | 4/6 21:+1 22:+13 23:-18 24:+12 25:-10 26:+1 | S2x:PF=0.78 Net=  -57 (2/6)
+  GBPJPY_CoreATR_Combo3_1x       n=1837 WR=70.6% PF=0.91 Net= -33.3 DD=60.7 Cal=-0.09 CL=13 | Stag=1367d CLM= 5 0WinM= 0(E 0) PosM=45.8% R60=42.4% | 26JO= +6.0 26ND= +2.1 | 2/6 21:-2 22:+18 23:-26 24:+4 25:-6 26:-21 | S2x:PF=0.69 Net= -136 (1/6)
+  GBPJPY_TitanATR_Fast_1x        n= 425 WR=69.2% PF=0.87 Net= -15.1 DD=25.3 Cal=-0.10 CL= 4 | Stag=1352d CLM= 5 0WinM= 0(E 0) PosM=45.8% R60=47.1% | 26JO= -0.3 26ND= +2.1 | 2/6 21:+1 22:+5 23:-4 24:-3 25:-10 26:-4 | S2x:PF=0.67 Net=  -43 (1/6)
+  GBPJPY_TitanATR_Wide_1x        n= 416 WR=70.0% PF=0.93 Net=  -7.1 DD=24.4 Cal=-0.05 CL= 6 | Stag=1654d CLM= 4 0WinM= 0(E 0) PosM=47.2% R60=49.2% | 26JO= +4.5 26ND= +1.9 | 3/6 21:+3 22:+0 23:-3 24:-5 25:-6 26:+3 | S2x:PF=0.73 Net=  -33 (0/6)
+  GBPJPY_UBS_ATR_Univ_1x         n=3407 WR=61.5% PF=0.61 Net=-240.2 DD=240.2 Cal=-0.17 CL=14 | Stag=2190d CLM=12 0WinM= 0(E 0) PosM=26.4% R60=15.5% | 26JO= -8.2 26ND= -4.5 | 0/6 21:-21 22:-45 23:-52 24:-21 25:-39 26:-62 | S2x:PF=0.39 Net= -446 (0/6)
+  GBPJPY_FX_AsiaBrk_HiWR_1x      n=1515 WR=61.0% PF=0.84 Net= -67.9 DD=70.8 Cal=-0.16 CL= 8 | Stag=2169d CLM= 9 0WinM= 0(E 0) PosM=38.9% R60=34.2% | 26JO= -8.5 26ND= -2.4 | 2/6 21:-19 22:-17 23:+3 24:+0 25:-23 26:-11 | S2x:PF=0.63 Net= -185 (0/6)
+  GBPJPY_FX_AsiaBrk_Trend_1x     n=1029 WR=54.2% PF=0.85 Net= -49.1 DD=53.5 Cal=-0.15 CL=11 | Stag=2128d CLM= 6 0WinM= 2(E 2) PosM=34.7% R60=34.1% | 26JO= -6.8 26ND= +1.4 | 0/6 21:-14 22:-11 23:-6 24:-1 25:-11 26:-6 | S2x:PF=0.65 Net= -137 (0/6)
+
+--- EURJPY (FX) ---
+  EURJPY_CoreATR_HiWR_1x         n=1255 WR=57.1% PF=0.85 Net= -39.4 DD=61.7 Cal=-0.11 CL=18 | Stag=1016d CLM= 7 0WinM= 0(E 0) PosM=45.8% R60=41.6% | 26JO=+11.2 26ND= -0.9 | 1/6 21:-13 22:+15 23:-1 24:-2 25:-35 26:-3 | S2x:PF=0.62 Net= -129 (1/6)
+  EURJPY_CoreATR_Swing_1x        n=1053 WR=63.5% PF=0.99 Net=  -2.4 DD=47.1 Cal=-0.01 CL= 9 | Stag=854d CLM= 7 0WinM= 1(E 0) PosM=52.8% R60=49.4% | 26JO= +8.3 26ND= -7.3 | 2/6 21:-3 22:+17 23:+15 24:-8 25:-20 26:-4 | S2x:PF=0.79 Net=  -58 (2/6)
+  EURJPY_CoreATR_Combo3_1x       n=1895 WR=64.3% PF=0.88 Net= -46.6 DD=94.8 Cal=-0.08 CL=31 | Stag=848d CLM= 4 0WinM= 0(E 0) PosM=51.4% R60=43.3% | 26JO=+17.3 26ND= -4.2 | 1/6 21:-11 22:+33 23:-3 24:-1 25:-53 26:-11 | S2x:PF=0.64 Net= -172 (1/6)
+  EURJPY_TitanATR_Fast_1x        n= 466 WR=67.0% PF=0.73 Net= -34.4 DD=37.3 Cal=-0.15 CL= 6 | Stag=1731d CLM= 4 0WinM= 2(E 1) PosM=41.7% R60=40.5% | 26JO= -3.6 26ND= -0.7 | 1/6 21:-2 22:+1 23:-6 24:-8 25:-17 26:-3 | S2x:PF=0.54 Net=  -67 (0/6)
+  EURJPY_TitanATR_Wide_1x        n= 452 WR=67.7% PF=0.85 Net= -18.0 DD=30.7 Cal=-0.10 CL= 4 | Stag=1532d CLM= 6 0WinM= 1(E 1) PosM=44.4% R60=46.6% | 26JO= -0.6 26ND= -1.1 | 2/6 21:+2 22:+3 23:-3 24:-3 25:-17 26:-0 | S2x:PF=0.65 Net=  -47 (0/6)
+  EURJPY_UBS_ATR_Univ_1x         n=2693 WR=61.2% PF=0.65 Net=-177.7 DD=177.9 Cal=-0.17 CL=14 | Stag=2128d CLM=11 0WinM= 9(E 8) PosM=23.6% R60=21.9% | 26JO= -9.0 26ND= -7.9 | 0/6 21:-12 22:-30 23:-10 24:-53 25:-52 26:-21 | S2x:PF=0.40 Net= -365 (0/6)
+  EURJPY_FX_AsiaBrk_HiWR_1x      n=1511 WR=59.2% PF=0.89 Net= -43.6 DD=52.3 Cal=-0.14 CL=10 | Stag=2131d CLM= 5 0WinM= 0(E 0) PosM=36.1% R60=37.5% | 26JO= -9.8 26ND= -6.5 | 0/6 21:-15 22:-1 23:-2 24:-13 25:-9 26:-4 | S2x:PF=0.67 Net= -165 (0/6)
+  EURJPY_FX_AsiaBrk_Trend_1x     n=1031 WR=54.4% PF=0.89 Net= -34.3 DD=40.4 Cal=-0.14 CL=11 | Stag=1960d CLM= 5 0WinM= 2(E 2) PosM=41.7% R60=41.0% | 26JO= +0.6 26ND= -4.6 | 1/6 21:-15 22:-13 23:+8 24:-10 25:-2 26:-2 | S2x:PF=0.68 Net= -124 (0/6)
+
+--- USDJPY (FX) ---
+  USDJPY_CoreATR_HiWR_1x         n=1244 WR=59.6% PF=0.93 Net= -18.7 DD=50.9 Cal=-0.06 CL=18 | Stag=1063d CLM= 9 0WinM= 1(E 0) PosM=44.4% R60=36.8% | 26JO= -1.8 26ND= -2.4 | 1/6 21:-6 22:+35 23:-0 24:-9 25:-18 26:-21 | S2x:PF=0.76 Net=  -77 (1/6)
+  USDJPY_CoreATR_Swing_1x        n=1065 WR=71.0% PF=1.18 Net= +39.5 DD=22.4 Cal=0.29 CL=10 | Stag=742d CLM= 3 0WinM= 0(E 0) PosM=61.1% R60=55.2% | 26JO= +4.1 26ND= +1.4 | 3/6 21:-3 22:+34 23:+6 24:+14 25:-11 26:-1 | S2x:PF=0.96 Net=   -9 (2/6)
+  USDJPY_CoreATR_Combo3_1x       n=1946 WR=69.1% PF=1.06 Net= +24.1 DD=60.8 Cal=0.07 CL=15 | Stag=1065d CLM= 5 0WinM= 0(E 0) PosM=50.0% R60=45.2% | 26JO= +2.3 26ND= -6.5 | 3/6 21:+3 22:+71 23:+7 24:-14 25:-19 26:-24 | S2x:PF=0.84 Net=  -77 (1/6)
+  USDJPY_TitanATR_Fast_1x        n= 436 WR=77.3% PF=1.37 Net= +32.0 DD= 7.5 Cal=0.71 CL= 4 | Stag=696d CLM= 4 0WinM= 0(E 0) PosM=65.3% R60=68.5% | 26JO= +0.5 26ND= -0.6 | 6/6 21:+3 22:+6 23:+2 24:+6 25:+11 26:+5 | S2x:PF=1.08 Net=   +8 (3/6)
+  USDJPY_TitanATR_Wide_1x        n= 426 WR=76.1% PF=1.25 Net= +23.3 DD= 8.0 Cal=0.49 CL= 3 | Stag=541d CLM= 4 0WinM= 0(E 0) PosM=62.5% R60=66.6% | 26JO= -0.6 26ND= -1.1 | 5/6 21:-2 22:+2 23:+7 24:+8 25:+8 26:+1 | S2x:PF=1.05 Net=   +5 (3/6)
+  USDJPY_UBS_ATR_Univ_1x         n=3514 WR=67.5% PF=0.92 Net= -41.0 DD=48.8 Cal=-0.14 CL=16 | Stag=1045d CLM= 6 0WinM= 0(E 0) PosM=41.7% R60=38.7% | 26JO= +0.7 26ND= -4.3 | 2/6 21:-30 22:+34 23:-5 24:-7 25:+1 26:-35 | S2x:PF=0.59 Net= -237 (0/6)
+  USDJPY_FX_AsiaBrk_HiWR_1x      n=1494 WR=62.2% PF=0.95 Net= -19.2 DD=38.3 Cal=-0.08 CL= 7 | Stag=1375d CLM= 4 0WinM= 0(E 0) PosM=47.2% R60=44.7% | 26JO= +8.1 26ND= -1.3 | 2/6 21:-5 22:+19 23:-16 24:+3 25:-7 26:-13 | S2x:PF=0.76 Net= -104 (1/6)
+  USDJPY_FX_AsiaBrk_Trend_1x     n= 971 WR=55.1% PF=0.97 Net=  -9.8 DD=29.4 Cal=-0.06 CL=11 | Stag=1436d CLM= 4 0WinM= 3(E 2) PosM=48.6% R60=46.1% | 26JO= +5.3 26ND= -0.6 | 1/6 21:-12 22:+23 23:-8 24:-6 25:-1 26:-6 | S2x:PF=0.78 Net=  -70 (1/6)
+
+--- GBPUSD (FX) ---
+  GBPUSD_CoreATR_HiWR_1x         n=1274 WR=73.4% PF=0.80 Net= -52.9 DD=53.8 Cal=-0.16 CL= 8 | Stag=2130d CLM= 7 0WinM= 0(E 0) PosM=37.5% R60=39.8% | 26JO=-15.6 26ND= -6.6 | 1/6 21:-16 22:-1 23:-1 24:+8 25:-25 26:-18 | S2x:PF=0.62 Net= -113 (0/6)
+  GBPUSD_CoreATR_Swing_1x        n=1117 WR=74.5% PF=0.79 Net= -50.6 DD=52.4 Cal=-0.16 CL= 5 | Stag=2108d CLM= 4 0WinM= 0(E 0) PosM=43.1% R60=34.3% | 26JO= -6.1 26ND= -2.0 | 0/6 21:-9 22:-9 23:-7 24:-5 25:-11 26:-10 | S2x:PF=0.62 Net=  -99 (0/6)
+  GBPUSD_CoreATR_Combo3_1x       n=2025 WR=75.4% PF=0.83 Net= -70.7 DD=71.4 Cal=-0.17 CL=12 | Stag=2190d CLM= 8 0WinM= 0(E 0) PosM=44.4% R60=41.5% | 26JO=-19.9 26ND= -6.6 | 1/6 21:-13 22:-10 23:-13 24:+6 25:-21 26:-20 | S2x:PF=0.62 Net= -176 (0/6)
+  GBPUSD_TitanATR_Fast_1x        n= 469 WR=76.8% PF=1.13 Net= +12.8 DD=10.3 Cal=0.21 CL= 5 | Stag=610d CLM= 6 0WinM= 0(E 0) PosM=56.9% R60=55.6% | 26JO= -0.8 26ND= -0.1 | 3/6 21:-2 22:+6 23:-2 24:+6 25:+9 26:-4 | S2x:PF=0.88 Net=  -13 (3/6)
+  GBPUSD_TitanATR_Wide_1x        n= 458 WR=74.7% PF=1.06 Net=  +7.2 DD=14.9 Cal=0.08 CL= 4 | Stag=875d CLM= 4 0WinM= 0(E 0) PosM=59.7% R60=60.2% | 26JO= -2.0 26ND= +0.1 | 4/6 21:-3 22:+1 23:+7 24:+4 25:+8 26:-9 | S2x:PF=0.89 Net=  -12 (3/6)
+  GBPUSD_UBS_ATR_Univ_1x         n=3921 WR=66.8% PF=0.76 Net=-132.5 DD=142.5 Cal=-0.15 CL=15 | Stag=2115d CLM= 9 0WinM= 0(E 0) PosM=37.5% R60=35.0% | 26JO=-11.4 26ND= -1.9 | 1/6 21:-25 22:+15 23:-26 24:-21 25:-36 26:-39 | S2x:PF=0.50 Net= -314 (0/6)
+  GBPUSD_FX_AsiaBrk_HiWR_1x      n=1537 WR=63.2% PF=0.76 Net=-111.5 DD=118.7 Cal=-0.16 CL=10 | Stag=2169d CLM=18 0WinM= 0(E 0) PosM=27.8% R60=23.2% | 26JO=-12.6 26ND= +0.6 | 0/6 21:-30 22:-9 23:-9 24:-1 25:-37 26:-26 | S2x:PF=0.60 Net= -210 (0/6)
+  GBPUSD_FX_AsiaBrk_Trend_1x     n=1165 WR=58.9% PF=0.80 Net= -77.0 DD=78.2 Cal=-0.16 CL=11 | Stag=2103d CLM= 8 0WinM= 2(E 2) PosM=34.7% R60=33.1% | 26JO=-11.2 26ND= -4.5 | 0/6 21:-24 22:-2 23:-6 24:-6 25:-3 26:-36 | S2x:PF=0.65 Net= -161 (0/6)
+
+--- EURUSD (FX) ---
+  EURUSD_CoreATR_HiWR_1x         n=1280 WR=65.2% PF=0.88 Net= -31.7 DD=47.0 Cal=-0.11 CL=23 | Stag=2073d CLM= 5 0WinM= 1(E 1) PosM=38.9% R60=40.1% | 26JO= -3.0 26ND= +0.8 | 2/6 21:-7 22:+12 23:-27 24:-8 25:-3 26:+1 | S2x:PF=0.66 Net= -111 (1/6)
+  EURUSD_CoreATR_Swing_1x        n=1089 WR=70.8% PF=0.89 Net= -27.8 DD=42.9 Cal=-0.11 CL= 8 | Stag=2124d CLM= 5 0WinM= 1(E 1) PosM=41.7% R60=42.0% | 26JO= -5.9 26ND= +4.5 | 2/6 21:-10 22:-4 23:-12 24:-10 25:+7 26:+1 | S2x:PF=0.73 Net=  -77 (1/6)
+  EURUSD_CoreATR_Combo3_1x       n=2032 WR=73.1% PF=0.94 Net= -26.9 DD=60.0 Cal=-0.07 CL=15 | Stag=1478d CLM= 4 0WinM= 1(E 1) PosM=50.0% R60=49.1% | 26JO= +1.2 26ND= +5.6 | 3/6 21:-14 22:+24 23:-37 24:-6 25:+5 26:+1 | S2x:PF=0.71 Net= -147 (1/6)
+  EURUSD_TitanATR_Fast_1x        n= 483 WR=76.4% PF=1.05 Net=  +5.4 DD=12.3 Cal=0.07 CL= 4 | Stag=1003d CLM= 6 0WinM= 0(E 0) PosM=54.2% R60=56.7% | 26JO= -2.3 26ND= +0.1 | 4/6 21:+5 22:-2 23:-6 24:+5 25:+4 26:+0 | S2x:PF=0.81 Net=  -22 (2/6)
+  EURUSD_TitanATR_Wide_1x        n= 471 WR=75.4% PF=1.16 Net= +17.6 DD=14.4 Cal=0.20 CL= 6 | Stag=608d CLM= 4 0WinM= 0(E 0) PosM=62.5% R60=62.2% | 26JO= -3.3 26ND= -0.0 | 3/6 21:+5 22:-2 23:-4 24:+10 25:+12 26:-4 | S2x:PF=0.97 Net=   -4 (3/6)
+  EURUSD_UBS_ATR_Univ_1x         n=3900 WR=67.1% PF=0.90 Net= -53.7 DD=83.9 Cal=-0.11 CL=12 | Stag=1484d CLM= 6 0WinM= 0(E 0) PosM=43.1% R60=37.6% | 26JO= +7.2 26ND= -5.4 | 1/6 21:-12 22:+28 23:-13 24:-38 25:-6 26:-13 | S2x:PF=0.56 Net= -278 (0/6)
+  EURUSD_FX_AsiaBrk_HiWR_1x      n=1537 WR=52.4% PF=0.67 Net=-164.4 DD=180.1 Cal=-0.15 CL=12 | Stag=2117d CLM=11 0WinM= 0(E 0) PosM=26.4% R60=21.1% | 26JO= -0.7 26ND= +1.3 | 1/6 21:-32 22:-14 23:-36 24:-44 25:-41 26:+2 | S2x:PF=0.51 Net= -290 (0/6)
+  EURUSD_FX_AsiaBrk_Trend_1x     n=1157 WR=44.4% PF=0.66 Net=-153.2 DD=157.4 Cal=-0.16 CL=17 | Stag=2107d CLM=11 0WinM= 3(E 2) PosM=27.8% R60=18.8% | 26JO= -2.6 26ND= +0.7 | 0/6 21:-26 22:-11 23:-36 24:-37 25:-28 26:-16 | S2x:PF=0.53 Net= -246 (0/6)
+
+--- AUDUSD (FX) ---
+  AUDUSD_CoreATR_HiWR_1x         n=1314 WR=57.2% PF=0.71 Net= -78.4 DD=91.3 Cal=-0.14 CL=23 | Stag=2135d CLM= 8 0WinM= 0(E 0) PosM=34.7% R60=30.0% | 26JO= -9.1 26ND= +2.8 | 1/6 21:-16 22:-7 23:-27 24:+2 25:-27 26:-3 | S2x:PF=0.52 Net= -163 (0/6)
+  AUDUSD_CoreATR_Swing_1x        n=1119 WR=66.6% PF=0.73 Net= -65.4 DD=73.1 Cal=-0.15 CL= 8 | Stag=1644d CLM=10 0WinM= 0(E 0) PosM=27.8% R60=31.8% | 26JO= -4.5 26ND= +3.3 | 1/6 21:-5 22:-2 23:-16 24:+2 25:-27 26:-18 | S2x:PF=0.55 Net= -126 (0/6)
+  AUDUSD_CoreATR_Combo3_1x       n=2048 WR=66.0% PF=0.70 Net=-128.0 DD=139.2 Cal=-0.15 CL=29 | Stag=2135d CLM= 9 0WinM= 0(E 0) PosM=37.5% R60=33.3% | 26JO=-13.5 26ND= -0.0 | 1/6 21:-22 22:-17 23:-33 24:+7 25:-39 26:-24 | S2x:PF=0.47 Net= -279 (0/6)
+  AUDUSD_TitanATR_Fast_1x        n= 513 WR=70.2% PF=0.94 Net=  -7.2 DD=20.0 Cal=-0.06 CL= 5 | Stag=694d CLM= 4 0WinM= 0(E 0) PosM=54.2% R60=49.4% | 26JO= -4.3 26ND= -0.1 | 3/6 21:-0 22:+5 23:+3 24:+2 25:-10 26:-6 | S2x:PF=0.71 Net=  -43 (1/6)
+  AUDUSD_TitanATR_Wide_1x        n= 492 WR=71.1% PF=0.98 Net=  -2.8 DD=25.7 Cal=-0.02 CL= 5 | Stag=694d CLM= 7 0WinM= 0(E 0) PosM=48.6% R60=45.6% | 26JO= -7.5 26ND= +1.9 | 4/6 21:+2 22:+6 23:+4 24:+6 25:-12 26:-9 | S2x:PF=0.71 Net=  -39 (1/6)
+  AUDUSD_UBS_ATR_Univ_1x         n=3247 WR=63.6% PF=0.74 Net=-135.4 DD=145.0 Cal=-0.16 CL=17 | Stag=2160d CLM= 8 0WinM= 4(E 4) PosM=33.3% R60=27.8% | 26JO= -4.4 26ND= +4.1 | 0/6 21:-27 22:-20 23:-3 24:-29 25:-39 26:-16 | S2x:PF=0.43 Net= -364 (0/6)
+  AUDUSD_FX_AsiaBrk_HiWR_1x      n=1492 WR=60.0% PF=0.70 Net=-133.9 DD=135.2 Cal=-0.17 CL= 8 | Stag=2171d CLM=15 0WinM= 0(E 0) PosM=26.4% R60=16.5% | 26JO= -3.2 26ND= -1.0 | 0/6 21:-19 22:-8 23:-35 24:-22 25:-22 26:-29 | S2x:PF=0.54 Net= -240 (0/6)
+  AUDUSD_FX_AsiaBrk_Trend_1x     n= 949 WR=52.7% PF=0.70 Net=-100.5 DD=111.9 Cal=-0.15 CL= 7 | Stag=1919d CLM= 8 0WinM= 2(E 2) PosM=30.6% R60=23.4% | 26JO= -3.9 26ND= +3.2 | 0/6 21:-11 22:-8 23:-30 24:-17 25:-18 26:-17 | S2x:PF=0.57 Net= -167 (0/6)
+
+--- USDCAD (FX) ---
+  USDCAD_CoreATR_HiWR_1x         n=1374 WR=37.4% PF=0.58 Net=-144.9 DD=149.3 Cal=-0.16 CL=23 | Stag=2151d CLM= 8 0WinM= 1(E 0) PosM=22.2% R60=10.4% | 26JO= +0.6 26ND= +1.9 | 0/6 21:-27 22:-26 23:-28 24:-23 25:-18 26:-22 | S2x:PF=0.37 Net= -282 (0/6)
+  USDCAD_CoreATR_Swing_1x        n=1143 WR=57.0% PF=0.63 Net=-113.2 DD=121.1 Cal=-0.16 CL=18 | Stag=2163d CLM=11 0WinM= 0(E 0) PosM=26.4% R60=18.0% | 26JO= -3.9 26ND= +1.8 | 0/6 21:-18 22:-12 23:-16 24:-37 25:-18 26:-13 | S2x:PF=0.47 Net= -196 (0/6)
+  USDCAD_CoreATR_Combo3_1x       n=2114 WR=54.8% PF=0.56 Net=-234.4 DD=242.5 Cal=-0.16 CL=33 | Stag=2151d CLM=11 0WinM= 0(E 0) PosM=20.8% R60=12.1% | 26JO= +4.7 26ND= -1.7 | 0/6 21:-46 22:-39 23:-40 24:-59 25:-21 26:-29 | S2x:PF=0.36 Net= -434 (0/6)
+  USDCAD_TitanATR_Fast_1x        n= 486 WR=62.1% PF=0.70 Net= -43.7 DD=50.7 Cal=-0.14 CL= 7 | Stag=2008d CLM= 7 0WinM= 0(E 0) PosM=37.5% R60=30.4% | 26JO= +1.5 26ND= +1.5 | 1/6 21:+1 22:-11 23:-12 24:-10 25:-9 26:-3 | S2x:PF=0.51 Net=  -85 (0/6)
+  USDCAD_TitanATR_Wide_1x        n= 473 WR=61.3% PF=0.75 Net= -34.7 DD=43.9 Cal=-0.13 CL= 5 | Stag=1807d CLM= 6 0WinM= 0(E 0) PosM=41.7% R60=35.4% | 26JO= +2.3 26ND= -1.1 | 1/6 21:+1 22:-11 23:-9 24:-7 25:-6 26:-2 | S2x:PF=0.55 Net=  -71 (0/6)
+  USDCAD_UBS_ATR_Univ_1x         n=2277 WR=58.9% PF=0.56 Net=-201.2 DD=207.0 Cal=-0.16 CL=26 | Stag=2164d CLM=11 0WinM=22(E21) PosM=15.3% R60= 9.8% | 26JO= -0.1 26ND= +0.9 | 0/6 21:-47 22:-45 23:-49 24:-21 25:-31 26:-8 | S2x:PF=0.31 Net= -383 (0/6)
+  USDCAD_FX_AsiaBrk_HiWR_1x      n=1535 WR=39.7% PF=0.58 Net=-230.7 DD=230.7 Cal=-0.17 CL=16 | Stag=2171d CLM=24 0WinM= 0(E 0) PosM=16.7% R60= 8.3% | 26JO= -7.8 26ND= -3.9 | 0/6 21:-24 22:-25 23:-42 24:-44 25:-55 26:-41 | S2x:PF=0.41 Net= -409 (0/6)
+  USDCAD_FX_AsiaBrk_Trend_1x     n=1163 WR=34.0% PF=0.68 Net=-146.0 DD=150.1 Cal=-0.16 CL=13 | Stag=1919d CLM= 8 0WinM= 2(E 2) PosM=25.0% R60=15.9% | 26JO= +4.7 26ND= -2.9 | 0/6 21:-4 22:-26 23:-38 24:-25 25:-28 26:-26 | S2x:PF=0.48 Net= -298 (0/6)
+
+--- USTEC (Indices) ---
+  USTEC_CoreATR_HiWR_1x          n=1234 WR=82.7% PF=1.09 Net= +19.0 DD=28.3 Cal=0.11 CL= 6 | Stag=1317d CLM= 4 0WinM= 0(E 0) PosM=56.9% R60=55.9% | 26JO= +0.1 26ND= +1.8 | 3/6 21:-16 22:-5 23:+9 24:+25 25:-8 26:+14 | S2x:PF=0.93 Net=  -15 (3/6)
+  USTEC_CoreATR_Swing_1x         n=1063 WR=81.9% PF=1.29 Net= +56.0 DD=24.3 Cal=0.38 CL= 6 | Stag=641d CLM= 8 0WinM= 0(E 0) PosM=58.3% R60=63.9% | 26JO= +4.1 26ND= +1.1 | 4/6 21:-4 22:-7 23:+19 24:+32 25:+5 26:+11 | S2x:PF=1.17 Net=  +34 (4/6)
+  USTEC_CoreATR_Combo3_1x        n=2000 WR=82.0% PF=1.11 Net= +38.1 DD=44.7 Cal=0.14 CL=10 | Stag=1262d CLM= 4 0WinM= 0(E 0) PosM=58.3% R60=59.2% | 26JO= +4.9 26ND= +2.4 | 3/6 21:-27 22:-2 23:+18 24:+26 25:-10 26:+33 | S2x:PF=0.96 Net=  -15 (3/6)
+  USTEC_TitanATR_Fast_1x         n= 404 WR=77.0% PF=1.09 Net=  +8.7 DD= 7.1 Cal=0.20 CL= 3 | Stag=1157d CLM= 5 0WinM= 1(E 0) PosM=50.0% R60=55.1% | 26JO= +1.9 26ND= -3.8 | 4/6 21:-2 22:+2 23:-1 24:+3 25:+3 26:+3 | S2x:PF=0.97 Net=   -2 (4/6)
+  USTEC_TitanATR_Wide_1x         n= 392 WR=78.1% PF=1.24 Net= +20.4 DD= 8.5 Cal=0.40 CL= 4 | Stag=643d CLM= 4 0WinM= 1(E 0) PosM=68.1% R60=65.4% | 26JO= +0.7 26ND= -2.9 | 5/6 21:-5 22:+4 23:+5 24:+8 25:+3 26:+6 | S2x:PF=1.13 Net=  +12 (5/6)
+  USTEC_UBS_ATR_Univ_1x          n=3302 WR=80.3% PF=1.21 Net= +95.5 DD=35.5 Cal=0.45 CL= 9 | Stag=907d CLM= 4 0WinM= 0(E 0) PosM=55.6% R60=58.9% | 26JO= +7.7 26ND= +1.9 | 4/6 21:+5 22:+18 23:-6 24:-10 25:+51 26:+37 | S2x:PF=1.00 Net=   +0 (2/6)
+  USTEC_IdxORB15_HiWR_1x         n=1526 WR=73.4% PF=0.92 Net= -33.1 DD=54.1 Cal=-0.10 CL= 5 | Stag=2086d CLM= 4 0WinM= 0(E 0) PosM=45.8% R60=38.0% | 26JO= -2.5 26ND= -2.5 | 1/6 21:-7 22:-17 23:-16 24:-3 25:+12 26:-2 | S2x:PF=0.75 Net= -104 (0/6)
+  USTEC_IdxORB30_HiWR_1x         n=1514 WR=70.1% PF=1.07 Net= +27.1 DD=16.7 Cal=0.27 CL= 7 | Stag=565d CLM= 6 0WinM= 0(E 0) PosM=50.0% R60=58.8% | 26JO= +0.8 26ND= -4.4 | 4/6 21:+3 22:-0 23:-5 24:+7 25:+13 26:+9 | S2x:PF=0.92 Net=  -32 (2/6)
+  USTEC_IdxORB60_Asym_1x         n=1444 WR=64.5% PF=1.12 Net= +40.0 DD=15.2 Cal=0.44 CL= 7 | Stag=1187d CLM= 6 0WinM= 0(E 0) PosM=55.6% R60=66.2% | 26JO= -0.4 26ND= +3.4 | 5/6 21:+9 22:+14 23:+5 24:+3 25:-2 26:+12 | S2x:PF=0.99 Net=   -4 (3/6)
+
+--- US30 (Indices) ---
+  US30_CoreATR_HiWR_1x           n=1265 WR=82.3% PF=1.16 Net= +35.9 DD=17.5 Cal=0.34 CL= 5 | Stag=592d CLM= 5 0WinM= 0(E 0) PosM=56.9% R60=60.7% | 26JO= +2.4 26ND= -0.7 | 3/6 21:-7 22:+22 23:-1 24:+17 25:-0 26:+5 | S2x:PF=0.96 Net=   -9 (2/6)
+  US30_CoreATR_Swing_1x          n=1080 WR=78.3% PF=1.08 Net= +18.3 DD=23.3 Cal=0.13 CL= 9 | Stag=686d CLM= 3 0WinM= 0(E 0) PosM=52.8% R60=58.4% | 26JO= -9.9 26ND= +2.3 | 4/6 21:-17 22:+23 23:+2 24:+11 25:+9 26:-10 | S2x:PF=0.98 Net=   -5 (3/6)
+  US30_CoreATR_Combo3_1x         n=2008 WR=81.9% PF=1.07 Net= +27.1 DD=28.8 Cal=0.16 CL=12 | Stag=766d CLM= 5 0WinM= 0(E 0) PosM=56.9% R60=59.7% | 26JO= +3.4 26ND= -0.2 | 4/6 21:-16 22:+28 23:+1 24:+18 25:-5 26:+2 | S2x:PF=0.92 Net=  -31 (2/6)
+  US30_TitanATR_Fast_1x          n= 438 WR=70.1% PF=0.78 Net= -29.4 DD=35.6 Cal=-0.14 CL= 7 | Stag=1998d CLM= 4 0WinM= 0(E 0) PosM=40.3% R60=42.6% | 26JO= -1.1 26ND= -1.0 | 0/6 21:-3 22:-3 23:-8 24:-4 25:-4 26:-8 | S2x:PF=0.67 Net=  -46 (0/6)
+  US30_TitanATR_Wide_1x          n= 422 WR=68.7% PF=0.75 Net= -33.0 DD=40.4 Cal=-0.14 CL= 6 | Stag=2001d CLM= 4 0WinM= 0(E 0) PosM=48.6% R60=39.4% | 26JO= -1.0 26ND= -1.9 | 1/6 21:+1 22:-2 23:-8 24:-5 25:-9 26:-9 | S2x:PF=0.65 Net=  -49 (0/6)
+  US30_UBS_ATR_Univ_1x           n=3372 WR=77.6% PF=0.90 Net= -53.1 DD=74.2 Cal=-0.12 CL=11 | Stag=2166d CLM= 8 0WinM= 0(E 0) PosM=41.7% R60=43.7% | 26JO= +9.6 26ND=+10.8 | 1/6 21:-22 22:-7 23:-10 24:-7 25:-9 26:+3 | S2x:PF=0.71 Net= -167 (0/6)
+  US30_IdxORB15_HiWR_1x          n=1524 WR=74.7% PF=0.98 Net=  -6.1 DD=46.2 Cal=-0.02 CL= 9 | Stag=1737d CLM= 9 0WinM= 0(E 0) PosM=50.0% R60=49.8% | 26JO= -1.7 26ND= +0.5 | 2/6 21:+9 22:-7 23:-21 24:-2 25:+17 26:-3 | S2x:PF=0.79 Net=  -85 (1/6)
+  US30_IdxORB30_HiWR_1x          n=1513 WR=68.3% PF=0.97 Net= -13.5 DD=53.8 Cal=-0.04 CL= 7 | Stag=1987d CLM= 5 0WinM= 0(E 0) PosM=47.2% R60=46.1% | 26JO=-10.3 26ND= +9.2 | 1/6 21:-3 22:-17 23:-18 24:-1 25:+26 26:-0 | S2x:PF=0.83 Net=  -72 (1/6)
+  US30_IdxORB60_Asym_1x          n=1445 WR=62.5% PF=0.97 Net=  -9.7 DD=27.5 Cal=-0.06 CL= 6 | Stag=2171d CLM= 5 0WinM= 0(E 0) PosM=50.0% R60=46.3% | 26JO= -8.8 26ND= +3.3 | 3/6 21:-18 22:-0 23:+3 24:-0 25:+6 26:+1 | S2x:PF=0.87 Net=  -52 (0/6)
+
+--- US500 (Indices) ---
+  US500_CoreATR_HiWR_1x          n=1287 WR=72.3% PF=0.77 Net= -67.2 DD=81.2 Cal=-0.14 CL=10 | Stag=2085d CLM= 6 0WinM= 0(E 0) PosM=37.5% R60=32.7% | 26JO= -9.0 26ND= +0.5 | 0/6 21:-13 22:-8 23:-10 24:-4 25:-18 26:-13 | S2x:PF=0.55 Net= -145 (0/6)
+  US500_CoreATR_Swing_1x         n=1106 WR=69.0% PF=0.76 Net= -63.4 DD=69.2 Cal=-0.15 CL= 8 | Stag=2085d CLM= 9 0WinM= 0(E 0) PosM=36.1% R60=34.9% | 26JO= -6.7 26ND= -0.8 | 0/6 21:-6 22:-2 23:-6 24:-7 25:-24 26:-19 | S2x:PF=0.63 Net= -108 (0/6)
+  US500_CoreATR_Combo3_1x        n=2051 WR=72.3% PF=0.76 Net=-110.2 DD=125.0 Cal=-0.15 CL=17 | Stag=2088d CLM= 6 0WinM= 0(E 0) PosM=37.5% R60=31.0% | 26JO=-13.7 26ND= +1.0 | 0/6 21:-18 22:-15 23:-3 24:-24 25:-26 26:-25 | S2x:PF=0.57 Net= -217 (0/6)
+  US500_TitanATR_Fast_1x         n= 404 WR=71.8% PF=0.94 Net=  -6.2 DD=21.6 Cal=-0.05 CL= 5 | Stag=979d CLM= 6 0WinM= 1(E 0) PosM=44.4% R60=48.3% | 26JO= -5.9 26ND= +0.6 | 2/6 21:-2 22:+8 23:+5 24:-3 25:-3 26:-10 | S2x:PF=0.76 Net=  -26 (2/6)
+  US500_TitanATR_Wide_1x         n= 390 WR=71.3% PF=0.99 Net=  -1.0 DD=20.0 Cal=-0.01 CL= 6 | Stag=927d CLM= 5 0WinM= 2(E 0) PosM=54.2% R60=51.7% | 26JO= -8.9 26ND= +1.1 | 3/6 21:-2 22:+7 23:+6 24:+2 25:-4 26:-10 | S2x:PF=0.79 Net=  -22 (2/6)
+  US500_UBS_ATR_Univ_1x          n=2384 WR=76.6% PF=1.07 Net= +25.2 DD=29.2 Cal=0.14 CL=10 | Stag=1104d CLM= 6 0WinM=15(E15) PosM=40.3% R60=48.0% | 26JO= -5.5 26ND= +7.5 | 3/6 21:+7 22:-6 23:+10 24:-9 25:+32 26:-9 | S2x:PF=0.79 Net=  -81 (3/6)
+  US500_IdxORB15_HiWR_1x         n=1528 WR=69.1% PF=0.73 Net=-126.3 DD=133.1 Cal=-0.16 CL= 6 | Stag=2169d CLM=11 0WinM= 0(E 0) PosM=31.9% R60=25.5% | 26JO= -9.0 26ND= -1.5 | 1/6 21:-11 22:-14 23:-58 24:-35 25:+8 26:-17 | S2x:PF=0.51 Net= -274 (0/6)
+  US500_IdxORB30_HiWR_1x         n=1522 WR=68.9% PF=0.89 Net= -48.0 DD=76.3 Cal=-0.10 CL= 6 | Stag=2148d CLM= 6 0WinM= 0(E 0) PosM=47.2% R60=40.4% | 26JO= -4.9 26ND= +0.5 | 3/6 21:-11 22:-23 23:-26 24:+0 25:+11 26:+0 | S2x:PF=0.69 Net= -159 (0/6)
+  US500_IdxORB60_Asym_1x         n=1487 WR=62.3% PF=0.91 Net= -37.6 DD=49.6 Cal=-0.13 CL= 7 | Stag=2171d CLM= 5 0WinM= 0(E 0) PosM=45.8% R60=41.6% | 26JO= -3.9 26ND= +3.0 | 2/6 21:-23 22:+0 23:-7 24:-6 25:-6 26:+4 | S2x:PF=0.73 Net= -124 (0/6)
+
+--- DE30 (Indices) ---
+  DE30_CoreATR_HiWR_1x           n=1164 WR=76.2% PF=1.09 Net= +21.1 DD=17.4 Cal=0.20 CL= 7 | Stag=700d CLM= 4 0WinM= 0(E 0) PosM=51.4% R60=55.6% | 26JO= +7.1 26ND= +1.5 | 5/6 21:+1 22:+1 23:+14 24:+0 25:-2 26:+6 | S2x:PF=0.83 Net=  -48 (0/6)
+  DE30_CoreATR_Swing_1x          n= 998 WR=76.3% PF=1.16 Net= +32.0 DD=14.9 Cal=0.36 CL= 6 | Stag=480d CLM= 5 0WinM= 0(E 0) PosM=56.9% R60=57.2% | 26JO= +7.8 26ND= +0.9 | 5/6 21:+9 22:+5 23:+10 24:+0 25:-3 26:+12 | S2x:PF=0.89 Net=  -25 (2/6)
+  DE30_CoreATR_Combo3_1x         n=1808 WR=76.7% PF=1.03 Net= +11.7 DD=29.6 Cal=0.07 CL=15 | Stag=826d CLM= 6 0WinM= 0(E 0) PosM=56.9% R60=52.5% | 26JO= +9.9 26ND= +2.3 | 4/6 21:+4 22:-3 23:+1 24:+8 25:-5 26:+7 | S2x:PF=0.78 Net=  -91 (0/6)
+  DE30_TitanATR_Fast_1x          n= 430 WR=73.7% PF=1.00 Net=  -0.4 DD=12.5 Cal=-0.01 CL= 5 | Stag=999d CLM= 5 0WinM= 0(E 0) PosM=50.0% R60=55.3% | 26JO= -5.8 26ND= -0.6 | 4/6 21:+0 22:+4 23:-4 24:+2 25:+9 26:-11 | S2x:PF=0.76 Net=  -30 (2/6)
+  DE30_TitanATR_Wide_1x          n= 416 WR=73.8% PF=1.08 Net=  +8.4 DD=15.4 Cal=0.09 CL= 6 | Stag=939d CLM= 4 0WinM= 0(E 0) PosM=66.7% R60=59.6% | 26JO= -7.6 26ND= -1.7 | 4/6 21:+5 22:+7 23:+1 24:-3 25:+13 26:-15 | S2x:PF=0.87 Net=  -15 (3/6)
+  DE30_UBS_ATR_Univ_1x           n=1685 WR=71.8% PF=0.82 Net= -55.6 DD=61.3 Cal=-0.15 CL= 9 | Stag=1736d CLM= 5 0WinM=19(E17) PosM=37.5% R60=33.6% | 26JO=-18.7 26ND= -4.3 | 1/6 21:-3 22:-21 23:+1 24:-2 25:-2 26:-29 | S2x:PF=0.59 Net= -139 (0/6)
+  DE30_IdxORB15_HiWR_1x          n=1512 WR=71.2% PF=0.74 Net=-115.4 DD=127.7 Cal=-0.15 CL= 5 | Stag=2164d CLM=12 0WinM= 0(E 0) PosM=29.2% R60=21.8% | 26JO= +9.1 26ND= -0.6 | 1/6 21:-24 22:-36 23:-25 24:-25 25:-9 26:+3 | S2x:PF=0.49 Net= -294 (0/6)
+  DE30_IdxORB30_HiWR_1x          n=1512 WR=67.9% PF=0.71 Net=-143.9 DD=150.2 Cal=-0.16 CL= 6 | Stag=2122d CLM= 9 0WinM= 0(E 0) PosM=29.2% R60=20.7% | 26JO= -5.3 26ND= +4.2 | 0/6 21:-32 22:-42 23:-20 24:-32 25:-18 26:-0 | S2x:PF=0.52 Net= -286 (0/6)
+  DE30_IdxORB60_Asym_1x          n=1512 WR=67.1% PF=0.92 Net= -41.1 DD=71.1 Cal=-0.10 CL= 6 | Stag=1399d CLM= 7 0WinM= 0(E 0) PosM=45.8% R60=39.0% | 26JO= +0.4 26ND= +0.9 | 2/6 21:-14 22:+9 23:-13 24:-17 25:-28 26:+21 | S2x:PF=0.71 Net= -167 (1/6)
+
+--- BTCUSD (Crypto) ---
+  BTCUSD_CoreATR_HiWR_1x         n=1650 WR=75.3% PF=1.07 Net= +20.2 DD=27.6 Cal=0.12 CL=16 | Stag=620d CLM= 4 0WinM= 0(E 0) PosM=54.2% R60=51.1% | 26JO=+12.2 26ND= +3.0 | 5/6 21:+0 22:+1 23:+1 24:+7 25:-2 26:+13 | S2x:PF=0.86 Net=  -48 (1/6)
+  BTCUSD_CoreATR_Swing_1x        n=1411 WR=74.8% PF=1.06 Net= +17.1 DD=30.5 Cal=0.09 CL= 8 | Stag=1504d CLM= 4 0WinM= 0(E 0) PosM=48.6% R60=48.4% | 26JO= +2.4 26ND= +2.4 | 2/6 21:-7 22:-4 23:-2 24:+10 25:-1 26:+21 | S2x:PF=0.85 Net=  -51 (2/6)
+  BTCUSD_CoreATR_Combo3_1x       n=2575 WR=77.0% PF=1.03 Net= +14.5 DD=41.1 Cal=0.06 CL=19 | Stag=1086d CLM= 5 0WinM= 0(E 0) PosM=55.6% R60=54.7% | 26JO= +5.0 26ND= +2.7 | 3/6 21:-12 22:+6 23:-1 24:+20 25:-22 26:+24 | S2x:PF=0.84 Net=  -87 (2/6)
+  BTCUSD_TitanATR_Fast_1x        n= 803 WR=73.1% PF=1.01 Net=  +2.6 DD=19.9 Cal=0.02 CL= 5 | Stag=2011d CLM= 7 0WinM= 0(E 0) PosM=52.8% R60=53.8% | 26JO= -4.3 26ND= +1.7 | 4/6 21:-3 22:+6 23:-12 24:+3 25:+2 26:+7 | S2x:PF=0.84 Net=  -36 (1/6)
+  BTCUSD_TitanATR_Wide_1x        n= 763 WR=70.8% PF=0.86 Net= -29.8 DD=40.2 Cal=-0.12 CL= 5 | Stag=2010d CLM= 4 0WinM= 0(E 0) PosM=45.8% R60=39.0% | 26JO= -2.6 26ND= +1.4 | 1/6 21:-2 22:-6 23:-13 24:-3 25:-7 26:+1 | S2x:PF=0.74 Net=  -59 (0/6)
+  BTCUSD_UBS_ATR_Univ_1x         n=4184 WR=76.2% PF=1.12 Net= +59.8 DD=40.0 Cal=0.25 CL=12 | Stag=944d CLM= 5 0WinM= 0(E 0) PosM=55.6% R60=62.8% | 26JO=+11.2 26ND= +7.1 | 4/6 21:-4 22:+8 23:+5 24:-7 25:+14 26:+44 | S2x:PF=0.83 Net=  -92 (1/6)
+  BTCUSD_Cry_Donch48_BE_1x       n=1814 WR=68.0% PF=0.92 Net= -40.8 DD=60.0 Cal=-0.11 CL=11 | Stag=2102d CLM= 7 0WinM= 0(E 0) PosM=43.1% R60=43.8% | 26JO= +3.0 26ND= -2.8 | 2/6 21:-30 22:-11 23:-10 24:+9 25:-5 26:+6 | S2x:PF=0.80 Net= -106 (1/6)
+  BTCUSD_Cry_Donch72_BE_1x       n=1053 WR=54.8% PF=0.93 Net= -28.3 DD=52.5 Cal=-0.09 CL=12 | Stag=2140d CLM= 7 0WinM= 0(E 0) PosM=44.4% R60=45.5% | 26JO= -2.3 26ND= -2.9 | 2/6 21:-29 22:+0 23:-18 24:+25 25:-2 26:-5 | S2x:PF=0.86 Net=  -60 (1/6)
+
+--- ETHUSD (Crypto) ---
+  ETHUSD_CoreATR_HiWR_1x         n=1615 WR=76.4% PF=1.28 Net= +77.1 DD=32.5 Cal=0.40 CL= 8 | Stag=917d CLM= 4 0WinM= 0(E 0) PosM=58.3% R60=63.9% | 26JO= +0.8 26ND= +3.2 | 5/6 21:+13 22:+21 23:-11 24:+8 25:+12 26:+34 | S2x:PF=0.96 Net=  -12 (4/6)
+  ETHUSD_CoreATR_Swing_1x        n=1425 WR=77.1% PF=1.17 Net= +47.4 DD=27.8 Cal=0.28 CL= 8 | Stag=995d CLM= 4 0WinM= 0(E 0) PosM=50.0% R60=64.2% | 26JO= +2.6 26ND= +0.5 | 5/6 21:+5 22:+21 23:-12 24:+2 25:+17 26:+14 | S2x:PF=0.94 Net=  -20 (3/6)
+  ETHUSD_CoreATR_Combo3_1x       n=2532 WR=78.9% PF=1.29 Net=+124.5 DD=57.8 Cal=0.36 CL=19 | Stag=898d CLM= 7 0WinM= 0(E 0) PosM=58.3% R60=65.4% | 26JO= +2.7 26ND= +6.3 | 5/6 21:+13 22:+37 23:-34 24:+19 25:+24 26:+65 | S2x:PF=1.01 Net=   +5 (3/6)
+  ETHUSD_TitanATR_Fast_1x        n= 782 WR=75.8% PF=1.24 Net= +44.1 DD=13.2 Cal=0.56 CL= 7 | Stag=771d CLM= 2 0WinM= 0(E 0) PosM=65.3% R60=64.3% | 26JO= -0.2 26ND= +1.1 | 5/6 21:+9 22:+11 23:-1 24:+0 25:+7 26:+17 | S2x:PF=1.00 Net=   -0 (4/6)
+  ETHUSD_TitanATR_Wide_1x        n= 744 WR=73.3% PF=1.10 Net= +18.3 DD=18.0 Cal=0.17 CL= 5 | Stag=1283d CLM= 3 0WinM= 0(E 0) PosM=59.7% R60=57.2% | 26JO= -6.1 26ND= +1.2 | 5/6 21:+5 22:+11 23:-9 24:+1 25:+2 26:+9 | S2x:PF=0.93 Net=  -15 (3/6)
+  ETHUSD_UBS_ATR_Univ_1x         n=3162 WR=73.1% PF=0.89 Net= -49.0 DD=77.7 Cal=-0.10 CL=10 | Stag=1973d CLM= 9 0WinM= 1(E 1) PosM=40.3% R60=41.3% | 26JO= -9.5 26ND= +3.4 | 2/6 21:+7 22:-2 23:-35 24:-25 25:+6 26:-0 | S2x:PF=0.63 Net= -182 (0/6)
+  ETHUSD_Cry_Donch48_BE_1x       n=1808 WR=68.0% PF=1.05 Net= +23.4 DD=28.4 Cal=0.14 CL= 8 | Stag=1594d CLM= 5 0WinM= 0(E 0) PosM=58.3% R60=53.8% | 26JO= -2.0 26ND= +2.4 | 5/6 21:+13 22:+17 23:-22 24:+12 25:+2 26:+2 | S2x:PF=0.88 Net=  -63 (2/6)
+  ETHUSD_Cry_Donch72_BE_1x       n=1024 WR=57.6% PF=1.03 Net= +10.9 DD=21.7 Cal=0.08 CL=10 | Stag=805d CLM= 4 0WinM= 0(E 0) PosM=55.6% R60=52.3% | 26JO=-11.4 26ND= -5.4 | 4/6 21:+5 22:+0 23:-7 24:+18 25:+6 26:-12 | S2x:PF=0.95 Net=  -17 (3/6)
+
+=================================================================================================================================================
+CANDIDATES PASSING SCREENING GATE (PosY>=5/6, IS>0, OOS>0, Stress2.0x PF>=1.25): 4
+=================================================================================================================================================
+  XAUUSD  | TitanATR_Wide      | 1x: n= 425 PF=1.51 Net= +47.3 Cal=1.64 Stag=224d PosM=73.6% | 2x: PF=1.42 Net= +40.2 Cal=1.23 (6/6) | IS=+32(PF 1.52) OOS=+15(PF 1.47)
+  XAUUSD  | TitanATR_Fast      | 1x: n= 438 PF=1.65 Net= +52.1 Cal=1.53 Stag=240d PosM=69.4% | 2x: PF=1.51 Net= +42.2 Cal=1.15 (6/6) | IS=+33(PF 1.58) OOS=+19(PF 1.81)
+  XAUUSD  | CoreATR_Swing      | 1x: n=1036 PF=1.42 Net= +79.3 Cal=0.76 Stag=462d PosM=63.9% | 2x: PF=1.33 Net= +64.6 Cal=0.57 (5/6) | IS=+32(PF 1.24) OOS=+47(PF 1.87)
+  XAUUSD  | CoreATR_HiWR       | 1x: n=1206 PF=1.43 Net= +87.6 Cal=0.81 Stag=321d PosM=59.7% | 2x: PF=1.30 Net= +64.5 Cal=0.43 (5/6) | IS=+32(PF 1.21) OOS=+56(PF 2.11)

@@ -1,0 +1,178 @@
+========================================================================================================================
+PHASE 7 STEP 3: 4-AXIS IRON STOPS v2 RESEARCH (RANKED STRICTLY ON IS 2021-2024, OOS 2025-2026 UNTOUCHED)
+========================================================================================================================
+  [BASELINE] Iron_v1_Flat1x                     | IS(21-24): n= 441 PF=1.05 Net= +14.8 DD=61.8 CL=25 y23=-34.6 | OOS(25-26): n=242 PF=1.48 Net= +70.4 | ALL: n= 683 WR=23.6% RR=3.86 PF=1.19 Net= +85.2 DD=61.8 Cal=0.23 PosM= 53% CL=25 PosY=5/6 Hold=14.8h
+
+=== AXIS 1: ENTRY ARCHITECTURE (ATR SL vs SPAN, EVENT-DRIVEN vs POST-NY WINDOWS, TREND FILTERS) ===
+  A1_Fix1600_span1.5_H4              | IS(21-24): n= 511 PF=1.13 Net= +45.8 DD=27.4 CL=24 y23=+31.5 | OOS(25-26): n=277 PF=1.34 Net= +60.6 | ALL: n= 788 WR=20.8% RR=4.57 PF=1.20 Net=+106.4 DD=27.4 Cal=0.65 PosM= 54% CL=24 PosY=5/6 Hold=38.0h
+  A1_Fix1600_atrH1_2.0_H4            | IS(21-24): n= 499 PF=1.12 Net= +39.4 DD=44.8 CL=32 y23=+28.0 | OOS(25-26): n=268 PF=1.74 Net=+121.2 | ALL: n= 767 WR=22.4% RR=4.56 PF=1.32 Net=+160.6 DD=44.8 Cal=0.60 PosM= 54% CL=32 PosY=4/6 Hold=59.0h
+  A1_Fix1600_atrH4_1.0_H4            | IS(21-24): n= 507 PF=1.10 Net= +34.8 DD=37.5 CL=32 y23=+30.9 | OOS(25-26): n=268 PF=1.74 Net=+120.1 | ALL: n= 775 WR=22.2% RR=4.57 PF=1.30 Net=+154.9 DD=37.5 Cal=0.69 PosM= 58% CL=32 PosY=4/6 Hold=51.1h
+  A1_Fix1500+1600_atrH1_2.0          | IS(21-24): n= 789 PF=1.03 Net= +15.9 DD=59.8 CL=52 y23=+21.2 | OOS(25-26): n=435 PF=1.68 Net=+181.3 | ALL: n=1224 WR=21.4% RR=4.56 PF=1.24 Net=+197.2 DD=59.8 Cal=0.55 PosM= 50% CL=52 PosY=4/6 Hold=58.1h
+  A1_Fix1400+1600_atrH1_2.0          | IS(21-24): n= 867 PF=1.05 Net= +31.7 DD=72.6 CL=47 y23=+44.6 | OOS(25-26): n=453 PF=1.63 Net=+177.7 | ALL: n=1320 WR=21.5% RR=4.51 PF=1.24 Net=+209.5 DD=72.6 Cal=0.48 PosM= 62% CL=47 PosY=4/6 Hold=54.1h
+  A1_Fix1600_DualH4D1_atrH1          | IS(21-24): n= 301 PF=1.47 Net= +90.8 DD=18.5 CL=15 y23=+28.8 | OOS(25-26): n=182 PF=1.93 Net= +98.8 | ALL: n= 483 WR=26.1% RR=4.63 PF=1.63 Net=+189.6 DD=18.5 Cal=1.71 PosM= 56% CL=15 PosY=5/6 Hold=59.5h
+  A1_Fix1600_Pass0_atrH1             | IS(21-24): n=  90 PF=1.24 Net= +13.9 DD=10.9 CL=15 y23= +5.2 | OOS(25-26): n= 58 PF=1.66 Net= +25.3 | ALL: n= 148 WR=23.6% RR=4.53 PF=1.40 Net= +39.2 DD=18.1 Cal=0.36 PosM= 43% CL=15 PosY=4/6 Hold=63.9h
+  A1_EvPass0_atrH1_2.0_CD8h          | IS(21-24): n=1080 PF=1.00 Net=  +3.3 DD=102.5 CL=68 y23=+16.3 | OOS(25-26): n=531 PF=1.45 Net=+157.6 | ALL: n=1611 WR=20.3% RR=4.50 PF=1.15 Net=+160.8 DD=102.5 Cal=0.26 PosM= 58% CL=68 PosY=4/6 Hold=44.2h
+  A1_EvPass0_atrH1_2.0_CD12h         | IS(21-24): n= 962 PF=1.04 Net= +29.2 DD=79.5 CL=64 y23= +6.2 | OOS(25-26): n=466 PF=1.37 Net=+115.7 | ALL: n=1428 WR=20.2% RR=4.55 PF=1.15 Net=+144.9 DD=79.5 Cal=0.30 PosM= 60% CL=64 PosY=4/6 Hold=44.1h
+  A1_EvPass0_atrH4_1.0_CD8h          | IS(21-24): n=1103 PF=1.02 Net= +15.0 DD=102.5 CL=71 y23=+27.5 | OOS(25-26): n=533 PF=1.43 Net=+153.6 | ALL: n=1636 WR=20.4% RR=4.48 PF=1.15 Net=+168.6 DD=102.5 Cal=0.27 PosM= 57% CL=71 PosY=4/6 Hold=40.9h
+  A1_EvPass0_DualH4D1_atrH1_8h       | IS(21-24): n= 701 PF=1.27 Net=+123.5 DD=39.6 CL=26 y23=+31.9 | OOS(25-26): n=368 PF=1.37 Net= +92.2 | ALL: n=1069 WR=22.5% RR=4.50 PF=1.30 Net=+215.7 DD=39.6 Cal=0.91 PosM= 57% CL=26 PosY=6/6 Hold=41.6h
+  A1_EvPass0_Ovl12-17_atrH1_6h       | IS(21-24): n= 540 PF=0.87 Net= -48.9 DD=65.7 CL=33 y23= +3.7 | OOS(25-26): n=257 PF=1.17 Net= +29.2 | ALL: n= 797 WR=17.3% RR=4.60 PF=0.96 Net= -19.8 DD=96.6 Cal=-0.03 PosM= 44% CL=33 PosY=4/6 Hold=42.5h
+  A1_EvPass0_NoRoll_atrH1_8h         | IS(21-24): n=1095 PF=0.99 Net=  -8.1 DD=95.1 CL=60 y23=+15.3 | OOS(25-26): n=534 PF=1.48 Net=+165.5 | ALL: n=1629 WR=20.1% RR=4.55 PF=1.14 Net=+157.5 DD=95.1 Cal=0.28 PosM= 58% CL=60 PosY=4/6 Hold=43.6h
+  A1_EvMACD_atrH1_2.0_CD8h           | IS(21-24): n=1101 PF=0.95 Net= -37.8 DD=99.0 CL=69 y23=+15.7 | OOS(25-26): n=547 PF=1.44 Net=+158.6 | ALL: n=1648 WR=19.5% RR=4.56 PF=1.11 Net=+120.8 DD=99.0 Cal=0.20 PosM= 56% CL=69 PosY=4/6 Hold=45.7h
+  A1_EvMACD_Ovl12-17_atrH1_6h        | IS(21-24): n= 600 PF=0.89 Net= -43.6 DD=59.3 CL=38 y23=+11.9 | OOS(25-26): n=280 PF=1.16 Net= +30.1 | ALL: n= 880 WR=17.5% RR=4.61 PF=0.98 Net= -13.5 DD=94.3 Cal=-0.02 PosM= 49% CL=38 PosY=4/6 Hold=44.4h
+  A1_EvMACD_DualH4D1_atrH1_8h        | IS(21-24): n= 733 PF=1.13 Net= +65.8 DD=48.5 CL=28 y23=+19.0 | OOS(25-26): n=389 PF=1.35 Net= +91.1 | ALL: n=1122 WR=21.0% RR=4.53 PF=1.21 Net=+156.9 DD=48.5 Cal=0.54 PosM= 51% CL=28 PosY=5/6 Hold=42.1h
+  A1_EvSarFlip_atrH1_2.0_CD8h        | IS(21-24): n=1074 PF=0.95 Net= -36.8 DD=95.7 CL=66 y23=-16.2 | OOS(25-26): n=564 PF=1.40 Net=+143.6 | ALL: n=1638 WR=19.3% RR=4.58 PF=1.10 Net=+106.7 DD=95.7 Cal=0.19 PosM= 54% CL=66 PosY=3/6 Hold=39.7h
+  A1_EvSarFlip_DualH4D1_CD8h         | IS(21-24): n= 707 PF=1.16 Net= +74.8 DD=38.1 CL=27 y23= +1.8 | OOS(25-26): n=403 PF=1.44 Net=+112.8 | ALL: n=1110 WR=21.4% RR=4.63 PF=1.26 Net=+187.6 DD=38.1 Cal=0.82 PosM= 56% CL=27 PosY=6/6 Hold=38.0h
+  A1_EvM30Brk_atrH1_2.0_CD8h         | IS(21-24): n=1256 PF=0.91 Net= -81.0 DD=132.7 CL=40 y23=-25.6 | OOS(25-26): n=600 PF=1.75 Net=+265.8 | ALL: n=1856 WR=19.8% RR=4.67 PF=1.15 Net=+184.8 DD=132.7 Cal=0.23 PosM= 58% CL=45 PosY=3/6 Hold=39.8h
+  A1_EvM30Brk_DualH4D1_CD8h          | IS(21-24): n= 827 PF=1.12 Net= +65.7 DD=37.1 CL=30 y23= +2.5 | OOS(25-26): n=447 PF=1.79 Net=+211.5 | ALL: n=1274 WR=22.4% RR=4.61 PF=1.33 Net=+277.2 DD=37.1 Cal=1.25 PosM= 57% CL=30 PosY=6/6 Hold=37.6h
+  A1_EvM30Brk_Ovl12-17_atrH1         | IS(21-24): n= 608 PF=0.89 Net= -47.7 DD=74.7 CL=31 y23= +3.6 | OOS(25-26): n=303 PF=1.50 Net= +97.5 | ALL: n= 911 WR=19.4% RR=4.47 PF=1.08 Net= +49.9 DD=74.7 Cal=0.11 PosM= 49% CL=31 PosY=4/6 Hold=41.0h
+  A1_EvM30Brk_Ovl12-17_Dual          | IS(21-24): n= 384 PF=1.16 Net= +40.3 DD=20.7 CL=24 y23=+12.1 | OOS(25-26): n=216 PF=1.61 Net= +83.4 | ALL: n= 600 WR=22.5% RR=4.52 PF=1.31 Net=+123.8 DD=20.7 Cal=1.00 PosM= 54% CL=24 PosY=6/6 Hold=38.8h
+  A1_EvM30Brk_LonNY07-17_Dual        | IS(21-24): n= 539 PF=1.12 Net= +42.1 DD=45.0 CL=31 y23=-16.9 | OOS(25-26): n=298 PF=1.65 Net=+120.8 | ALL: n= 837 WR=22.0% RR=4.61 PF=1.30 Net=+162.9 DD=45.0 Cal=0.60 PosM= 51% CL=31 PosY=5/6 Hold=36.8h
+  A1_EvM30Brk_Dual50_atrH1_8h        | IS(21-24): n=1128 PF=0.98 Net= -18.5 DD=95.5 CL=36 y23=-19.5 | OOS(25-26): n=573 PF=1.76 Net=+257.5 | ALL: n=1701 WR=20.7% RR=4.65 PF=1.21 Net=+239.0 DD=95.5 Cal=0.42 PosM= 60% CL=43 PosY=4/6 Hold=40.1h
+  A1_Hash_atrH1_2.0_H4               | IS(21-24): n= 430 PF=1.05 Net= +13.1 DD=40.0 CL=25 y23=-14.1 | OOS(25-26): n=238 PF=1.76 Net=+107.4 | ALL: n= 668 WR=21.4% RR=4.70 PF=1.28 Net=+120.6 DD=40.0 Cal=0.50 PosM= 57% CL=30 PosY=4/6 Hold=44.5h
+  A1_Hash_atrH4_1.0_H4               | IS(21-24): n= 435 PF=1.04 Net= +11.8 DD=40.7 CL=26 y23= -5.3 | OOS(25-26): n=238 PF=1.73 Net=+105.4 | ALL: n= 673 WR=21.4% RR=4.65 PF=1.27 Net=+117.2 DD=40.7 Cal=0.48 PosM= 53% CL=26 PosY=3/6 Hold=42.5h
+  A1_Hash_Pass0_atrH1_2.0            | IS(21-24): n= 128 PF=1.55 Net= +44.8 DD=14.9 CL=16 y23= +8.9 | OOS(25-26): n= 68 PF=1.44 Net= +19.4 | ALL: n= 196 WR=25.0% RR=4.53 PF=1.51 Net= +64.2 DD=14.9 Cal=0.72 PosM= 42% CL=16 PosY=4/6 Hold=49.0h
+
+  Top 4 Axis 1 Winners (strictly by IS 2021-2024 score):
+    score=+17.00 | A1_Fix1600_DualH4D1_atrH1
+    score=+11.38 | A1_EvPass0_DualH4D1_atrH1_8h
+    score=+10.09 | A1_EvM30Brk_Ovl12-17_Dual
+    score=+8.32 | A1_EvSarFlip_DualH4D1_CD8h
+
+=== AXIS 2: REGIME FILTERS ON TOP 3 AXIS 1 WINNERS (STRICTLY RANKED ON IS 2021-2024) ===
+  A1_Fix1600_DualH4D_NoReg           | IS(21-24): n= 301 PF=1.47 Net= +90.8 DD=18.5 CL=15 y23=+28.8 | OOS(25-26): n=182 PF=1.93 Net= +98.8 | ALL: n= 483 WR=26.1% RR=4.63 PF=1.63 Net=+189.6 DD=18.5 Cal=1.71 PosM= 56% CL=15 PosY=5/6 Hold=59.5h
+  A1_Fix1600_DualH4D_ER>=0.18        | IS(21-24): n= 188 PF=1.32 Net= +41.4 DD=15.8 CL=12 y23=+18.6 | OOS(25-26): n=114 PF=2.01 Net= +65.2 | ALL: n= 302 WR=25.5% RR=4.54 PF=1.55 Net=+106.5 DD=15.8 Cal=1.12 PosM= 46% CL=19 PosY=5/6 Hold=56.2h
+  A1_Fix1600_DualH4D_ER>=0.25        | IS(21-24): n= 143 PF=1.32 Net= +31.9 DD=12.4 CL=13 y23=+16.3 | OOS(25-26): n= 91 PF=2.11 Net= +55.9 | ALL: n= 234 WR=26.1% RR=4.50 PF=1.59 Net= +87.8 DD=12.7 Cal=1.15 PosM= 48% CL=15 PosY=5/6 Hold=53.7h
+  A1_Fix1600_DualH4D_ADX>=20         | IS(21-24): n= 202 PF=1.44 Net= +56.2 DD=17.3 CL=17 y23=+23.4 | OOS(25-26): n=137 PF=1.82 Net= +65.5 | ALL: n= 339 WR=25.1% RR=4.73 PF=1.58 Net=+121.7 DD=17.3 Cal=1.17 PosM= 52% CL=17 PosY=5/6 Hold=58.0h
+  A1_Fix1600_DualH4D_ADX>=25         | IS(21-24): n= 137 PF=1.37 Net= +33.6 DD=19.9 CL=17 y23=+16.9 | OOS(25-26): n=100 PF=1.66 Net= +39.1 | ALL: n= 237 WR=24.1% RR=4.69 PF=1.49 Net= +72.7 DD=19.9 Cal=0.61 PosM= 45% CL=17 PosY=4/6 Hold=57.4h
+  A1_Fix1600_DualH4D_Sep>=1.5        | IS(21-24): n= 236 PF=1.48 Net= +72.6 DD=23.5 CL=28 y23=+18.2 | OOS(25-26): n=163 PF=1.98 Net= +91.7 | ALL: n= 399 WR=26.3% RR=4.69 PF=1.67 Net=+164.3 DD=23.5 Cal=1.16 PosM= 47% CL=28 PosY=5/6 Hold=57.2h
+  A1_Fix1600_DualH4D_Chase<=3.0      | IS(21-24): n= 215 PF=1.67 Net= +86.2 DD=16.0 CL=21 y23=+17.2 | OOS(25-26): n=118 PF=1.75 Net= +54.0 | ALL: n= 333 WR=26.4% RR=4.73 PF=1.70 Net=+140.2 DD=16.0 Cal=1.46 PosM= 54% CL=21 PosY=6/6 Hold=63.6h
+  A1_Fix1600_DualH4D_ER20+Ch3.5      | IS(21-24): n= 118 PF=1.47 Net= +36.9 DD=12.3 CL=14 y23=+12.6 | OOS(25-26): n= 53 PF=2.24 Net= +37.1 | ALL: n= 171 WR=27.5% RR=4.45 PF=1.68 Net= +74.0 DD=12.3 Cal=1.01 PosM= 45% CL=14 PosY=6/6 Hold=57.7h
+  A1_Fix1600_DualH4D_ADX20+Ch3.5     | IS(21-24): n= 151 PF=1.68 Net= +60.8 DD=11.9 CL=14 y23=+16.7 | OOS(25-26): n= 87 PF=1.80 Net= +42.1 | ALL: n= 238 WR=26.5% RR=4.80 PF=1.73 Net=+102.8 DD=11.9 Cal=1.45 PosM= 51% CL=14 PosY=5/6 Hold=62.1h
+  A1_EvPass0_DualH4D_NoReg           | IS(21-24): n= 701 PF=1.27 Net=+123.5 DD=39.6 CL=26 y23=+31.9 | OOS(25-26): n=368 PF=1.37 Net= +92.2 | ALL: n=1069 WR=22.5% RR=4.50 PF=1.30 Net=+215.7 DD=39.6 Cal=0.91 PosM= 57% CL=26 PosY=6/6 Hold=41.6h
+  A1_EvPass0_DualH4D_ER>=0.18        | IS(21-24): n= 433 PF=1.13 Net= +38.0 DD=34.8 CL=28 y23= -6.7 | OOS(25-26): n=244 PF=1.41 Net= +67.9 | ALL: n= 677 WR=21.6% RR=4.47 PF=1.23 Net=+105.9 DD=34.8 Cal=0.51 PosM= 51% CL=28 PosY=5/6 Hold=39.3h
+  A1_EvPass0_DualH4D_ER>=0.25        | IS(21-24): n= 333 PF=1.01 Net=  +2.3 DD=34.6 CL=26 y23= -4.9 | OOS(25-26): n=190 PF=1.28 Net= +37.3 | ALL: n= 523 WR=19.9% RR=4.47 PF=1.11 Net= +39.6 DD=45.0 Cal=0.15 PosM= 42% CL=26 PosY=4/6 Hold=38.5h
+  A1_EvPass0_DualH4D_ADX>=20         | IS(21-24): n= 521 PF=1.29 Net= +99.0 DD=30.2 CL=31 y23=+32.7 | OOS(25-26): n=280 PF=1.44 Net= +81.6 | ALL: n= 801 WR=22.8% RR=4.53 PF=1.34 Net=+180.6 DD=30.2 Cal=1.00 PosM= 57% CL=31 PosY=6/6 Hold=43.5h
+  A1_EvPass0_DualH4D_ADX>=25         | IS(21-24): n= 358 PF=1.06 Net= +15.5 DD=30.7 CL=25 y23=+10.4 | OOS(25-26): n=219 PF=1.35 Net= +51.6 | ALL: n= 577 WR=20.5% RR=4.56 PF=1.17 Net= +67.1 DD=30.7 Cal=0.36 PosM= 46% CL=25 PosY=4/6 Hold=42.9h
+  A1_EvPass0_DualH4D_Sep>=1.5        | IS(21-24): n= 591 PF=1.22 Net= +88.9 DD=38.5 CL=25 y23=+10.1 | OOS(25-26): n=335 PF=1.33 Net= +75.7 | ALL: n= 926 WR=22.0% RR=4.47 PF=1.26 Net=+164.6 DD=38.5 Cal=0.71 PosM= 51% CL=25 PosY=6/6 Hold=39.1h
+  A1_EvPass0_DualH4D_Chase<=3.0      | IS(21-24): n= 617 PF=1.36 Net=+143.5 DD=41.4 CL=24 y23=+33.5 | OOS(25-26): n=313 PF=1.48 Net= +99.2 | ALL: n= 930 WR=23.7% RR=4.52 PF=1.40 Net=+242.6 DD=41.4 Cal=0.98 PosM= 56% CL=24 PosY=6/6 Hold=43.7h
+  A1_EvPass0_DualH4D_ER20+Ch3.5      | IS(21-24): n= 351 PF=1.30 Net= +69.1 DD=28.0 CL=25 y23= +6.6 | OOS(25-26): n=193 PF=1.41 Net= +53.0 | ALL: n= 544 WR=22.8% RR=4.54 PF=1.34 Net=+122.1 DD=28.0 Cal=0.73 PosM= 54% CL=25 PosY=6/6 Hold=42.9h
+  A1_EvPass0_DualH4D_ADX20+Ch3.5     | IS(21-24): n= 470 PF=1.46 Net=+137.2 DD=29.1 CL=28 y23=+42.5 | OOS(25-26): n=245 PF=1.50 Net= +80.3 | ALL: n= 715 WR=24.5% RR=4.54 PF=1.47 Net=+217.5 DD=29.1 Cal=1.25 PosM= 57% CL=28 PosY=6/6 Hold=45.6h
+  A1_EvM30Brk_Ovl12-_NoReg           | IS(21-24): n= 384 PF=1.16 Net= +40.3 DD=20.7 CL=24 y23=+12.1 | OOS(25-26): n=216 PF=1.61 Net= +83.4 | ALL: n= 600 WR=22.5% RR=4.52 PF=1.31 Net=+123.8 DD=20.7 Cal=1.00 PosM= 54% CL=24 PosY=6/6 Hold=38.8h
+  A1_EvM30Brk_Ovl12-_ER>=0.18        | IS(21-24): n= 226 PF=1.22 Net= +33.0 DD=22.2 CL=17 y23= +8.6 | OOS(25-26): n=142 PF=1.77 Net= +68.7 | ALL: n= 368 WR=23.9% RR=4.53 PF=1.42 Net=+101.7 DD=22.2 Cal=0.76 PosM= 47% CL=17 PosY=6/6 Hold=39.7h
+  A1_EvM30Brk_Ovl12-_ER>=0.25        | IS(21-24): n= 186 PF=1.32 Net= +39.3 DD=19.4 CL=13 y23= +5.4 | OOS(25-26): n=114 PF=1.81 Net= +56.4 | ALL: n= 300 WR=24.7% RR=4.58 PF=1.50 Net= +95.7 DD=19.4 Cal=0.82 PosM= 51% CL=17 PosY=6/6 Hold=41.2h
+  A1_EvM30Brk_Ovl12-_ADX>=20         | IS(21-24): n= 270 PF=0.99 Net=  -1.5 DD=29.7 CL=22 y23= +8.4 | OOS(25-26): n=157 PF=1.62 Net= +61.7 | ALL: n= 427 WR=20.8% RR=4.60 PF=1.21 Net= +60.3 DD=29.7 Cal=0.34 PosM= 46% CL=22 PosY=4/6 Hold=39.7h
+  A1_EvM30Brk_Ovl12-_ADX>=25         | IS(21-24): n= 174 PF=0.96 Net=  -5.2 DD=37.6 CL=23 y23= +1.8 | OOS(25-26): n=117 PF=1.49 Net= +36.2 | ALL: n= 291 WR=20.3% RR=4.55 PF=1.16 Net= +31.0 DD=37.6 Cal=0.14 PosM= 36% CL=23 PosY=4/6 Hold=38.5h
+  A1_EvM30Brk_Ovl12-_Sep>=1.5        | IS(21-24): n= 313 PF=1.11 Net= +23.5 DD=25.9 CL=22 y23= +4.3 | OOS(25-26): n=202 PF=1.43 Net= +57.3 | ALL: n= 515 WR=21.4% RR=4.55 PF=1.24 Net= +80.7 DD=25.9 Cal=0.52 PosM= 44% CL=22 PosY=5/6 Hold=37.5h
+  A1_EvM30Brk_Ovl12-_Chase<=3.0      | IS(21-24): n= 298 PF=1.26 Net= +50.4 DD=16.4 CL=21 y23= +8.6 | OOS(25-26): n=151 PF=1.63 Net= +61.0 | ALL: n= 449 WR=23.4% RR=4.53 PF=1.38 Net=+111.4 DD=17.3 Cal=1.07 PosM= 54% CL=21 PosY=6/6 Hold=40.8h
+  A1_EvM30Brk_Ovl12-_ER20+Ch3.5      | IS(21-24): n= 156 PF=1.31 Net= +31.4 DD=23.4 CL=17 y23= +1.8 | OOS(25-26): n= 77 PF=2.27 Net= +57.1 | ALL: n= 233 WR=26.2% RR=4.51 PF=1.60 Net= +88.5 DD=23.4 Cal=0.63 PosM= 51% CL=17 PosY=6/6 Hold=44.3h
+  A1_EvM30Brk_Ovl12-_ADX20+Ch3.5     | IS(21-24): n= 216 PF=1.02 Net=  +2.8 DD=29.8 CL=21 y23= +2.5 | OOS(25-26): n=107 PF=1.70 Net= +46.8 | ALL: n= 323 WR=21.1% RR=4.62 PF=1.23 Net= +49.6 DD=29.8 Cal=0.28 PosM= 46% CL=21 PosY=5/6 Hold=42.8h
+
+  Top 3 Axis 2 Winners (strictly by IS 2021-2024 score):
+    score=+19.09 | A1_Fix1600_DualH4D_Chase<=3.0
+    score=+17.66 | A1_Fix1600_DualH4D_ADX20+Ch3.5
+    score=+17.00 | A1_Fix1600_DualH4D_NoReg
+
+=== AXIS 3: PAYOFF ENGINEERING ON TOP 2 AXIS 2 WINNERS (RANKED STRICTLY ON IS 2021-2024) ===
+  A1_Fix1600_D_P0_TP4_BE2.0          | IS(21-24): n= 215 PF=1.67 Net= +86.2 DD=16.0 CL=21 y23=+17.2 | OOS(25-26): n=118 PF=1.75 Net= +54.0 | ALL: n= 333 WR=26.4% RR=4.73 PF=1.70 Net=+140.2 DD=16.0 Cal=1.46 PosM= 54% CL=21 PosY=6/6 Hold=63.6h
+  A1_Fix1600_D_P1_TP4_BE1.5          | IS(21-24): n= 217 PF=1.73 Net= +79.4 DD=13.5 CL=19 y23=+15.5 | OOS(25-26): n=118 PF=1.60 Net= +41.4 | ALL: n= 335 WR=32.2% RR=3.53 PF=1.68 Net=+120.8 DD=13.5 Cal=1.49 PosM= 53% CL=19 PosY=6/6 Hold=56.2h
+  A1_Fix1600_D_P2_TP4_BE1.2          | IS(21-24): n= 217 PF=1.91 Net= +84.4 DD=13.3 CL=19 y23=+13.4 | OOS(25-26): n=118 PF=1.55 Net= +35.0 | ALL: n= 335 WR=36.4% RR=3.08 PF=1.76 Net=+119.4 DD=13.3 Cal=1.50 PosM= 56% CL=19 PosY=6/6 Hold=52.1h
+  A1_Fix1600_D_P3_TP3_BE1.5          | IS(21-24): n= 219 PF=1.84 Net= +90.8 DD=10.7 CL=12 y23=+18.0 | OOS(25-26): n=118 PF=1.50 Net= +34.5 | ALL: n= 337 WR=39.2% RR=2.65 PF=1.71 Net=+125.3 DD=13.6 Cal=1.54 PosM= 57% CL=12 PosY=6/6 Hold=46.6h
+  A1_Fix1600_D_P4_TP5_BE1.5          | IS(21-24): n= 213 PF=1.60 Net= +64.7 DD=13.5 CL=19 y23=+19.4 | OOS(25-26): n=118 PF=1.64 Net= +44.3 | ALL: n= 331 WR=29.3% RR=3.90 PF=1.62 Net=+109.0 DD=13.5 Cal=1.34 PosM= 45% CL=19 PosY=6/6 Hold=69.8h
+  A1_Fix1600_D_P5_Part40@1.5+BE+TP4  | IS(21-24): n= 218 PF=1.66 Net= +70.1 DD=10.5 CL= 6 y23=+15.7 | OOS(25-26): n=118 PF=1.38 Net= +26.5 | ALL: n= 336 WR=49.7% RR=1.57 PF=1.55 Net= +96.6 DD=12.5 Cal=1.29 PosM= 59% CL=12 PosY=6/6 Hold=56.2h
+  A1_Fix1600_D_P6_Part50@1.5+BE+TP4  | IS(21-24): n= 218 PF=1.64 Net= +68.0 DD= 9.9 CL= 6 y23=+15.7 | OOS(25-26): n=118 PF=1.33 Net= +22.8 | ALL: n= 336 WR=49.7% RR=1.54 PF=1.52 Net= +90.8 DD=12.7 Cal=1.20 PosM= 59% CL=12 PosY=6/6 Hold=56.2h
+  A1_Fix1600_D_P7_Part50@1.5+BE+Tr1.5R@2.5 | IS(21-24): n= 218 PF=1.61 Net= +64.5 DD= 9.9 CL= 6 y23=+12.7 | OOS(25-26): n=118 PF=1.31 Net= +21.7 | ALL: n= 336 WR=49.7% RR=1.51 PF=1.49 Net= +86.2 DD=13.5 Cal=1.06 PosM= 60% CL=12 PosY=6/6 Hold=52.7h
+  A1_Fix1600_D_P8_Part40@2.0+BE+TP5  | IS(21-24): n= 211 PF=1.58 Net= +69.0 DD=11.0 CL= 6 y23=+21.6 | OOS(25-26): n=118 PF=1.61 Net= +43.1 | ALL: n= 329 WR=44.7% RR=1.97 PF=1.59 Net=+112.1 DD=12.1 Cal=1.54 PosM= 52% CL=12 PosY=6/6 Hold=77.4h
+  A1_Fix1600_D_P9_TP4_BE1.5+Stall24h<=0R | IS(21-24): n= 221 PF=1.81 Net= +70.5 DD=13.4 CL=18 y23=+18.1 | OOS(25-26): n=119 PF=1.21 Net= +13.7 | ALL: n= 340 WR=26.2% RR=4.37 PF=1.55 Net= +84.2 DD=16.1 Cal=0.87 PosM= 49% CL=18 PosY=6/6 Hold=41.8h
+  A1_Fix1600_D_P10_Part50@1.5+Stall24h<=0R | IS(21-24): n= 221 PF=1.63 Net= +53.5 DD=10.6 CL= 7 y23=+14.5 | OOS(25-26): n=119 PF=1.02 Net=  +1.3 | ALL: n= 340 WR=36.2% RR=2.41 PF=1.36 Net= +54.7 DD=15.9 Cal=0.58 PosM= 53% CL=12 PosY=5/6 Hold=41.8h
+  A1_Fix1600_D_P11_Part50@1.2+BE+TP3.5 | IS(21-24): n= 219 PF=1.90 Net= +80.9 DD= 8.4 CL= 7 y23=+19.8 | OOS(25-26): n=118 PF=1.24 Net= +15.1 | ALL: n= 337 WR=55.8% RR=1.29 PF=1.62 Net= +96.0 DD=12.5 Cal=1.28 PosM= 71% CL=12 PosY=5/6 Hold=47.5h
+  A1_Fix1600_D_P0_TP4_BE2.0          | IS(21-24): n= 151 PF=1.68 Net= +60.8 DD=11.9 CL=14 y23=+16.7 | OOS(25-26): n= 87 PF=1.80 Net= +42.1 | ALL: n= 238 WR=26.5% RR=4.80 PF=1.73 Net=+102.8 DD=11.9 Cal=1.45 PosM= 51% CL=14 PosY=5/6 Hold=62.1h
+  A1_Fix1600_D_P1_TP4_BE1.5          | IS(21-24): n= 151 PF=1.66 Net= +52.0 DD=10.7 CL=13 y23=+13.7 | OOS(25-26): n= 87 PF=1.71 Net= +36.0 | ALL: n= 238 WR=32.8% RR=3.44 PF=1.68 Net= +87.9 DD=10.7 Cal=1.37 PosM= 51% CL=13 PosY=6/6 Hold=56.4h
+  A1_Fix1600_D_P2_TP4_BE1.2          | IS(21-24): n= 151 PF=1.70 Net= +49.4 DD=10.7 CL=13 y23= +9.4 | OOS(25-26): n= 87 PF=1.69 Net= +32.4 | ALL: n= 238 WR=37.4% RR=2.84 PF=1.70 Net= +81.8 DD=10.7 Cal=1.27 PosM= 50% CL=13 PosY=6/6 Hold=52.0h
+  A1_Fix1600_D_P3_TP3_BE1.5          | IS(21-24): n= 151 PF=1.67 Net= +51.7 DD=10.7 CL=12 y23= +8.0 | OOS(25-26): n= 87 PF=1.51 Net= +26.1 | ALL: n= 238 WR=38.7% RR=2.55 PF=1.61 Net= +77.8 DD=10.7 Cal=1.22 PosM= 51% CL=12 PosY=6/6 Hold=48.4h
+  A1_Fix1600_D_P4_TP5_BE1.5          | IS(21-24): n= 151 PF=1.37 Net= +29.6 DD=19.4 CL=16 y23=+21.7 | OOS(25-26): n= 87 PF=1.84 Net= +42.7 | ALL: n= 238 WR=28.6% RR=3.88 PF=1.55 Net= +72.3 DD=19.4 Cal=0.62 PosM= 39% CL=16 PosY=5/6 Hold=71.0h
+  A1_Fix1600_D_P5_Part40@1.5+BE+TP4  | IS(21-24): n= 151 PF=1.58 Net= +44.4 DD= 9.5 CL= 5 y23=+12.0 | OOS(25-26): n= 87 PF=1.45 Net= +22.9 | ALL: n= 238 WR=48.3% RR=1.64 PF=1.53 Net= +67.4 DD= 9.5 Cal=1.18 PosM= 57% CL= 7 PosY=6/6 Hold=56.4h
+  A1_Fix1600_D_P6_Part50@1.5+BE+TP4  | IS(21-24): n= 151 PF=1.56 Net= +42.6 DD= 9.2 CL= 5 y23=+11.6 | OOS(25-26): n= 87 PF=1.39 Net= +19.7 | ALL: n= 238 WR=48.3% RR=1.59 PF=1.49 Net= +62.2 DD= 9.2 Cal=1.13 PosM= 58% CL= 7 PosY=6/6 Hold=56.4h
+  A1_Fix1600_D_P7_Part50@1.5+BE+Tr1.5R@2.5 | IS(21-24): n= 151 PF=1.55 Net= +41.8 DD= 9.7 CL= 5 y23=+10.6 | OOS(25-26): n= 87 PF=1.45 Net= +22.8 | ALL: n= 238 WR=48.3% RR=1.61 PF=1.51 Net= +64.6 DD= 9.7 Cal=1.11 PosM= 63% CL= 7 PosY=6/6 Hold=53.7h
+  A1_Fix1600_D_P8_Part40@2.0+BE+TP5  | IS(21-24): n= 150 PF=1.48 Net= +41.1 DD=10.9 CL= 6 y23=+24.1 | OOS(25-26): n= 87 PF=1.74 Net= +38.2 | ALL: n= 237 WR=44.3% RR=1.99 PF=1.58 Net= +79.4 DD=11.1 Cal=1.20 PosM= 46% CL= 7 PosY=6/6 Hold=77.7h
+  A1_Fix1600_D_P9_TP4_BE1.5+Stall24h<=0R | IS(21-24): n= 152 PF=1.61 Net= +39.6 DD= 9.3 CL=13 y23=+19.9 | OOS(25-26): n= 87 PF=1.20 Net=  +9.2 | ALL: n= 239 WR=24.7% RR=4.40 PF=1.44 Net= +48.8 DD=12.3 Cal=0.66 PosM= 44% CL=13 PosY=5/6 Hold=41.8h
+  A1_Fix1600_D_P10_Part50@1.5+Stall24h<=0R | IS(21-24): n= 152 PF=1.39 Net= +25.0 DD= 8.5 CL=11 y23=+13.5 | OOS(25-26): n= 87 PF=1.00 Net=  -0.2 | ALL: n= 239 WR=32.2% RR=2.58 PF=1.23 Net= +24.8 DD=11.2 Cal=0.37 PosM= 50% CL=11 PosY=5/6 Hold=41.8h
+  A1_Fix1600_D_P11_Part50@1.2+BE+TP3.5 | IS(21-24): n= 151 PF=1.64 Net= +43.5 DD= 7.8 CL= 5 y23= +9.8 | OOS(25-26): n= 87 PF=1.29 Net= +13.7 | ALL: n= 238 WR=53.4% RR=1.31 PF=1.50 Net= +57.2 DD= 7.8 Cal=1.22 PosM= 57% CL= 7 PosY=5/6 Hold=48.6h
+
+  Top 3 Iron v2 Candidates (strictly by IS 2021-2024 score):
+    score=+30.88 | A1_Fix1600_D_P11_Part50@1.2+BE+TP3.5
+      A1_Fix1600_D_P11_Part50@1.2+BE+TP3.5_S1.0x n= 337 WR=55.8% PF=1.62 Net=  +96.0 Ann=+16.0 DD= 12.5 Cal=1.28 CL=12 tpd=0.15 PosM= 71% m26>= 1 SL90= 50.0 PosY=5/6 | 2021:+13 2022:+39 2023:+20 2024:+9 2025:+17 2026:-2
+      A1_Fix1600_D_P11_Part50@1.2+BE+TP3.5_S1.5x n= 337 WR=55.8% PF=1.54 Net=  +85.4 Ann=+14.2 DD= 12.7 Cal=1.12 CL=12 tpd=0.15 PosM= 69% m26>= 1 SL90= 50.0 PosY=5/6 | 2021:+11 2022:+36 2023:+18 2024:+8 2025:+16 2026:-2
+      A1_Fix1600_D_P11_Part50@1.2+BE+TP3.5_S2.0x n= 337 WR=55.5% PF=1.47 Net=  +74.9 Ann=+12.5 DD= 13.0 Cal=0.96 CL=12 tpd=0.15 PosM= 67% m26>= 1 SL90= 50.0 PosY=5/6 | 2021:+9 2022:+33 2023:+15 2024:+6 2025:+15 2026:-3
+    score=+27.77 | A1_Fix1600_D_P3_TP3_BE1.5
+      A1_Fix1600_D_P3_TP3_BE1.5_S1.0x    n= 337 WR=39.2% PF=1.71 Net= +125.3 Ann=+20.9 DD= 13.6 Cal=1.54 CL=12 tpd=0.15 PosM= 57% m26>= 1 SL90= 50.0 PosY=6/6 | 2021:+27 2022:+36 2023:+18 2024:+10 2025:+25 2026:+9
+      A1_Fix1600_D_P3_TP3_BE1.5_S1.5x    n= 337 WR=35.3% PF=1.62 Net= +113.3 Ann=+18.9 DD= 14.0 Cal=1.35 CL=13 tpd=0.15 PosM= 57% m26>= 1 SL90= 50.0 PosY=6/6 | 2021:+23 2022:+33 2023:+16 2024:+8 2025:+24 2026:+9
+      A1_Fix1600_D_P3_TP3_BE1.5_S2.0x    n= 337 WR=33.2% PF=1.54 Net= +102.5 Ann=+17.1 DD= 14.3 Cal=1.19 CL=13 tpd=0.15 PosM= 57% m26>= 1 SL90= 50.0 PosY=6/6 | 2021:+21 2022:+30 2023:+13 2024:+7 2025:+23 2026:+8
+    score=+23.90 | A1_Fix1600_D_P6_Part50@1.5+BE+TP4
+      A1_Fix1600_D_P6_Part50@1.5+BE+TP4_S1.0x n= 336 WR=49.7% PF=1.52 Net=  +90.8 Ann=+15.1 DD= 12.7 Cal=1.20 CL=12 tpd=0.15 PosM= 59% m26>= 1 SL90= 50.0 PosY=6/6 | 2021:+9 2022:+36 2023:+16 2024:+7 2025:+16 2026:+7
+      A1_Fix1600_D_P6_Part50@1.5+BE+TP4_S1.5x n= 336 WR=49.7% PF=1.44 Net=  +79.1 Ann=+13.2 DD= 13.1 Cal=1.01 CL=12 tpd=0.15 PosM= 57% m26>= 1 SL90= 50.0 PosY=6/6 | 2021:+7 2022:+33 2023:+13 2024:+5 2025:+15 2026:+6
+      A1_Fix1600_D_P6_Part50@1.5+BE+TP4_S2.0x n= 336 WR=49.4% PF=1.37 Net=  +67.4 Ann=+11.2 DD= 13.5 Cal=0.83 CL=12 tpd=0.15 PosM= 57% m26>= 1 SL90= 50.0 PosY=6/6 | 2021:+5 2022:+30 2023:+10 2024:+3 2025:+13 2026:+6
+
+=== AXIS 4A: CROSS-ASSET GENERALIZATION (UNCHANGED TOP 2 IRON v2 RULES ON 5 ASSETS) ===
+
+  --- Candidate #1: A1_Fix1600_D_P11_Part50@1.2+BE+TP3.5 ---
+    XAUUSD_S1.0x                       n= 337 WR=55.8% PF=1.62 Net=  +96.0 Ann=+16.0 DD= 12.5 Cal=1.28 CL=12 tpd=0.15 PosM= 71% m26>= 1 SL90= 50.0 PosY=5/6 | 2021:+13 2022:+39 2023:+20 2024:+9 2025:+17 2026:-2
+    XAUUSD_S1.5x                       n= 337 WR=55.8% PF=1.54 Net=  +85.4 Ann=+14.2 DD= 12.7 Cal=1.12 CL=12 tpd=0.15 PosM= 69% m26>= 1 SL90= 50.0 PosY=5/6 | 2021:+11 2022:+36 2023:+18 2024:+8 2025:+16 2026:-2
+    XAUUSD_S2.0x                       n= 337 WR=55.5% PF=1.47 Net=  +74.9 Ann=+12.5 DD= 13.0 Cal=0.96 CL=12 tpd=0.15 PosM= 67% m26>= 1 SL90= 50.0 PosY=5/6 | 2021:+9 2022:+33 2023:+15 2024:+6 2025:+15 2026:-3
+    USTEC_S1.0x                        n= 328 WR=43.9% PF=0.95 Net=   -9.4 Ann= -1.6 DD= 28.4 Cal=-0.05 CL=11 tpd=0.15 PosM= 45% m26>= 1 SL90=361.8 PosY=3/6 | 2021:-3 2022:+8 2023:+4 2024:-14 2025:+1 2026:-5
+    USTEC_S1.5x                        n= 328 WR=43.3% PF=0.91 Net=  -17.1 Ann= -2.8 DD= 30.5 Cal=-0.09 CL=11 tpd=0.15 PosM= 45% m26>= 1 SL90=362.1 PosY=3/6 | 2021:-4 2022:+4 2023:+3 2024:-15 2025:+0 2026:-5
+    USTEC_S2.0x                        n= 328 WR=43.0% PF=0.88 Net=  -23.1 Ann= -3.9 DD= 32.7 Cal=-0.12 CL=11 tpd=0.15 PosM= 44% m26>= 1 SL90=362.3 PosY=2/6 | 2021:-5 2022:+2 2023:+2 2024:-16 2025:-1 2026:-5
+    BTCUSD_S1.0x                       n= 540 WR=40.4% PF=0.74 Net=  -89.1 Ann=-14.9 DD= 96.0 Cal=-0.15 CL= 9 tpd=0.25 PosM= 32% m26>= 4 SL90=1379.5 PosY=0/6 | 2021:-23 2022:-21 2023:-16 2024:-19 2025:-10 2026:-0
+    BTCUSD_S1.5x                       n= 540 WR=39.8% PF=0.66 Net= -119.5 Ann=-19.9 DD=125.8 Cal=-0.16 CL= 9 tpd=0.25 PosM= 29% m26>= 4 SL90=1382.0 PosY=0/6 | 2021:-26 2022:-31 2023:-24 2024:-22 2025:-12 2026:-5
+    BTCUSD_S2.0x                       n= 540 WR=39.1% PF=0.61 Net= -146.2 Ann=-24.4 DD=151.9 Cal=-0.16 CL=17 tpd=0.25 PosM= 24% m26>= 4 SL90=1384.5 PosY=0/6 | 2021:-29 2022:-39 2023:-33 2024:-24 2025:-14 2026:-8
+    XAGUSD_S1.0x                       n= 335 WR=44.5% PF=0.98 Net=   -4.5 Ann= -0.7 DD= 36.1 Cal=-0.02 CL= 7 tpd=0.15 PosM= 44% m26>= 2 SL90=  2.3 PosY=3/6 | 2021:-10 2022:+17 2023:-1 2024:-16 2025:+1 2026:+6
+    XAGUSD_S1.5x                       n= 335 WR=44.5% PF=0.87 Net=  -27.6 Ann= -4.6 DD= 46.9 Cal=-0.10 CL= 7 tpd=0.15 PosM= 43% m26>= 2 SL90=  2.3 PosY=2/6 | 2021:-14 2022:+12 2023:-7 2024:-20 2025:-3 2026:+5
+    XAGUSD_S2.0x                       n= 335 WR=44.2% PF=0.77 Net=  -50.3 Ann= -8.4 DD= 65.9 Cal=-0.13 CL= 7 tpd=0.15 PosM= 41% m26>= 2 SL90=  2.3 PosY=2/6 | 2021:-18 2022:+6 2023:-11 2024:-24 2025:-7 2026:+4
+    USDJPY_S1.0x                       n= 385 WR=46.0% PF=0.93 Net=  -16.1 Ann= -2.7 DD= 31.8 Cal=-0.08 CL=10 tpd=0.18 PosM= 44% m26>= 2 SL90=  0.6 PosY=1/6 | 2021:-1 2022:+9 2023:-4 2024:-3 2025:-9 2026:-8
+    USDJPY_S1.5x                       n= 385 WR=45.5% PF=0.83 Net=  -38.9 Ann= -6.5 DD= 46.9 Cal=-0.14 CL=10 tpd=0.18 PosM= 38% m26>= 2 SL90=  0.6 PosY=1/6 | 2021:-8 2022:+8 2023:-6 2024:-9 2025:-11 2026:-13
+    USDJPY_S2.0x                       n= 385 WR=45.5% PF=0.76 Net=  -58.4 Ann= -9.7 DD= 61.3 Cal=-0.16 CL=10 tpd=0.18 PosM= 36% m26>= 2 SL90=  0.6 PosY=1/6 | 2021:-12 2022:+5 2023:-9 2024:-13 2025:-13 2026:-16
+
+  --- Candidate #2: A1_Fix1600_D_P3_TP3_BE1.5 ---
+    XAUUSD_S1.0x                       n= 337 WR=39.2% PF=1.71 Net= +125.3 Ann=+20.9 DD= 13.6 Cal=1.54 CL=12 tpd=0.15 PosM= 57% m26>= 1 SL90= 50.0 PosY=6/6 | 2021:+27 2022:+36 2023:+18 2024:+10 2025:+25 2026:+9
+    XAUUSD_S1.5x                       n= 337 WR=35.3% PF=1.62 Net= +113.3 Ann=+18.9 DD= 14.0 Cal=1.35 CL=13 tpd=0.15 PosM= 57% m26>= 1 SL90= 50.0 PosY=6/6 | 2021:+23 2022:+33 2023:+16 2024:+8 2025:+24 2026:+9
+    XAUUSD_S2.0x                       n= 337 WR=33.2% PF=1.54 Net= +102.5 Ann=+17.1 DD= 14.3 Cal=1.19 CL=13 tpd=0.15 PosM= 57% m26>= 1 SL90= 50.0 PosY=6/6 | 2021:+21 2022:+30 2023:+13 2024:+7 2025:+23 2026:+8
+    USTEC_S1.0x                        n= 328 WR=40.9% PF=1.02 Net=   +3.6 Ann= +0.6 DD= 23.4 Cal=0.03 CL=11 tpd=0.15 PosM= 44% m26>= 1 SL90=361.4 PosY=4/6 | 2021:-5 2022:+6 2023:+9 2024:-11 2025:+1 2026:+3
+    USTEC_S1.5x                        n= 328 WR=40.9% PF=0.99 Net=   -1.2 Ann= -0.2 DD= 24.5 Cal=-0.01 CL=11 tpd=0.15 PosM= 44% m26>= 1 SL90=361.6 PosY=4/6 | 2021:-6 2022:+5 2023:+8 2024:-12 2025:+0 2026:+3
+    USTEC_S2.0x                        n= 328 WR=39.6% PF=0.97 Net=   -6.0 Ann= -1.0 DD= 25.6 Cal=-0.04 CL=11 tpd=0.15 PosM= 44% m26>= 1 SL90=361.9 PosY=3/6 | 2021:-7 2022:+5 2023:+7 2024:-13 2025:-1 2026:+2
+    BTCUSD_S1.0x                       n= 537 WR=25.5% PF=0.82 Net=  -65.3 Ann=-10.9 DD= 75.0 Cal=-0.14 CL=20 tpd=0.25 PosM= 36% m26>= 4 SL90=1379.5 PosY=1/6 | 2021:-24 2022:-24 2023:-1 2024:-13 2025:-7 2026:+4
+    BTCUSD_S1.5x                       n= 537 WR=22.0% PF=0.76 Net=  -94.0 Ann=-15.7 DD=102.9 Cal=-0.15 CL=20 tpd=0.25 PosM= 36% m26>= 4 SL90=1382.0 PosY=1/6 | 2021:-27 2022:-34 2023:-9 2024:-16 2025:-9 2026:+1
+    BTCUSD_S2.0x                       n= 537 WR=20.5% PF=0.69 Net= -127.9 Ann=-21.3 DD=134.9 Cal=-0.16 CL=20 tpd=0.25 PosM= 32% m26>= 4 SL90=1384.5 PosY=0/6 | 2021:-30 2022:-47 2023:-17 2024:-19 2025:-11 2026:-3
+    XAGUSD_S1.0x                       n= 333 WR=27.3% PF=1.01 Net=   +1.4 Ann= +0.2 DD= 43.8 Cal=0.01 CL=15 tpd=0.15 PosM= 40% m26>= 2 SL90=  2.3 PosY=2/6 | 2021:-10 2022:+17 2023:-3 2024:-14 2025:-2 2026:+14
+    XAGUSD_S1.5x                       n= 333 WR=25.8% PF=0.89 Net=  -24.3 Ann= -4.1 DD= 58.4 Cal=-0.07 CL=15 tpd=0.15 PosM= 34% m26>= 2 SL90=  2.3 PosY=2/6 | 2021:-15 2022:+14 2023:-10 2024:-18 2025:-7 2026:+12
+    XAGUSD_S2.0x                       n= 333 WR=25.5% PF=0.82 Net=  -43.6 Ann= -7.3 DD= 69.8 Cal=-0.10 CL=15 tpd=0.15 PosM= 33% m26>= 2 SL90=  2.3 PosY=2/6 | 2021:-19 2022:+11 2023:-12 2024:-23 2025:-12 2026:+11
+    USDJPY_S1.0x                       n= 382 WR=25.1% PF=0.92 Net=  -19.3 Ann= -3.2 DD= 47.7 Cal=-0.07 CL=27 tpd=0.17 PosM= 45% m26>= 2 SL90=  0.6 PosY=2/6 | 2021:+1 2022:+13 2023:-1 2024:-9 2025:-11 2026:-12
+    USDJPY_S1.5x                       n= 382 WR=22.3% PF=0.85 Net=  -41.4 Ann= -6.9 DD= 59.6 Cal=-0.12 CL=36 tpd=0.17 PosM= 44% m26>= 2 SL90=  0.6 PosY=1/6 | 2021:-4 2022:+10 2023:-4 2024:-13 2025:-13 2026:-17
+    USDJPY_S2.0x                       n= 381 WR=22.0% PF=0.78 Net=  -64.1 Ann=-10.7 DD= 72.5 Cal=-0.15 CL=36 tpd=0.17 PosM= 42% m26>= 2 SL90=  0.6 PosY=1/6 | 2021:-13 2022:+10 2023:-7 2024:-16 2025:-15 2026:-22
+
+=== AXIS 4B: FLAGSHIP TRIO + IRON v1 / v2 CORRELATION & PORTFOLIO PAIRING (2021-2026) ===
+  Daily R Corr  : Trio vs Iron_v1 = +0.123 | Trio vs Iron_v2(A1_Fix1600_D_P11_Part50@1.2+BE+TP3.5) = +0.171
+  Monthly R Corr: Trio vs Iron_v1 = +0.359 | Trio vs Iron_v2(A1_Fix1600_D_P11_Part50@1.2+BE+TP3.5) = +0.059
+  Flagship Trio's 6 Worst Months vs Iron v1 & Iron v2:
+    2021-03: Trio=  -7.1R | Iron_v1=  +0.8R | Iron_v2=  +0.8R | Trio+v2=  -6.3R
+    2024-10: Trio=  -6.1R | Iron_v1=  +5.6R | Iron_v2=  +4.1R | Trio+v2=  -1.9R
+    2021-07: Trio=  -5.4R | Iron_v1=  +2.1R | Iron_v2=  -3.7R | Trio+v2=  -9.0R
+    2022-03: Trio=  -5.2R | Iron_v1=  -4.4R | Iron_v2=  +6.6R | Trio+v2=  +1.3R
+    2024-08: Trio=  -4.3R | Iron_v1=  +6.8R | Iron_v2=  +6.4R | Trio+v2=  +2.1R
+    2022-01: Trio=  -4.0R | Iron_v1=  +5.1R | Iron_v2=  +5.7R | Trio+v2=  +1.7R
+  2026 Q4 (Oct-Dec 2026) Trio vs Iron v1 & Iron v2:
+    2026-10: Trio=  +1.9R | Iron_v1=  +2.5R | Iron_v2=  +2.1R | Trio+v2=  +4.0R
+    2026-11: Trio=  +1.3R | Iron_v1= +17.0R | Iron_v2=  -4.1R | Trio+v2=  -2.8R
+    2026-12: Trio=  +0.8R | Iron_v1=  +8.8R | Iron_v2=  -6.5R | Trio+v2=  -5.7R
+
+  Synchronous Portfolio Comparison (2021-2026, Base / Stress 1.5x / Stress 2.0x):
+    Trio_Solo_cap3_S1.0x               n=2180 Net= +227.4 Ann6= +37.9 DD= 11.3 Cal=3.37 tpd=0.99 PosM=69% WstM=-7.1 CL= 6 maxOpen=3/3.0R skipCap=0 scale=0 | 2021:+25 2022:+14 2023:+23 2024:+34 2025:+51 2026:+80
+    Trio_Solo_cap3_S1.5x               n=2177 Net= +195.8 Ann6= +32.6 DD= 12.6 Cal=2.59 tpd=0.99 PosM=68% WstM=-7.6 CL=14 maxOpen=3/3.0R skipCap=0 scale=0 | 2021:+19 2022:+8 2023:+15 2024:+28 2025:+48 2026:+78
+    Trio_Solo_cap3_S2.0x               n=2178 Net= +165.0 Ann6= +27.5 DD= 16.6 Cal=1.65 tpd=0.99 PosM=65% WstM=-8.0 CL=14 maxOpen=3/3.0R skipCap=0 scale=0 | 2021:+13 2022:+3 2023:+10 2024:+20 2025:+43 2026:+75
+    Trio+IronV1_cap4_S1.0x             n=2857 Net= +312.9 Ann6= +52.1 DD= 42.5 Cal=1.23 tpd=1.30 PosM=60% WstM=-10.5 CL=10 maxOpen=4/4.0R skipCap=6 scale=0 | 2021:+43 2022:+29 2023:-12 2024:+51 2025:+69 2026:+132
+    Trio+IronV1_cap4_S1.5x             n=2853 Net= +256.6 Ann6= +42.8 DD= 55.9 Cal=0.76 tpd=1.30 PosM=56% WstM=-11.7 CL=23 maxOpen=4/4.0R skipCap=7 scale=0 | 2021:+31 2022:+22 2023:-25 2024:+36 2025:+64 2026:+129
+    Trio+IronV1_cap4_S2.0x             n=2854 Net= +207.3 Ann6= +34.6 DD= 71.0 Cal=0.49 tpd=1.30 PosM=56% WstM=-12.6 CL=23 maxOpen=4/4.0R skipCap=7 scale=0 | 2021:+21 2022:+15 2023:-35 2024:+25 2025:+57 2026:+124
+    Trio+IronV2_cap4_S1.0x             n=2477 Net= +309.2 Ann6= +51.5 DD= 12.0 Cal=4.28 tpd=1.13 PosM=78% WstM=-9.0 CL= 6 maxOpen=4/4.0R skipCap=40 scale=0 | 2021:+35 2022:+47 2023:+43 2024:+39 2025:+66 2026:+79
+    Trio+IronV2_cap4_S1.5x             n=2474 Net= +267.6 Ann6= +44.6 DD= 12.5 Cal=3.57 tpd=1.13 PosM=74% WstM=-9.7 CL= 6 maxOpen=4/4.0R skipCap=40 scale=0 | 2021:+27 2022:+38 2023:+33 2024:+31 2025:+61 2026:+77
+    Trio+IronV2_cap4_S2.0x             n=2475 Net= +226.8 Ann6= +37.8 DD= 13.7 Cal=2.76 tpd=1.13 PosM=69% WstM=-10.4 CL=10 maxOpen=4/4.0R skipCap=40 scale=0 | 2021:+20 2022:+30 2023:+25 2024:+22 2025:+56 2026:+74
+    Trio+IronV2_0.5x_cap4_S1.0x        n=2517 Net= +275.3 Ann6= +45.9 DD=  9.8 Cal=4.69 tpd=1.15 PosM=69% WstM=-7.2 CL= 6 maxOpen=5/4.0R skipCap=0 scale=0 | 2021:+32 2022:+34 2023:+33 2024:+39 2025:+60 2026:+79
+    Trio+IronV2_0.5x_cap4_S1.5x        n=2514 Net= +238.5 Ann6= +39.8 DD= 10.7 Cal=3.70 tpd=1.15 PosM=68% WstM=-7.8 CL= 6 maxOpen=5/4.0R skipCap=0 scale=0 | 2021:+25 2022:+26 2023:+24 2024:+32 2025:+56 2026:+77
+    Trio+IronV2_0.5x_cap4_S2.0x        n=2515 Net= +202.5 Ann6= +33.7 DD= 11.7 Cal=2.88 tpd=1.15 PosM=68% WstM=-8.4 CL=10 maxOpen=5/4.0R skipCap=0 scale=0 | 2021:+18 2022:+20 2023:+17 2024:+23 2025:+51 2026:+74

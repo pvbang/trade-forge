@@ -204,7 +204,12 @@ void QN_UbsaManage(double bid, double ask, double atrD1)
          bool better = (curSL <= 0.0) ||
                        ((dir > 0) && (cand > curSL + 0.4 * g_blTickSize - 1e-9)) ||
                        ((dir < 0) && (cand < curSL - 0.4 * g_blTickSize + 1e-9));
-         if(better) BL_ModifySLTP(tk, cand, curTP, false, true);
+         if(better)
+         {
+            bool isBeCross = (curSL <= 0.0 || (dir > 0 ? curSL < entry - 1e-9 : curSL > entry + 1e-9)) &&
+                             (dir > 0 ? cand >= entry - 1e-9 : cand <= entry + 1e-9);
+            BL_ModifySLTP(tk, cand, curTP, false, true, isBeCross);
+         }
       }
    }
 }
@@ -329,7 +334,8 @@ void QN_UbsaTick(datetime now)
          if(lots <= 0.0) continue;
          if(!BL_MoneyOk(isBuy, lots, entry)) continue;
          ulong ord = 0;
-         if(BL_SendStop(isBuy, lots, entry, sl, tp, magic, "QN|UBSA" + IntegerToString(grp), 0, ord) && ord != 0)
+         string cmt = "QN|UBSA" + IntegerToString(grp) + ((riskMult < 0.99) ? "S" : "");
+         if(BL_SendStop(isBuy, lots, entry, sl, tp, magic, cmt, 0, ord) && ord != 0)
          {
             g_ubsaPend[slot] = ord;
             g_ubsaPendPrice[slot] = entry;

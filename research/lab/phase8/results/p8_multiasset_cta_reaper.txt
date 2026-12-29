@@ -1,0 +1,159 @@
+=================================================================================================================================================
+PHASE 8 PILLAR 3C: CTA TREND FOLLOWING, REAPER-ATR, NO-BE MEAN REVERSION & OVERNIGHT DRIFT (14 NON-XAU MARKETS)
+=================================================================================================================================================
+
+--- XAGUSD (Metals) ---
+  XAGUSD_CTA_H4Donch40_1x        n= 222 WR=44.1% PF=0.90 Net= -12.4 DD=28.4 Cal=-0.07 CL= 7 | Stag=2190d CLM= 4 0WinM=11(E 0) PosM=45.8% R60=41.3% | 26JO= -7.4 26ND= +0.2 | 2/6 21:-10 22:-8 23:-5 24:+4 25:+8 26:-1 | S2x:PF=0.81 Net=  -26 (2/6)
+  XAGUSD_CTA_H4Donch60_1x        n= 168 WR=45.8% PF=1.03 Net=  +3.0 DD=15.9 Cal=0.03 CL= 6 | Stag=1820d CLM= 5 0WinM=18(E 2) PosM=45.8% R60=44.6% | 26JO= -1.3 26ND= -0.7 | 4/6 21:+0 22:-7 23:+4 24:-2 25:+6 26:+2 | S2x:PF=0.92 Net=   -8 (3/6)
+  XAGUSD_CTA_D1Donch20_1x        n=  60 WR=40.0% PF=0.78 Net=  -7.5 DD=15.5 Cal=-0.08 CL= 7 | Stag=2190d CLM= 4 0WinM=49(E25) PosM=25.0% R60=30.5% | 26JO= -1.0 26ND= +4.1 | 2/6 21:-4 22:-1 23:-5 24:-3 25:+3 26:+1 | S2x:PF=0.72 Net=  -10 (2/6)
+  XAGUSD_CTA_H4DualDonch_1x      n= 141 WR=45.4% PF=1.13 Net=  +9.9 DD=15.6 Cal=0.11 CL= 5 | Stag=1739d CLM= 4 0WinM=26(E 9) PosM=43.1% R60=49.2% | 26JO= -3.3 26ND= +3.1 | 3/6 21:-1 22:-0 23:-7 24:+1 25:+13 26:+5 | S2x:PF=1.02 Net=   +2 (2/6)
+
+--- GBPJPY (FX) ---
+  GBPJPY_CTA_H4Donch40_1x        n= 197 WR=46.7% PF=0.97 Net=  -2.9 DD=23.1 Cal=-0.02 CL= 9 | Stag=799d CLM=10 0WinM=16(E 1) PosM=43.1% R60=43.8% | 26JO= +1.7 26ND= -0.8 | 2/6 21:-0 22:+9 23:-3 24:+10 25:-16 26:-3 | S2x:PF=0.90 Net=  -10 (2/6)
+  GBPJPY_CTA_H4Donch60_1x        n= 156 WR=41.0% PF=0.91 Net=  -7.5 DD=22.5 Cal=-0.06 CL=11 | Stag=1557d CLM= 9 0WinM=25(E 1) PosM=38.9% R60=42.5% | 26JO= +1.0 26ND= -0.7 | 3/6 21:+2 22:+6 23:-2 24:+7 25:-12 26:-9 | S2x:PF=0.87 Net=  -11 (3/6)
+  GBPJPY_CTA_D1Donch20_1x        n=  63 WR=31.7% PF=0.57 Net= -14.6 DD=16.5 Cal=-0.15 CL= 9 | Stag=2135d CLM= 4 0WinM=54(E28) PosM=18.1% R60=25.1% | 26JO= +0.2 26ND= -0.0 | 1/6 21:-5 22:-3 23:-1 24:+2 25:-5 26:-3 | S2x:PF=0.55 Net=  -15 (1/6)
+  GBPJPY_CTA_H4DualDonch_1x      n= 141 WR=42.6% PF=0.85 Net= -11.6 DD=22.6 Cal=-0.09 CL=14 | Stag=840d CLM= 7 0WinM=25(E 2) PosM=45.8% R60=38.8% | 26JO= +1.3 26ND= -0.1 | 3/6 21:+2 22:-4 23:+1 24:+5 25:-12 26:-4 | S2x:PF=0.80 Net=  -15 (2/6)
+  GBPJPY_ReaperATR_8sub_1x       n=1784 WR=70.0% PF=0.82 Net= -52.4 DD=104.7 Cal=-0.08 CL=14 | Stag=1353d CLM=12 0WinM= 0(E 0) PosM=37.5% R60=35.9% | 26JO= -1.1 26ND= -1.6 | 2/6 21:+15 22:+32 23:-13 24:-28 25:-37 26:-22 | S2x:PF=0.59 Net= -154 (1/6)
+  GBPJPY_MR_D1_RSI2_NoBE_1x      n=  77 WR=61.0% PF=1.24 Net=  +5.0 DD= 4.7 Cal=0.18 CL= 3 | Stag=1011d CLM= 4 0WinM=34(E21) PosM=40.3% R60=47.7% | 26JO= -0.0 26ND= +1.0 | 4/6 21:-1 22:-3 23:+3 24:+1 25:+2 26:+3 | S2x:PF=1.18 Net=   +4 (4/6)
+  GBPJPY_MR_H4_BB25_NoBE_1x      n= 354 WR=43.5% PF=0.82 Net= -39.5 DD=52.6 Cal=-0.12 CL=11 | Stag=2156d CLM= 6 0WinM= 4(E 0) PosM=51.4% R60=41.8% | 26JO= -0.7 26ND= +1.2 | 3/6 21:-18 22:-7 23:+0 24:-21 25:+6 26:+0 | S2x:PF=0.77 Net=  -49 (1/6)
+
+--- EURJPY (FX) ---
+  EURJPY_CTA_H4Donch40_1x        n= 207 WR=47.8% PF=0.83 Net= -18.3 DD=23.4 Cal=-0.13 CL= 5 | Stag=1612d CLM= 7 0WinM=11(E 0) PosM=38.9% R60=37.0% | 26JO= -1.2 26ND= -2.2 | 2/6 21:-3 22:+3 23:-6 24:+8 25:-8 26:-13 | S2x:PF=0.78 Net=  -24 (2/6)
+  EURJPY_CTA_H4Donch60_1x        n= 151 WR=45.7% PF=0.94 Net=  -4.5 DD=17.1 Cal=-0.04 CL= 8 | Stag=826d CLM= 6 0WinM=23(E 2) PosM=36.1% R60=42.9% | 26JO= +0.5 26ND= -1.2 | 2/6 21:-1 22:+8 23:-1 24:+7 25:-7 26:-10 | S2x:PF=0.88 Net=   -9 (2/6)
+  EURJPY_CTA_D1Donch20_1x        n=  62 WR=32.3% PF=0.47 Net= -20.4 DD=21.0 Cal=-0.16 CL= 9 | Stag=2134d CLM= 5 0WinM=53(E24) PosM=25.0% R60=29.1% | 26JO= -1.0 26ND= -1.2 | 2/6 21:-4 22:-6 23:-5 24:+1 25:+2 26:-8 | S2x:PF=0.45 Net=  -21 (2/6)
+  EURJPY_CTA_H4DualDonch_1x      n= 152 WR=40.8% PF=0.76 Net= -19.1 DD=21.9 Cal=-0.15 CL=13 | Stag=840d CLM= 7 0WinM=28(E 4) PosM=40.3% R60=38.8% | 26JO= -3.3 26ND= -1.2 | 2/6 21:-5 22:+3 23:-3 24:+6 25:-9 26:-12 | S2x:PF=0.72 Net=  -23 (2/6)
+  EURJPY_MR_D1_RSI2_NoBE_1x      n=  68 WR=45.6% PF=0.71 Net=  -6.6 DD= 8.5 Cal=-0.13 CL= 6 | Stag=2190d CLM= 3 0WinM=44(E27) PosM=29.2% R60=36.8% | 26JO= -0.5 26ND= +0.3 | 2/6 21:-1 22:-6 23:+2 24:-3 25:+1 26:-0 | S2x:PF=0.68 Net=   -8 (2/6)
+  EURJPY_MR_H4_BB25_NoBE_1x      n= 356 WR=41.6% PF=0.73 Net= -59.6 DD=61.1 Cal=-0.16 CL=12 | Stag=2151d CLM= 5 0WinM= 8(E 0) PosM=36.1% R60=33.8% | 26JO= -2.4 26ND= -1.0 | 1/6 21:-21 22:-12 23:+7 24:-20 25:-3 26:-12 | S2x:PF=0.69 Net=  -71 (1/6)
+
+--- USDJPY (FX) ---
+  USDJPY_CTA_H4Donch40_1x        n= 206 WR=50.5% PF=1.14 Net= +14.7 DD=19.1 Cal=0.13 CL= 7 | Stag=878d CLM= 4 0WinM=11(E 3) PosM=47.2% R60=50.9% | 26JO= -0.0 26ND= -1.5 | 2/6 21:-2 22:+28 23:-4 24:+8 25:-12 26:-5 | S2x:PF=1.09 Net=  +10 (2/6)
+  USDJPY_CTA_H4Donch60_1x        n= 157 WR=53.5% PF=1.23 Net= +16.3 DD=11.3 Cal=0.24 CL= 6 | Stag=741d CLM= 4 0WinM=18(E 6) PosM=50.0% R60=49.7% | 26JO= -0.2 26ND= -0.6 | 3/6 21:-5 22:+24 23:-4 24:+8 25:-7 26:+1 | S2x:PF=1.17 Net=  +13 (3/6)
+  USDJPY_CTA_D1Donch20_1x        n=  67 WR=43.3% PF=0.99 Net=  -0.4 DD= 8.4 Cal=-0.01 CL= 5 | Stag=1119d CLM= 3 0WinM=45(E22) PosM=30.6% R60=43.4% | 26JO= +1.1 26ND= +0.0 | 2/6 21:-5 22:+6 23:-2 24:+4 25:-3 26:-1 | S2x:PF=0.96 Net=   -1 (2/6)
+  USDJPY_CTA_H4DualDonch_1x      n= 148 WR=52.0% PF=1.29 Net= +20.7 DD=10.6 Cal=0.32 CL= 9 | Stag=501d CLM= 5 0WinM=21(E 8) PosM=40.3% R60=57.4% | 26JO= +0.8 26ND= +0.6 | 5/6 21:+2 22:+17 23:+3 24:+6 25:+2 26:-9 | S2x:PF=1.24 Net=  +17 (5/6)
+  USDJPY_ReaperATR_8sub_1x       n=1750 WR=64.5% PF=0.92 Net= -21.0 DD=52.6 Cal=-0.07 CL=17 | Stag=2081d CLM= 5 0WinM= 0(E 0) PosM=51.4% R60=49.4% | 26JO= +5.9 26ND= -0.6 | 2/6 21:-11 22:+12 23:+9 24:-18 25:-9 26:-4 | S2x:PF=0.70 Net= -102 (0/6)
+  USDJPY_MR_D1_RSI2_NoBE_1x      n=  71 WR=52.1% PF=1.14 Net=  +2.8 DD= 5.3 Cal=0.09 CL= 4 | Stag=1543d CLM= 3 0WinM=44(E28) PosM=34.7% R60=48.6% | 26JO= -1.6 26ND= +0.0 | 3/6 21:+3 22:-1 23:+1 24:-2 25:+5 26:-2 | S2x:PF=1.10 Net=   +2 (3/6)
+  USDJPY_MR_H4_BB25_NoBE_1x      n= 342 WR=44.7% PF=0.89 Net= -22.6 DD=29.4 Cal=-0.13 CL=10 | Stag=2136d CLM= 4 0WinM= 7(E 0) PosM=54.2% R60=42.7% | 26JO= -1.7 26ND= -1.0 | 1/6 21:-8 22:-15 23:+10 24:-6 25:-2 26:-1 | S2x:PF=0.85 Net=  -31 (1/6)
+
+--- GBPUSD (FX) ---
+  GBPUSD_CTA_H4Donch40_1x        n= 210 WR=44.3% PF=0.74 Net= -30.8 DD=43.6 Cal=-0.12 CL= 8 | Stag=1557d CLM= 8 0WinM=11(E 0) PosM=40.3% R60=34.5% | 26JO= -0.1 26ND= +2.9 | 2/6 21:+1 22:+2 23:-13 24:-8 25:-9 26:-3 | S2x:PF=0.71 Net=  -35 (2/6)
+  GBPUSD_CTA_H4Donch60_1x        n= 164 WR=43.3% PF=0.79 Net= -18.7 DD=25.4 Cal=-0.12 CL= 8 | Stag=1557d CLM= 8 0WinM=15(E 2) PosM=38.9% R60=40.4% | 26JO= -2.5 26ND= +2.0 | 1/6 21:-6 22:+7 23:-12 24:-2 25:-1 26:-4 | S2x:PF=0.75 Net=  -22 (1/6)
+  GBPUSD_CTA_D1Donch20_1x        n=  66 WR=37.9% PF=0.54 Net= -15.6 DD=17.5 Cal=-0.15 CL= 7 | Stag=2135d CLM= 3 0WinM=48(E23) PosM=23.6% R60=32.4% | 26JO= -1.4 26ND= +0.0 | 1/6 21:-3 22:+1 23:-1 24:-5 25:-2 26:-5 | S2x:PF=0.53 Net=  -16 (1/6)
+  GBPUSD_CTA_H4DualDonch_1x      n= 144 WR=43.1% PF=0.86 Net= -10.9 DD=20.8 Cal=-0.09 CL= 6 | Stag=1557d CLM= 6 0WinM=25(E 4) PosM=45.8% R60=39.4% | 26JO= -0.9 26ND= +2.3 | 3/6 21:-4 22:+9 23:-12 24:+0 25:+2 26:-6 | S2x:PF=0.83 Net=  -14 (2/6)
+  GBPUSD_MR_D1_RSI2_NoBE_1x      n=  72 WR=38.9% PF=0.78 Net=  -3.9 DD= 9.3 Cal=-0.07 CL= 7 | Stag=1030d CLM= 3 0WinM=49(E25) PosM=26.4% R60=27.1% | 26JO= -1.5 26ND= +1.5 | 3/6 21:+1 22:+1 23:+1 24:-0 25:-4 26:-2 | S2x:PF=0.74 Net=   -5 (3/6)
+  GBPUSD_MR_H4_BB25_NoBE_1x      n= 354 WR=49.2% PF=1.07 Net= +13.5 DD=15.9 Cal=0.14 CL= 8 | Stag=950d CLM= 4 0WinM= 1(E 0) PosM=59.7% R60=55.2% | 26JO= +1.9 26ND= +0.4 | 3/6 21:+3 22:-5 23:+11 24:-0 25:-2 26:+6 | S2x:PF=1.02 Net=   +5 (3/6)
+
+--- EURUSD (FX) ---
+  EURUSD_CTA_H4Donch40_1x        n= 207 WR=44.0% PF=0.72 Net= -33.4 DD=37.4 Cal=-0.15 CL= 6 | Stag=2080d CLM= 5 0WinM=10(E 1) PosM=40.3% R60=32.0% | 26JO= -6.0 26ND= +3.2 | 1/6 21:-9 22:-6 23:-5 24:-9 25:+1 26:-6 | S2x:PF=0.69 Net=  -38 (1/6)
+  EURUSD_CTA_H4Donch60_1x        n= 159 WR=42.8% PF=0.76 Net= -21.2 DD=30.0 Cal=-0.12 CL= 7 | Stag=2080d CLM= 5 0WinM=15(E 3) PosM=44.4% R60=38.7% | 26JO= +3.0 26ND= +2.3 | 1/6 21:-4 22:-1 23:-4 24:-11 25:-3 26:+2 | S2x:PF=0.73 Net=  -25 (1/6)
+  EURUSD_CTA_D1Donch20_1x        n=  66 WR=39.4% PF=0.65 Net= -10.6 DD=13.9 Cal=-0.13 CL=10 | Stag=2121d CLM= 5 0WinM=48(E22) PosM=23.6% R60=31.2% | 26JO= +3.6 26ND= +0.0 | 2/6 21:-2 22:-3 23:+0 24:-6 25:-2 26:+2 | S2x:PF=0.62 Net=  -11 (2/6)
+  EURUSD_CTA_H4DualDonch_1x      n= 154 WR=42.9% PF=0.75 Net= -20.3 DD=21.4 Cal=-0.16 CL= 6 | Stag=2121d CLM= 4 0WinM=21(E 2) PosM=41.7% R60=38.6% | 26JO= -4.2 26ND= +0.8 | 1/6 21:-5 22:-1 23:-6 24:-6 25:+4 26:-7 | S2x:PF=0.72 Net=  -24 (1/6)
+  EURUSD_MR_D1_RSI2_NoBE_1x      n=  80 WR=41.2% PF=0.71 Net=  -7.1 DD=10.9 Cal=-0.11 CL= 7 | Stag=1452d CLM= 6 0WinM=42(E21) PosM=30.6% R60=37.9% | 26JO= -1.7 26ND= +0.0 | 2/6 21:+1 22:+2 23:-1 24:-1 25:-1 26:-6 | S2x:PF=0.67 Net=   -8 (2/6)
+  EURUSD_MR_H4_BB25_NoBE_1x      n= 370 WR=44.9% PF=0.89 Net= -23.3 DD=28.1 Cal=-0.14 CL=10 | Stag=2190d CLM= 5 0WinM= 3(E 0) PosM=55.6% R60=48.9% | 26JO= -4.9 26ND= +2.5 | 3/6 21:-13 22:+4 23:+5 24:-14 25:+0 26:-6 | S2x:PF=0.84 Net=  -36 (2/6)
+
+--- AUDUSD (FX) ---
+  AUDUSD_CTA_H4Donch40_1x        n= 220 WR=40.5% PF=0.60 Net= -51.2 DD=58.8 Cal=-0.15 CL= 8 | Stag=1857d CLM= 9 0WinM=18(E 1) PosM=37.5% R60=30.4% | 26JO= +1.4 26ND= +1.2 | 1/6 21:+1 22:-9 23:-11 24:-8 25:-20 26:-3 | S2x:PF=0.57 Net=  -57 (0/6)
+  AUDUSD_CTA_H4Donch60_1x        n= 188 WR=30.9% PF=0.51 Net= -61.2 DD=65.1 Cal=-0.16 CL=12 | Stag=1857d CLM=11 0WinM=28(E 1) PosM=30.6% R60=26.3% | 26JO= -1.6 26ND= +3.1 | 0/6 21:-2 22:-9 23:-15 24:-8 25:-23 26:-4 | S2x:PF=0.48 Net=  -66 (0/6)
+  AUDUSD_CTA_D1Donch20_1x        n=  60 WR=33.3% PF=0.53 Net= -15.0 DD=18.9 Cal=-0.13 CL= 9 | Stag=2135d CLM= 6 0WinM=52(E18) PosM=26.4% R60=26.1% | 26JO= +1.3 26ND= +2.8 | 1/6 21:-3 22:-1 23:-4 24:-3 25:-5 26:+1 | S2x:PF=0.51 Net=  -16 (1/6)
+  AUDUSD_CTA_H4DualDonch_1x      n= 149 WR=35.6% PF=0.66 Net= -30.4 DD=40.5 Cal=-0.13 CL=10 | Stag=1857d CLM= 8 0WinM=27(E 4) PosM=36.1% R60=28.8% | 26JO= -1.7 26ND= +4.9 | 2/6 21:+1 22:-8 23:-12 24:-10 25:-6 26:+5 | S2x:PF=0.63 Net=  -35 (1/6)
+  AUDUSD_MR_D1_RSI2_NoBE_1x      n=  72 WR=38.9% PF=0.71 Net=  -5.7 DD= 7.8 Cal=-0.12 CL= 8 | Stag=1501d CLM= 4 0WinM=49(E26) PosM=26.4% R60=36.7% | 26JO= -0.0 26ND= -0.3 | 1/6 21:-1 22:+3 23:-1 24:-4 25:-1 26:-1 | S2x:PF=0.66 Net=   -7 (1/6)
+  AUDUSD_MR_H4_BB25_NoBE_1x      n= 345 WR=48.7% PF=1.01 Net=  +2.2 DD=29.0 Cal=0.01 CL=11 | Stag=604d CLM= 6 0WinM= 7(E 0) PosM=55.6% R60=51.8% | 26JO= -7.8 26ND= -1.1 | 3/6 21:-12 22:+15 23:+18 24:-8 25:+9 26:-20 | S2x:PF=0.95 Net=   -9 (3/6)
+
+--- USDCAD (FX) ---
+  USDCAD_CTA_H4Donch40_1x        n= 203 WR=45.8% PF=0.81 Net= -21.4 DD=42.0 Cal=-0.08 CL=11 | Stag=1896d CLM= 7 0WinM=16(E 0) PosM=44.4% R60=41.7% | 26JO= +0.3 26ND= -3.2 | 3/6 21:+9 22:-10 23:+4 24:-8 25:-20 26:+4 | S2x:PF=0.76 Net=  -27 (3/6)
+  USDCAD_CTA_H4Donch60_1x        n= 157 WR=37.6% PF=0.78 Net= -19.7 DD=40.7 Cal=-0.08 CL=12 | Stag=1891d CLM= 6 0WinM=25(E 1) PosM=44.4% R60=42.4% | 26JO= +6.5 26ND= +2.1 | 3/6 21:+3 22:-15 23:+2 24:-2 25:-21 26:+13 | S2x:PF=0.75 Net=  -23 (3/6)
+  USDCAD_CTA_D1Donch20_1x        n=  65 WR=33.8% PF=0.48 Net= -20.3 DD=28.3 Cal=-0.12 CL=11 | Stag=1956d CLM=10 0WinM=52(E21) PosM=23.6% R60=27.7% | 26JO= +5.3 26ND= +0.2 | 1/6 21:-1 22:-6 23:-8 24:-3 25:-6 26:+4 | S2x:PF=0.45 Net=  -22 (1/6)
+  USDCAD_CTA_H4DualDonch_1x      n= 149 WR=35.6% PF=0.64 Net= -30.6 DD=37.7 Cal=-0.14 CL=11 | Stag=1927d CLM= 6 0WinM=29(E 2) PosM=38.9% R60=35.5% | 26JO= +0.3 26ND= +2.0 | 3/6 21:+1 22:-19 23:-9 24:+0 25:-4 26:+0 | S2x:PF=0.61 Net=  -34 (1/6)
+  USDCAD_MR_D1_RSI2_NoBE_1x      n=  74 WR=37.8% PF=0.59 Net=  -9.3 DD=13.0 Cal=-0.12 CL= 5 | Stag=1567d CLM= 3 0WinM=48(E22) PosM=27.8% R60=32.3% | 26JO= -0.2 26ND= +0.2 | 2/6 21:+0 22:+3 23:-3 24:-2 25:-3 26:-4 | S2x:PF=0.54 Net=  -11 (2/6)
+  USDCAD_MR_H4_BB25_NoBE_1x      n= 333 WR=43.5% PF=0.78 Net= -45.3 DD=64.2 Cal=-0.12 CL=14 | Stag=1430d CLM= 7 0WinM= 8(E 0) PosM=48.6% R60=36.4% | 26JO= -4.9 26ND= -3.3 | 2/6 21:+4 22:+9 23:-6 24:-7 25:-22 26:-24 | S2x:PF=0.72 Net=  -62 (2/6)
+
+--- USTEC (Indices) ---
+  USTEC_CTA_H4Donch40_1x         n= 216 WR=51.4% PF=1.04 Net=  +4.0 DD=13.4 Cal=0.05 CL= 6 | Stag=1279d CLM= 5 0WinM= 6(E 0) PosM=45.8% R60=51.0% | 26JO= -0.3 26ND= -1.1 | 3/6 21:+7 22:-4 23:-2 24:+6 25:+2 26:-6 | S2x:PF=1.00 Net=   +0 (3/6)
+  USTEC_CTA_H4Donch60_1x         n= 160 WR=53.1% PF=1.14 Net= +10.6 DD= 9.6 Cal=0.18 CL= 4 | Stag=654d CLM= 4 0WinM=13(E 1) PosM=48.6% R60=52.6% | 26JO= -0.9 26ND= -1.6 | 3/6 21:+8 22:-3 23:+6 24:+7 25:-2 26:-5 | S2x:PF=1.10 Net=   +7 (3/6)
+  USTEC_CTA_D1Donch20_1x         n=  56 WR=57.1% PF=1.49 Net= +11.8 DD= 5.0 Cal=0.39 CL= 5 | Stag=442d CLM= 3 0WinM=44(E30) PosM=36.1% R60=51.4% | 26JO= -1.0 26ND= +0.0 | 4/6 21:-2 22:+2 23:+4 24:+6 25:+2 26:-0 | S2x:PF=1.47 Net=  +11 (4/6)
+  USTEC_CTA_H4DualDonch_1x       n= 148 WR=53.4% PF=1.11 Net=  +7.4 DD=13.1 Cal=0.09 CL= 5 | Stag=1284d CLM= 6 0WinM=14(E 2) PosM=50.0% R60=53.4% | 26JO= -2.3 26ND= +0.9 | 4/6 21:+0 22:-6 23:+3 24:+5 25:+6 26:-1 | S2x:PF=1.06 Net=   +4 (3/6)
+  USTEC_ReaperATR_8sub_1x        n=1605 WR=84.4% PF=1.11 Net= +27.1 DD=36.0 Cal=0.13 CL= 7 | Stag=997d CLM= 8 0WinM= 0(E 0) PosM=45.8% R60=51.2% | 26JO=+10.2 26ND= -7.2 | 3/6 21:+29 22:+2 23:-9 24:+23 25:-8 26:-9 | S2x:PF=0.95 Net=  -14 (2/6)
+  USTEC_MR_D1_RSI2_NoBE_1x       n=  57 WR=57.9% PF=1.74 Net=  +8.2 DD= 1.9 Cal=0.71 CL= 3 | Stag=532d CLM= 2 0WinM=48(E38) PosM=27.8% R60=39.5% | 26JO= +1.5 26ND= +0.0 | 5/6 21:+2 22:-1 23:+3 24:+2 25:+1 26:+1 | S2x:PF=1.70 Net=   +8 (5/6)  <== CANDIDATE
+  USTEC_MR_H4_BB25_NoBE_1x       n= 335 WR=45.7% PF=1.01 Net=  +1.2 DD=16.5 Cal=0.01 CL=11 | Stag=1673d CLM= 5 0WinM= 3(E 0) PosM=54.2% R60=42.9% | 26JO= +2.8 26ND= +0.4 | 2/6 21:-8 22:-1 23:-2 24:-1 25:+12 26:+1 | S2x:PF=0.98 Net=   -3 (2/6)
+  USTEC_Idx_Overnight_D1_1x      n= 761 WR=52.3% PF=1.08 Net=  +6.9 DD= 6.2 Cal=0.18 CL=11 | Stag=797d CLM= 3 0WinM=12(E 8) PosM=44.4% R60=47.4% | 26JO= -1.9 26ND= -0.2 | 3/6 21:-0 22:-3 23:+4 24:+3 25:+4 26:-1 | S2x:PF=0.99 Net=   -1 (3/6)
+
+--- US30 (Indices) ---
+  US30_CTA_H4Donch40_1x          n= 218 WR=47.2% PF=0.82 Net= -20.2 DD=23.4 Cal=-0.14 CL= 6 | Stag=2190d CLM= 6 0WinM=10(E 1) PosM=38.9% R60=37.8% | 26JO= -4.4 26ND= +0.4 | 3/6 21:-4 22:-6 23:+2 24:+1 25:+2 26:-14 | S2x:PF=0.80 Net=  -24 (2/6)
+  US30_CTA_H4Donch60_1x          n= 174 WR=44.3% PF=0.80 Net= -19.8 DD=27.5 Cal=-0.12 CL= 5 | Stag=1557d CLM= 4 0WinM=12(E 3) PosM=45.8% R60=39.0% | 26JO= -5.2 26ND= +2.4 | 2/6 21:-6 22:-4 23:+7 24:+1 25:-2 26:-17 | S2x:PF=0.77 Net=  -23 (2/6)
+  US30_CTA_D1Donch20_1x          n=  56 WR=57.1% PF=1.09 Net=  +2.2 DD= 9.0 Cal=0.04 CL= 5 | Stag=1557d CLM= 2 0WinM=42(E27) PosM=38.9% R60=47.6% | 26JO= +1.1 26ND= -0.7 | 5/6 21:-8 22:+2 23:+2 24:+0 25:+5 26:+1 | S2x:PF=1.08 Net=   +2 (5/6)
+  US30_CTA_H4DualDonch_1x        n= 138 WR=49.3% PF=1.06 Net=  +4.2 DD=12.6 Cal=0.06 CL= 8 | Stag=953d CLM= 6 0WinM=15(E 3) PosM=47.2% R60=48.7% | 26JO= -2.4 26ND= +3.2 | 3/6 21:-3 22:-4 23:+8 24:+5 25:+3 26:-6 | S2x:PF=1.04 Net=   +3 (3/6)
+  US30_ReaperATR_8sub_1x         n=1757 WR=84.9% PF=0.99 Net=  -2.0 DD=65.0 Cal=-0.01 CL= 9 | Stag=2087d CLM= 4 0WinM= 0(E 0) PosM=47.2% R60=43.3% | 26JO=+23.2 26ND= +0.6 | 3/6 21:-5 22:+4 23:-30 24:-3 25:+9 26:+22 | S2x:PF=0.78 Net=  -63 (2/6)
+  US30_MR_D1_RSI2_NoBE_1x        n=  71 WR=59.2% PF=1.59 Net=  +8.7 DD= 2.3 Cal=0.64 CL= 3 | Stag=499d CLM= 3 0WinM=42(E30) PosM=31.9% R60=48.5% | 26JO= +0.9 26ND= +0.0 | 4/6 21:+2 22:-1 23:-1 24:+3 25:+3 26:+2 | S2x:PF=1.54 Net=   +8 (4/6)
+  US30_MR_H4_BB25_NoBE_1x        n= 321 WR=43.0% PF=0.90 Net= -17.9 DD=38.2 Cal=-0.08 CL=12 | Stag=2143d CLM= 8 0WinM= 5(E 0) PosM=48.6% R60=38.7% | 26JO= +5.2 26ND= +1.6 | 2/6 21:-11 22:-4 23:-18 24:-1 25:+7 26:+10 | S2x:PF=0.87 Net=  -25 (2/6)
+  US30_Idx_Overnight_D1_1x       n= 765 WR=52.5% PF=0.99 Net=  -0.5 DD= 5.0 Cal=-0.02 CL= 7 | Stag=962d CLM= 4 0WinM=10(E 9) PosM=44.4% R60=43.5% | 26JO= +0.5 26ND= +0.0 | 3/6 21:-2 22:+2 23:-0 24:+0 25:-2 26:+1 | S2x:PF=0.90 Net=   -8 (2/6)
+
+--- US500 (Indices) ---
+  US500_CTA_H4Donch40_1x         n= 218 WR=43.6% PF=0.69 Net= -38.2 DD=39.3 Cal=-0.16 CL= 7 | Stag=1877d CLM= 6 0WinM=10(E 1) PosM=38.9% R60=34.0% | 26JO= -6.2 26ND= -1.3 | 1/6 21:-6 22:-6 23:-5 24:+2 25:-7 26:-16 | S2x:PF=0.66 Net=  -43 (1/6)
+  US500_CTA_H4Donch60_1x         n= 170 WR=36.5% PF=0.67 Net= -31.7 DD=32.8 Cal=-0.16 CL= 8 | Stag=2190d CLM= 8 0WinM=21(E 3) PosM=40.3% R60=37.9% | 26JO= -9.0 26ND= +1.2 | 2/6 21:-9 22:-0 23:+2 24:+3 25:-9 26:-19 | S2x:PF=0.65 Net=  -35 (2/6)
+  US500_CTA_D1Donch20_1x         n=  61 WR=37.7% PF=0.75 Net=  -7.7 DD= 9.2 Cal=-0.14 CL= 6 | Stag=1294d CLM= 5 0WinM=51(E28) PosM=26.4% R60=36.9% | 26JO= -3.3 26ND= -1.0 | 3/6 21:-4 22:-1 23:+1 24:+1 25:+3 26:-8 | S2x:PF=0.73 Net=   -8 (3/6)
+  US500_CTA_H4DualDonch_1x       n= 147 WR=41.5% PF=0.79 Net= -16.8 DD=24.0 Cal=-0.12 CL= 9 | Stag=2081d CLM= 4 0WinM=21(E 2) PosM=40.3% R60=40.4% | 26JO= -1.9 26ND= +0.6 | 2/6 21:+1 22:-7 23:-5 24:+1 25:-1 26:-5 | S2x:PF=0.75 Net=  -20 (2/6)
+  US500_MR_D1_RSI2_NoBE_1x       n=  51 WR=54.9% PF=1.85 Net=  +8.4 DD= 2.4 Cal=0.59 CL= 5 | Stag=797d CLM= 4 0WinM=48(E37) PosM=29.2% R60=39.1% | 26JO= -0.3 26ND= +0.0 | 5/6 21:+1 22:-2 23:+0 24:+6 25:+1 26:+2 | S2x:PF=1.76 Net=   +8 (5/6)  <== CANDIDATE
+  US500_MR_H4_BB25_NoBE_1x       n= 345 WR=45.5% PF=0.94 Net= -11.3 DD=28.3 Cal=-0.07 CL= 7 | Stag=1618d CLM= 5 0WinM= 4(E 0) PosM=55.6% R60=46.6% | 26JO= +4.4 26ND= -1.7 | 3/6 21:+2 22:+8 23:-11 24:-5 25:-6 26:+2 | S2x:PF=0.89 Net=  -21 (2/6)
+  US500_Idx_Overnight_D1_1x      n= 816 WR=53.3% PF=0.92 Net=  -7.7 DD=10.1 Cal=-0.13 CL= 8 | Stag=2072d CLM= 5 0WinM= 7(E 6) PosM=40.3% R60=40.6% | 26JO= -0.3 26ND= +0.0 | 1/6 21:-4 22:-1 23:-2 24:-1 25:+2 26:-2 | S2x:PF=0.78 Net=  -22 (0/6)
+
+--- DE30 (Indices) ---
+  DE30_CTA_H4Donch40_1x          n= 204 WR=47.5% PF=0.89 Net= -11.9 DD=22.4 Cal=-0.09 CL= 6 | Stag=2190d CLM= 5 0WinM=11(E 1) PosM=44.4% R60=45.1% | 26JO= +1.0 26ND= +3.1 | 2/6 21:-11 22:-1 23:-1 24:+1 25:-2 26:+3 | S2x:PF=0.83 Net=  -20 (1/6)
+  DE30_CTA_H4Donch60_1x          n= 158 WR=43.0% PF=0.80 Net= -17.8 DD=17.8 Cal=-0.17 CL= 6 | Stag=2190d CLM= 4 0WinM=21(E 3) PosM=36.1% R60=41.0% | 26JO= -2.8 26ND= -0.8 | 3/6 21:-10 22:-1 23:+2 24:+3 25:+2 26:-13 | S2x:PF=0.77 Net=  -21 (2/6)
+  DE30_CTA_D1Donch20_1x          n=  58 WR=32.8% PF=0.56 Net= -15.9 DD=17.1 Cal=-0.15 CL= 7 | Stag=2067d CLM= 5 0WinM=56(E28) PosM=18.1% R60=29.8% | 26JO= -2.1 26ND= -1.0 | 1/6 21:-4 22:-5 23:-4 24:+3 25:-2 26:-4 | S2x:PF=0.55 Net=  -17 (1/6)
+  DE30_CTA_H4DualDonch_1x        n= 131 WR=41.2% PF=0.80 Net= -14.0 DD=19.0 Cal=-0.12 CL= 8 | Stag=1401d CLM= 9 0WinM=29(E 8) PosM=34.7% R60=41.1% | 26JO= +1.0 26ND= -1.0 | 2/6 21:-3 22:-6 23:+6 24:+2 25:-9 26:-4 | S2x:PF=0.77 Net=  -17 (2/6)
+  DE30_ReaperATR_8sub_1x         n=1733 WR=81.3% PF=1.03 Net=  +8.3 DD=37.2 Cal=0.04 CL= 9 | Stag=1305d CLM= 4 0WinM= 0(E 0) PosM=48.6% R60=50.7% | 26JO= +5.4 26ND= -3.2 | 4/6 21:+1 22:+8 23:-1 24:-25 25:+23 26:+4 | S2x:PF=0.71 Net=  -94 (1/6)
+  DE30_MR_D1_RSI2_NoBE_1x        n=  60 WR=50.0% PF=0.68 Net=  -6.1 DD= 6.1 Cal=-0.17 CL= 5 | Stag=2190d CLM= 3 0WinM=48(E35) PosM=25.0% R60=33.6% | 26JO= +0.5 26ND= +0.0 | 2/6 21:-4 22:-0 23:+0 24:+0 25:-0 26:-2 | S2x:PF=0.64 Net=   -7 (1/6)
+  DE30_MR_H4_BB25_NoBE_1x        n= 318 WR=48.7% PF=1.08 Net= +13.4 DD=17.0 Cal=0.13 CL= 8 | Stag=1763d CLM= 7 0WinM= 5(E 0) PosM=55.6% R60=51.8% | 26JO= +0.9 26ND= -0.7 | 5/6 21:+6 22:+1 23:-15 24:+8 25:+2 26:+12 | S2x:PF=1.03 Net=   +5 (5/6)
+  DE30_Idx_Overnight_D1_1x       n= 792 WR=46.6% PF=0.76 Net= -19.7 DD=22.4 Cal=-0.15 CL=12 | Stag=2001d CLM= 8 0WinM= 9(E 4) PosM=26.4% R60=25.7% | 26JO= -0.3 26ND= -0.1 | 0/6 21:-3 22:-3 23:-2 24:-6 25:-1 26:-5 | S2x:PF=0.62 Net=  -35 (0/6)
+
+--- BTCUSD (Crypto) ---
+  BTCUSD_CTA_H4Donch40_1x        n= 247 WR=50.2% PF=1.24 Net= +28.3 DD= 9.6 Cal=0.49 CL= 5 | Stag=310d CLM= 3 0WinM= 5(E 1) PosM=48.6% R60=63.2% | 26JO= +1.9 26ND= +0.8 | 6/6 21:+5 22:+2 23:+12 24:+6 25:+2 26:+2 | S2x:PF=1.19 Net=  +23 (6/6)
+  BTCUSD_CTA_H4Donch60_1x        n= 202 WR=46.5% PF=1.15 Net= +15.9 DD=11.8 Cal=0.23 CL= 8 | Stag=779d CLM= 4 0WinM=11(E 1) PosM=44.4% R60=58.0% | 26JO= -2.7 26ND= +0.4 | 5/6 21:+3 22:+3 23:+7 24:+5 25:+0 26:-3 | S2x:PF=1.11 Net=  +11 (5/6)
+  BTCUSD_CTA_D1Donch20_1x        n=  75 WR=46.7% PF=1.35 Net= +13.2 DD= 7.4 Cal=0.30 CL= 5 | Stag=911d CLM= 4 0WinM=39(E14) PosM=37.5% R60=48.5% | 26JO= +0.3 26ND= +0.6 | 5/6 21:+0 22:+0 23:+5 24:+1 25:-4 26:+11 | S2x:PF=1.33 Net=  +12 (4/6)  <== CANDIDATE
+  BTCUSD_CTA_H4DualDonch_1x      n= 180 WR=46.7% PF=1.21 Net= +18.9 DD=11.1 Cal=0.28 CL= 6 | Stag=408d CLM= 5 0WinM=14(E 1) PosM=50.0% R60=57.6% | 26JO= -4.6 26ND= -1.7 | 4/6 21:+6 22:-1 23:+6 24:+10 25:+2 26:-4 | S2x:PF=1.17 Net=  +16 (4/6)
+  BTCUSD_ReaperATR_8sub_1x       n=2629 WR=79.9% PF=1.23 Net= +87.2 DD=37.7 Cal=0.39 CL=29 | Stag=856d CLM= 4 0WinM= 0(E 0) PosM=55.6% R60=64.5% | 26JO= +0.0 26ND=+11.8 | 5/6 21:+10 22:+36 23:+4 24:+27 25:-4 26:+14 | S2x:PF=0.95 Net=  -21 (2/6)
+
+--- ETHUSD (Crypto) ---
+  ETHUSD_CTA_H4Donch40_1x        n= 267 WR=48.7% PF=1.19 Net= +25.9 DD=13.8 Cal=0.31 CL= 6 | Stag=649d CLM= 3 0WinM= 5(E 2) PosM=56.9% R60=55.9% | 26JO= +1.4 26ND= -1.0 | 3/6 21:-1 22:-3 23:+9 24:+6 25:+16 26:-1 | S2x:PF=1.11 Net=  +16 (3/6)
+  ETHUSD_CTA_H4Donch60_1x        n= 220 WR=49.1% PF=1.13 Net= +14.1 DD= 7.7 Cal=0.30 CL= 6 | Stag=447d CLM= 3 0WinM=11(E 2) PosM=51.4% R60=55.3% | 26JO= -1.9 26ND= -2.0 | 4/6 21:-6 22:+7 23:+2 24:+8 25:+7 26:-2 | S2x:PF=1.06 Net=   +7 (4/6)
+  ETHUSD_CTA_D1Donch20_1x        n=  73 WR=41.1% PF=0.96 Net=  -1.6 DD=13.3 Cal=-0.02 CL= 7 | Stag=1619d CLM= 5 0WinM=42(E13) PosM=40.3% R60=46.4% | 26JO= +1.5 26ND= +1.6 | 3/6 21:+2 22:-2 23:+0 24:-3 25:-3 26:+4 | S2x:PF=0.94 Net=   -2 (2/6)
+  ETHUSD_CTA_H4DualDonch_1x      n= 200 WR=43.0% PF=1.07 Net=  +8.1 DD=16.9 Cal=0.08 CL= 7 | Stag=1183d CLM= 5 0WinM=14(E 3) PosM=40.3% R60=43.5% | 26JO= -0.1 26ND= -3.1 | 3/6 21:-6 22:-4 23:+7 24:+6 25:+12 26:-7 | S2x:PF=1.00 Net=   -0 (3/6)
+  ETHUSD_ReaperATR_8sub_1x       n=2528 WR=80.5% PF=1.47 Net=+160.1 DD=27.2 Cal=0.98 CL=15 | Stag=590d CLM= 2 0WinM= 0(E 0) PosM=66.7% R60=70.4% | 26JO= +2.2 26ND= +0.9 | 5/6 21:+51 22:+43 23:-6 24:+2 25:+44 26:+26 | S2x:PF=1.08 Net=  +33 (4/6)
+
+=================================================================================================================================================
+UNIVERSAL ZERO-RETUNED MULTI-ASSET CTA TREND BASKETS (CAP=4.0R, BASE 1.0x & STRESS 2.0x)
+=================================================================================================================================================
+
+  --- CTA_H4Donch40 ---
+    FX_JPY(USD/GBP/EURJPY)_1x      n= 609 WR=48.4% PF=0.98 Net=  -5.4 DD=57.6 Cal=-0.02 CL=10 | Stag=741d CLM= 7 0WinM= 2(E 0) PosM=40.3% R60=43.3% | 26JO= +0.4 26ND= -4.5 | 2/6 21:-5 22:+41 23:-11 24:+27 25:-36 26:-21 | S2x:PF=0.93 Net=  -23 Cal=-0.06 (2/6)
+    Indices(USTEC/US30/DE30)_1x    n= 638 WR=48.7% PF=0.92 Net= -28.1 DD=44.2 Cal=-0.11 CL= 8 | Stag=2166d CLM= 5 0WinM= 1(E 0) PosM=38.9% R60=38.7% | 26JO= -3.7 26ND= +2.3 | 2/6 21:-8 22:-11 23:-1 24:+7 25:+2 26:-17 | S2x:PF=0.87 Net=  -43 Cal=-0.14 (1/6)
+    Crypto(BTC/ETH)_1x             n= 514 WR=49.4% PF=1.21 Net= +54.2 DD=13.5 Cal=0.67 CL= 9 | Stag=450d CLM= 3 0WinM= 1(E 0) PosM=58.3% R60=59.1% | 26JO= +3.3 26ND= -0.2 | 5/6 21:+4 22:-1 23:+21 24:+12 25:+17 26:+1 | S2x:PF=1.15 Net=  +40 Cal=0.41 (4/6)
+    CrossAsset6(JPY+Idx+Cry)_1x    n=1173 WR=49.7% PF=1.07 Net= +39.7 DD=22.3 Cal=0.30 CL=10 | Stag=589d CLM= 3 0WinM= 0(E 0) PosM=48.6% R60=55.3% | 26JO= +6.5 26ND= +1.7 | 3/6 21:-7 22:+18 23:+4 24:+30 25:-3 26:-3 | S2x:PF=1.01 Net=   +4 Cal=0.02 (2/6)
+    All14_NonXAU_1x                n=1424 WR=48.9% PF=1.00 Net=  -0.4 DD=54.1 Cal=-0.00 CL=14 | Stag=1125d CLM= 6 0WinM= 0(E 0) PosM=48.6% R60=53.1% | 26JO= -6.7 26ND= +2.5 | 3/6 21:-1 22:+6 23:-7 24:+21 25:+10 26:-30 | S2x:PF=0.94 Net=  -49 Cal=-0.11 (2/6)
+
+  --- CTA_H4Donch60 ---
+    FX_JPY(USD/GBP/EURJPY)_1x      n= 463 WR=46.9% PF=1.02 Net=  +5.5 DD=44.7 Cal=0.02 CL=10 | Stag=717d CLM= 6 0WinM= 5(E 1) PosM=37.5% R60=42.9% | 26JO= +1.3 26ND= -2.5 | 2/6 21:-4 22:+38 23:-7 24:+22 25:-26 26:-18 | S2x:PF=0.97 Net=   -6 Cal=-0.02 (2/6)
+    Indices(USTEC/US30/DE30)_1x    n= 492 WR=46.7% PF=0.90 Net= -27.0 DD=52.0 Cal=-0.09 CL= 8 | Stag=1287d CLM= 6 0WinM= 1(E 0) PosM=38.9% R60=39.5% | 26JO= -8.9 26ND= -0.0 | 2/6 21:-8 22:-8 23:+15 24:+11 25:-2 26:-35 | S2x:PF=0.86 Net=  -37 Cal=-0.11 (2/6)
+    Crypto(BTC/ETH)_1x             n= 422 WR=47.9% PF=1.14 Net= +30.0 DD=16.2 Cal=0.31 CL= 9 | Stag=402d CLM= 4 0WinM= 4(E 0) PosM=50.0% R60=56.8% | 26JO= -4.6 26ND= -1.6 | 4/6 21:-3 22:+10 23:+8 24:+13 25:+7 26:-5 | S2x:PF=1.08 Net=  +18 Cal=0.17 (4/6)
+    CrossAsset6(JPY+Idx+Cry)_1x    n= 949 WR=47.5% PF=1.05 Net= +26.0 DD=46.4 Cal=0.09 CL=10 | Stag=587d CLM= 4 0WinM= 0(E 0) PosM=50.0% R60=52.1% | 26JO= -6.5 26ND= -3.2 | 3/6 21:-17 22:+26 23:+15 24:+33 25:-6 26:-26 | S2x:PF=1.01 Net=   +4 Cal=0.01 (3/6)
+    All14_NonXAU_1x                n=1260 WR=43.8% PF=0.88 Net= -83.2 DD=87.8 Cal=-0.16 CL=17 | Stag=2190d CLM= 7 0WinM= 0(E 0) PosM=40.3% R60=40.7% | 26JO= -6.2 26ND= +2.0 | 2/6 21:-30 22:+8 23:-14 24:+9 25:-5 26:-51 | S2x:PF=0.83 Net= -118 Cal=-0.16 (2/6)
+
+  --- CTA_D1Donch20 ---
+    FX_JPY(USD/GBP/EURJPY)_1x      n= 192 WR=35.9% PF=0.65 Net= -35.3 DD=37.5 Cal=-0.16 CL=12 | Stag=2095d CLM= 5 0WinM=34(E 9) PosM=27.8% R60=30.2% | 26JO= +0.3 26ND= -1.2 | 1/6 21:-15 22:-3 23:-7 24:+7 25:-6 26:-11 | S2x:PF=0.63 Net=  -38 Cal=-0.16 (1/6)
+    Indices(USTEC/US30/DE30)_1x    n= 170 WR=48.8% PF=0.98 Net=  -1.9 DD=21.0 Cal=-0.02 CL= 6 | Stag=1557d CLM= 6 0WinM=28(E 9) PosM=36.1% R60=43.3% | 26JO= -2.1 26ND= -1.8 | 3/6 21:-14 22:-1 23:+2 24:+8 25:+5 26:-4 | S2x:PF=0.96 Net=   -3 Cal=-0.03 (3/6)
+    Crypto(BTC/ETH)_1x             n= 148 WR=43.9% PF=1.15 Net= +11.6 DD=15.1 Cal=0.13 CL=10 | Stag=999d CLM= 5 0WinM=31(E 7) PosM=40.3% R60=49.5% | 26JO= +1.8 26ND= +2.2 | 3/6 21:+2 22:-2 23:+5 24:-3 25:-6 26:+15 | S2x:PF=1.13 Net=  +10 Cal=0.11 (3/6)
+    CrossAsset6(JPY+Idx+Cry)_1x    n= 322 WR=41.9% PF=0.99 Net=  -1.1 DD=24.8 Cal=-0.01 CL=10 | Stag=1142d CLM= 6 0WinM=12(E 1) PosM=40.3% R60=52.9% | 26JO= -2.2 26ND= +1.1 | 3/6 21:-10 22:-4 23:+4 24:+12 25:-10 26:+7 | S2x:PF=0.97 Net=   -5 Cal=-0.03 (3/6)
+    All14_NonXAU_1x                n= 403 WR=40.0% PF=0.75 Net= -52.4 DD=59.9 Cal=-0.15 CL=11 | Stag=2135d CLM= 6 0WinM= 6(E 2) PosM=36.1% R60=35.1% | 26JO= +3.7 26ND= +2.2 | 1/6 21:-16 22:-11 23:-3 24:+3 25:-17 26:-8 | S2x:PF=0.73 Net=  -58 Cal=-0.15 (1/6)
+
+  --- CTA_H4DualDonch ---
+    FX_JPY(USD/GBP/EURJPY)_1x      n= 439 WR=45.1% PF=0.96 Net=  -9.3 DD=52.3 Cal=-0.03 CL=11 | Stag=840d CLM=12 0WinM= 8(E 2) PosM=40.3% R60=39.8% | 26JO= -1.1 26ND= -0.7 | 3/6 21:-1 22:+16 23:+1 24:+18 25:-18 26:-25 | S2x:PF=0.91 Net=  -21 Cal=-0.06 (2/6)
+    Indices(USTEC/US30/DE30)_1x    n= 417 WR=48.2% PF=0.99 Net=  -2.3 DD=30.5 Cal=-0.01 CL= 7 | Stag=1329d CLM= 6 0WinM= 2(E 2) PosM=43.1% R60=43.2% | 26JO= -3.8 26ND= +3.1 | 3/6 21:-6 22:-16 23:+17 24:+12 25:+1 26:-11 | S2x:PF=0.95 Net=  -10 Cal=-0.05 (3/6)
+    Crypto(BTC/ETH)_1x             n= 380 WR=44.7% PF=1.13 Net= +27.0 DD=18.5 Cal=0.24 CL= 9 | Stag=484d CLM= 5 0WinM= 8(E 1) PosM=44.4% R60=56.8% | 26JO= -4.7 26ND= -4.7 | 4/6 21:+0 22:-5 23:+12 24:+16 25:+14 26:-11 | S2x:PF=1.07 Net=  +15 Cal=0.11 (3/6)
+    CrossAsset6(JPY+Idx+Cry)_1x    n= 861 WR=46.2% PF=1.03 Net= +14.1 DD=49.3 Cal=0.05 CL=13 | Stag=633d CLM= 6 0WinM= 3(E 1) PosM=50.0% R60=50.2% | 26JO= -2.9 26ND= -4.4 | 3/6 21:-0 22:+0 23:+20 24:+31 25:-4 26:-32 | S2x:PF=0.98 Net=   -9 Cal=-0.03 (2/6)
+    All14_NonXAU_1x                n=1119 WR=44.2% PF=0.96 Net= -24.2 DD=57.5 Cal=-0.07 CL=15 | Stag=1719d CLM= 8 0WinM= 2(E 1) PosM=40.3% R60=45.4% | 26JO=-12.2 26ND= +0.5 | 2/6 21:-17 22:-13 23:-4 24:+13 25:+13 26:-16 | S2x:PF=0.91 Net=  -56 Cal=-0.12 (2/6)
+
+=================================================================================================================================================
+STANDALONE NON-XAU CANDIDATES (PosY>=5/6, IS>0, OOS>0, Stress2.0x PF>=1.20): 3
+=================================================================================================================================================
+  USTEC   | MR_D1_RSI2_NoBE    | 1x: n=  57 PF=1.74 Net=  +8.2 Cal=0.71 Stag=532d PosM=27.8% | 2x: PF=1.70 Net=  +7.8 Cal=0.66 (5/6) | IS=+6(PF 1.92) OOS=+3(PF 1.53)
+  US500   | MR_D1_RSI2_NoBE    | 1x: n=  51 PF=1.85 Net=  +8.4 Cal=0.59 Stag=797d PosM=29.2% | 2x: PF=1.76 Net=  +7.7 Cal=0.53 (5/6) | IS=+5(PF 1.78) OOS=+3(PF 1.96)
+  BTCUSD  | CTA_D1Donch20      | 1x: n=  75 PF=1.35 Net= +13.2 Cal=0.30 Stag=911d PosM=37.5% | 2x: PF=1.33 Net= +12.5 Cal=0.28 (4/6) | IS=+6(PF 1.23) OOS=+7(PF 1.61)

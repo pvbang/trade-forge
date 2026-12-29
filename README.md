@@ -250,19 +250,32 @@ AurumQuant is released as open-source software for **educational, quantitative r
 
 ---
 
-## Quantum Neon EA (XAUUSD · MetaTrader 5)
+## Quantum Neon EA (Multi-Asset · MetaTrader 5)
 
-This repository also hosts the **Quantum Neon** EA (**v1.19**) — a streamlined, production-hardened multi-strategy MT5 Expert Advisor for XAUUSD built around **13 curated strategies (`ENUM_QN_STRATEGY 0..12`)**:
+This repository also hosts the **Quantum Neon** EA (**v1.21**) — a production-hardened multi-strategy, multi-asset MT5 Expert Advisor featuring **17 curated strategies (`ENUM_QN_STRATEGY 0..16`)** across XAUUSD, US Equity Indices (`USTEC`/`US500`/`US30`), and Crypto (`BTCUSD`), with **Prague `00:00 CE(S)T` FTMO Daily Loss Guard**, **Global BE+-aware `PortfolioRiskCap`**, and **2 clean production presets** — all benchmarked on MT5 `Model=4` real ticks (`175M` ticks, `100 ms` & `Random delay`, `0` critical errors):
 
-- **Group A — Flagship Suite (`0..6`):**
-  - `0` — **Flagship Trio (ComboSafe + Reaper Safe + Titan H1) *(default)***: 3 low-correlation (`ρ = 0.22–0.28`), non-scalping engines with BE+-aware `PortfolioRiskCap` (`3.0R`) and pending-cluster cancellation. Verified **6/6 years positive** on Exness real ticks 2021–2026 at 2.0× cost stress (`PF 1.53`, `+27.5R/yr`, `Calmar 1.65`) and on MT5 `Model=4` real ticks 2026 (`$10,000`, Risk `1%`) at `100 ms` VPS latency (**+$16,697 / +167.0%**, `PF 3.36`, `WR 90.25%`, `EqDD 6.00%`, `RF 10.53`, `LR 0.99`, `min 19 trades/mo`) and `Random delay` (**+$19,411 / +194.1%**, `PF 2.78`, `EqDD 9.65%`). Prop preset (`0.35%`, Cap `2.5R`, `100 ms`): **+$4,300 (+43.0%)**, `PF 4.67`, `EqDD 2.51%`, `RF 16.71`.
-  - `1` — **ComboSafe Clean** (Core 3ch, Non-Scalp) · `2` — **HiWR v2** (Core 2ch, Low DD) · `3` — **Reaper Safe** (Multi-Pivot H1) · `4` — **Titan H1 Breakout** (`%` Price, Low DD) · `5` — **UBS-ATR Strict** (6/6 yrs, Low DD) · `6` — **UBS-ATR Active** (Soft250, Zero Drought).
-- **Group B — Legacy & High-RR (`7..12`):**
-  - `7` — **H1 Pivot Scalper** · `8` — **Triple Pivot Scalper (H1/M30)** · `9` — **Breakout Matrix (6 ch + F90)** · `10` — **Breakout Duo (2 + 2 F90)** · `11` — **Trend Pullback ATR (H1/M15)** · `12` — **Iron Stops (M30 Schedule, High-RR)** (`+$9,923 / +99.2%`, `PF 2.14` at `100 ms`).
-- **Source & build:** `ea/QuantumNeon/` (`Quantum Neon v1.19.mq5`, `Exec.mqh`, `StratUtil.mqh`, `DailyVol.mqh`, `NewsFilter.mqh`, `CoreEngine.mqh`, `ScalpEngine.mqh`, `TrendEngine.mqh`, `IronEngine.mqh`, `UbsAtrEngine.mqh`, `TitanEngine.mqh`, `ReaperEngine.mqh`, `Dash.mqh`, `SignalFx.mqh`, `build.py`; historical binaries in `versions/`).
-- **Presets:** 15 clean UTF-16LE presets in `presets/` (`FlagshipTrio_{Risk,Prop,Fixed}`, plus 12 standalone `_Risk` presets matching enums `1..12` 100%).
-- **Documentation & validation results:** [`QUANTUM_NEON.md`](QUANTUM_NEON.md) (§15 covers v1.19 hardening, Magic Map, full `0 ms / 100 ms / Random delay` tournament, and Exness/Vantage/Prop Live quick-start).
+- **1. Core Flagship All-Weather (XAUUSD High-WR Intraday, `AvgHold 28m–3h42`, 6/6 yrs+ Stress 2.0×):**
+  - `0` — **Flagship Penta *(All-5 Max Profit, default)*** (`SuperCore + Reaper + Titan + UBS-ATR Strict`):
+    - **Personal MaxProfit (`Risk 1.0%`, `Cap OFF`):** MT5 2026 `$10k` **`+452.4%` (`+$45,242`) / `PF 2.72` / `WR 88.2%` / `EqDD 9.60%` / `0.0%` min-lot** (`$1k`: **`+674.6%` / `PF 2.91` / `EqDD 8.38%`**, `0` MarginCaps); 6-yr Exness Base `+639.0R`, Stress 2.0× `+463.9R`, `6/6` yrs pos (`MC p95 DD = 37.4%` @ `1%` risk).
+    - **Prop FTMO (`Risk 0.30%`, `Cap 3.0R`, `DailyLoss 3.5%`, `MaxDD 7.5%`, `News ±30m`):** MT5 2026 `$10k` **`100 ms`: `+40.65%` / `PF 3.04` / `Max Daily EqDD 1.04%` (<5%) / `Max Total EqDD 2.55%` (<10%) / `RF 15.45`** | **`Random`: `+44.96%` / `PF 2.53` / `Max Daily EqDD 1.97%` / `EqDD 2.87%`** | **`$25k`: `+43.96%` / `PF 2.87` / `LR 0.99` / `Max Daily EqDD 1.41%` / `EqDD 2.56%`** (`0.0%` `raw_lot < 0.01`).
+  - `1` — **Flagship Trio** (`ComboSafe + Reaper + Titan`: `+167.0%` / `PF 3.36` / `WR 90.2%` / `EqDD 6.00%` / `RF 10.53` at `100 ms`).
+  - `2` — **ComboSafe Clean** (`PF 4.71`, `EqDD 4.82%`) · `3` — **HiWR v2** (`MaxCL 2`, `94%` PF retention) · `4` — **Reaper Safe** (`MinMo 11`, `WR 89.8%`) · `5` — **Titan H1 Breakout** (`EqDD 2.68%`, `MaxCL 2`).
+- **2. Volatility-Adaptive Breakout (`AvgHold 22–28m`, ~100% latency retention):**
+  - `6` — **UBS-ATR Strict** (`PF 2.69 / 2.71`, `EqDD 4.77%`) · `7` — **UBS-ATR Active** (`MinMo 27`, `EqDD 5.00%`).
+- **3. Classic Multi-Channel Breakout (`AvgHold 2h33–3h31`, uncapped):**
+  - `11` — **Breakout Duo** (`PF 4.95`, `EqDD 5.03%`) · `10` — **Breakout Matrix** (`+939.6%`, `EqDD 25.37%` — high-risk personal accounts only).
+- **4. High-R:R Swing & Trend (`AvgHold 10h46–59h`, Realized R:R `2.63×–4.63×`):**
+  - `13` — **Iron Stops (Swing High-RR)** *(single consolidated Phase 8 v3 engine, magic `+77`: BE `+1.5R` + Lock `>=+1.0R` @ `+2.5R`, 6-yr Exness: `+172.7R`, `PF 1.65 / 1.50 @ 2×`, **6/6 pos yrs even at 2×**; MT5 2026: `+24.3%`, `EqDD 7.95%`, `LR 0.92`, `0/0` warns)* · `12` — **Trend Pullback ATR** (`+88.9%`).
+- **5. Multi-Asset Uncorrelated Diversifiers (`|ρ| < 0.03` vs XAU Trio, Phase 8):**
+  - `14` — **US Index D1 RSI(2) MR** (`USTEC`/`US500`/`US30`) · `15` — **Crypto H4 Donchian(40) CTA** (`BTCUSD`: `6/6` pos yrs at 2× stress) · `16` — **Global D1 Donchian(20) CTA** (`USTEC`/`BTCUSD`).
+- **6. Ultra-Fast Scalping / High-Vol Regime (`AvgHold 47s–72s`, latency/regime-sensitive):**
+  - `8` — **H1 Pivot Scalper** · `9` — **Triple Pivot Scalper**.
+- **Source & build:** `ea/QuantumNeon/` (`Quantum Neon v1.21.mq5`, `Exec.mqh`, `StratUtil.mqh`, `DailyVol.mqh`, `NewsFilter.mqh`, `CoreEngine.mqh`, `ScalpEngine.mqh`, `TrendEngine.mqh`, `IronEngine.mqh`, `UbsAtrEngine.mqh`, `TitanEngine.mqh`, `ReaperEngine.mqh`, `MultiAssetEngine.mqh`, `Dash.mqh`, `SignalFx.mqh`, `build.py`; historical binaries in `versions/`).
+- **Presets (`presets/` — 2 production UTF-16LE presets, `2/2 PASS`):**
+  - `QuantumNeon_Personal_MaxProfit.set` — Personal account (`$1,000+` Standard/Raw, or Cent for `$100–$500`), `Flagship Penta`, `Risk 1.0%`, `Cap OFF`, `News ±30m`.
+  - `QuantumNeon_Prop_FTMO.set` — FTMO Challenge/Verification/Funded (`$10k / $25k / $50k / $100k`; `$25k+` = `0.0%` `raw_lot < 0.01`), `Flagship Penta`, `Risk 0.30%`, `Cap 3.0R`, `DailyLoss 3.5%` (CE(S)T Prague), `MaxDD 7.5%`, `News ±30m`.
+- **Documentation & validation results:** [`QUANTUM_NEON.md`](QUANTUM_NEON.md) (§15 v1.19 tournament · §16 Phase 8 & Super Combo · **§17 v1.21 Release, FTMO CE(S)T Guard & 2-Preset Verification**).
 
 Build (Windows + MT5 installed): `python ea/QuantumNeon/build.py`
 
-Repository layout: `src/`, `server.ts`, `docs/` (AurumQuant web chart terminal) · `knowledge_base/` · `ea/QuantumNeon/` · `presets/` · `QUANTUM_NEON.md`.
+Repository layout: `src/`, `server.ts`, `docs/` (AurumQuant web chart terminal) · `knowledge_base/` · `ea/QuantumNeon/` · `presets/` · `research/lab/` · `QUANTUM_NEON.md`.

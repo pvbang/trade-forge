@@ -28,6 +28,9 @@ struct BlChanCfg
    int    f90Type;         // 0 plain, 1 F90SignalM15, 2 F90SignalH4
    int    slotIdx;         // reference slot index (comment tag)
    int    condType;        // 0 = trigger on new H4 bar, 1 = trigger on new even H1 bar
+   bool   dedupPrice;      // true = skip placing stop if another same-side order/pos exists near entry
+   bool   allowSmoothHalve;// false = never halve SL when multiple orders share a price level
+   bool   allowDeOverlap;  // false = keep exact lookback (rely on dedupPrice instead of window shift)
 };
 
 BlChanCfg g_ch[BL_MAX_CHANNELS];
@@ -217,7 +220,7 @@ void BL_UpdateLevels(int ci, bool condDeOverlap, double ask, double bid, double 
    BlChanCfg cfg = g_ch[ci];
    double buyLvl = BL_HighestM15(cfg.lookback);
    double sellLvl = BL_LowestM15(cfg.lookback);
-   if(!condDeOverlap || !g_blDeOverlap)
+   if(!condDeOverlap || !g_blDeOverlap || !cfg.allowDeOverlap)
    {
       buyOut = buyLvl; sellOut = sellLvl;
       return;
@@ -330,7 +333,8 @@ bool BL_CorePlaceStop(int ci, bool isBuy, double entryPrice, int cntPendingStop,
    if(!BL_TotalPosAllows(0)) return false;
    if(!QN_RiskCapAllows(1.0)) return false;
    double normEntry = BL_NormPrice(entryPrice);
-   if(!g_blAllowOverlap && BL_CountSameSideNearPrice(isBuy, normEntry, BL_DefaultOverlapTol(normEntry)) >= 1)
+   if((!g_blAllowOverlap || cfg.dedupPrice) &&
+      BL_CountSameSideNearPrice(isBuy, normEntry, BL_DefaultOverlapTol(normEntry)) >= 1)
    {
       g_blLastRetcode = TRADE_RETCODE_REJECT;
       return false;
@@ -353,7 +357,7 @@ bool BL_CorePlaceStop(int ci, bool isBuy, double entryPrice, int cntPendingStop,
 
    double spread = tk.ask - tk.bid;
    double effSlPct = cfg.slPct;
-   if(g_blSmoothBit && BL_CountAtSamePrice(isBuy, entryPrice) >= 2)
+   if(g_blSmoothBit && cfg.allowSmoothHalve && BL_CountAtSamePrice(isBuy, entryPrice) >= 2)
       effSlPct *= 0.5;
    double sl = 0.0, tp = 0.0;
    if(isBuy)
@@ -598,7 +602,8 @@ void BL_CoreTickProtect()
 
 void BL_AddChannel(int magicOff, int baseLookback, int lookback, double slPct, double tpPct,
                    int expMinutes, int maxPend, int f90Type, double extraMinDistPct,
-                   double slEntryStepPct, double stepPct, double stepMinPct, int condType = 0)
+                   double slEntryStepPct, double stepPct, double stepMinPct, int condType = 0,
+                   bool dedupPrice = false, bool allowSmoothHalve = true, bool allowDeOverlap = true)
 {
    if(g_chCount >= BL_MAX_CHANNELS) return;
    int i = g_chCount++;
@@ -616,6 +621,9 @@ void BL_AddChannel(int magicOff, int baseLookback, int lookback, double slPct, d
    g_ch[i].maxPend = maxPend;
    g_ch[i].f90Type = f90Type;
    g_ch[i].slotIdx = i;
+   g_ch[i].dedupPrice = dedupPrice;
+   g_ch[i].allowSmoothHalve = allowSmoothHalve;
+   g_ch[i].allowDeOverlap = allowDeOverlap;
    g_chBuyLvl[i] = 0.0;
    g_chSellLvl[i] = 0.0;
    g_chRetryUntil[i] = 0;
@@ -667,6 +675,17 @@ void BL_SetupHiWRv2()
    g_blSmoothCoeff = 0.0225;
    BL_AddChannel(12, 1500, 1500, 0.50, 1.50, 5000, 1, 0,  0.005, 0.30,  0.005, 0.30);
    BL_AddChannel(13,  500,  500, 0.50, 0.40, 5000, 1, 0, -0.006, 0.20, -0.006, 0.20);
+}
+
+// SuperCore (ComboSafe Clean 3ch + deduplicated HiWR v2 500-bar channel; drops 96.5%-dup HW_1500)
+void BL_SetupSuperCore()
+{
+   BL_SetupReset();
+   g_blSmoothBit = true; g_blSmoothGe2 = true; g_blDeOverlap = true;
+   BL_AddChannel( 3, 1500, 1100, 0.50, 0.40, 10000, 2, 0,  0.005, 0.30,  0.005, 0.30);
+   BL_AddChannel( 4, 1500, 1600, 0.85, 4.00, 15000, 1, 0,  0.005, 0.30,  0.005, 0.30);
+   BL_AddChannel(10, 1500, 1500, 0.90, 0.50, 10000, 2, 1,  0.005, 0.30,  0.005, 0.30);
+   BL_AddChannel(13,  500,  500, 0.50, 0.40,  5000, 1, 0, -0.006, 0.20, -0.006, 0.20, 0, true, false, false);
 }
 
 // Mode 13 "GOLD ALL"

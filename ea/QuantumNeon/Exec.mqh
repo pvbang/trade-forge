@@ -549,7 +549,7 @@ int BL_AllPosCount(int dir = 0)
       if(tk == 0) continue;
       if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
       long m = PositionGetInteger(POSITION_MAGIC);
-      if(m < g_blMagic || m > g_blMagic + 80) continue;
+      if(m < g_blMagic || m > g_blMagic + 95) continue;
       if(dir != 0)
       {
          bool isBuy = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
@@ -569,7 +569,7 @@ int BL_AllPendingCount(int dir = 0)
       if(tk == 0) continue;
       if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
       long m = OrderGetInteger(ORDER_MAGIC);
-      if(m < g_blMagic || m > g_blMagic + 80) continue;
+      if(m < g_blMagic || m > g_blMagic + 95) continue;
       ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
       bool isBuy  = (ot == ORDER_TYPE_BUY_STOP  || ot == ORDER_TYPE_BUY_LIMIT);
       bool isSell = (ot == ORDER_TYPE_SELL_STOP || ot == ORDER_TYPE_SELL_LIMIT);
@@ -853,7 +853,7 @@ int BL_CountSameSideNearPrice(bool isBuy, double targetPrice, double tol)
       if(t == 0) continue;
       if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
       long magic = OrderGetInteger(ORDER_MAGIC);
-      if(magic < g_blMagic || magic > g_blMagic + 80) continue;
+      if(magic < g_blMagic || magic > g_blMagic + 95) continue;
       ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
       if(isBuy) { if(ot != ORDER_TYPE_BUY_LIMIT && ot != ORDER_TYPE_BUY_STOP) continue; }
       else      { if(ot != ORDER_TYPE_SELL_LIMIT && ot != ORDER_TYPE_SELL_STOP) continue; }
@@ -867,7 +867,7 @@ int BL_CountSameSideNearPrice(bool isBuy, double targetPrice, double tol)
       if(t == 0) continue;
       if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
       long magic = PositionGetInteger(POSITION_MAGIC);
-      if(magic < g_blMagic || magic > g_blMagic + 80) continue;
+      if(magic < g_blMagic || magic > g_blMagic + 95) continue;
       ENUM_POSITION_TYPE pt = (ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE);
       if((pt == POSITION_TYPE_BUY) != isBuy) continue;
       if(MathAbs(PositionGetDouble(POSITION_PRICE_OPEN) - targetPrice) <= tol) cnt++;
@@ -893,7 +893,7 @@ double BL_SameSidePendingMargin(bool isBuy)
       if(tk == 0) continue;
       if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
       long magic = OrderGetInteger(ORDER_MAGIC);
-      if(magic < g_blMagic || magic > g_blMagic + 80) continue;
+      if(magic < g_blMagic || magic > g_blMagic + 95) continue;
       ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
       bool match = isBuy ? (ot == ORDER_TYPE_BUY_STOP || ot == ORDER_TYPE_BUY_LIMIT)
                          : (ot == ORDER_TYPE_SELL_STOP || ot == ORDER_TYPE_SELL_LIMIT);
@@ -1019,7 +1019,7 @@ void BL_TrimExcessPendingMargin(datetime now)
             if(tk == 0) continue;
             if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
             long mg = OrderGetInteger(ORDER_MAGIC);
-            if(mg < g_blMagic || mg > g_blMagic + 80) continue;
+            if(mg < g_blMagic || mg > g_blMagic + 95) continue;
             ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
             bool match = isBuy ? (ot == ORDER_TYPE_BUY_LIMIT || ot == ORDER_TYPE_BUY_STOP)
                                : (ot == ORDER_TYPE_SELL_LIMIT || ot == ORDER_TYPE_SELL_STOP);
@@ -1497,7 +1497,7 @@ void BL_VirtRestore()
       if(tk == 0) continue;
       if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
       long m = PositionGetInteger(POSITION_MAGIC);
-      if(m < g_blMagic || m > g_blMagic + 80) continue;
+      if(m < g_blMagic || m > g_blMagic + 95) continue;
       string kSl = BL_VirtSlKey(tk);
       string kTp = BL_VirtTpKey(tk);
       double vsl = GlobalVariableCheck(kSl) ? GlobalVariableGet(kSl) : 0.0;
@@ -1910,7 +1910,7 @@ void BL_OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeReque
          if(HistoryDealGetString(trans.deal, DEAL_SYMBOL) == _Symbol)
          {
             long mg = HistoryDealGetInteger(trans.deal, DEAL_MAGIC);
-            if(mg >= g_blMagic && mg <= g_blMagic + 80)
+            if(mg >= g_blMagic && mg <= g_blMagic + 95)
             {
                g_blLastOrderActUs = GetMicrosecondCount();
                long de = HistoryDealGetInteger(trans.deal, DEAL_ENTRY);

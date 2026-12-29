@@ -19,6 +19,7 @@ int      g_dvolN = 0;
 bool     g_dvolReady = false;
 datetime g_dvolLastM5 = 0;
 datetime g_dvolLastInitTry = 0;
+int      g_dvolInitTries = 0;
 long     g_dvolBucket = -1;
 int      g_dvolBaseOff = 0;
 
@@ -56,12 +57,14 @@ void QN_DvolInit()
 {
    if(g_dvolReady) return;
    datetime curTryT = iTime(_Symbol, PERIOD_M5, 0);
-   if(curTryT > 0 && curTryT == g_dvolLastInitTry) return;   // retry at most once per new M5 bar
+   if(curTryT <= 0 || curTryT == g_dvolLastInitTry) return;   // wait for M5 sync; retry at most once per new M5 bar
    g_dvolLastInitTry = curTryT;
+   g_dvolInitTries++;
    g_dvolBaseOff = QN_SuServerBaseOffsetSec();
    MqlRates r[];
    int n = CopyRates(_Symbol, PERIOD_M5, 0, QN_DVOL_M5_LOAD, r);
-   if(n < 56000) return;   // enough for >=200 valid UTC days; do not lock in partial history
+   if(n < 500) return;   // wait for minimal M5 history before aggregating UTC days
+   g_dvolN = 0;
    for(int i = 0; i < n; i++)
    {
       int off = QN_DvolOffAt(r[i].time, g_dvolBaseOff);
@@ -78,6 +81,10 @@ void QN_DvolInit()
       else
          QN_DvolAppend(key, r[i].high, r[i].low, r[i].close);
    }
+   // Require >=200 UTC days so 250-day trailing median never locks on cold-start partial history;
+   // allow >=30-day fallback only after 10 M5 retries when broker history itself is shorter than 90k bars.
+   bool shortHistFallback = (n < QN_DVOL_M5_LOAD && g_dvolInitTries >= 10 && g_dvolN >= 30);
+   if(g_dvolN < 200 && !shortHistFallback) { g_dvolN = 0; return; }
    g_dvolLastM5 = iTime(_Symbol, PERIOD_M5, 0);
    g_dvolReady = true;
 }
@@ -172,6 +179,14 @@ bool QN_DvolAtrCtx(double &atrOut, double &medOut)
    ArraySort(vals);
    medOut = (cnt % 2 == 1) ? vals[cnt / 2] : 0.5 * (vals[cnt / 2 - 1] + vals[cnt / 2]);
    return true;
+}
+
+//--- convenience helper: previous-closed-day UTC ATR14 (0 if unavailable)
+double QN_DvolAtr14()
+{
+   int idx = QN_DvolLastClosedIdx();
+   if(idx < 14) return 0.0;
+   return QN_DvolRawAtr14(idx);
 }
 
 #endif

@@ -1,0 +1,56 @@
+===================================================================================================================
+PHASE 7 STEP 2: SYSTEMATIC ABLATION STUDY & PLACEBO TESTS (UNWEIGHTED 1.0x R, IS 2021-2024 vs OOS 2025-2026)
+===================================================================================================================
+
+=== GROUP A: SCHEDULE / TIMING ABLATION (HASH vs EVENT-DRIVEN vs FIXED SESSIONS) ===
+  A0_Hash_Baseline                   | IS(21-24): n= 441 PF=1.05 Net= +14.8 DD=61.8 CL=25 y23=-34.6 | OOS(25-26): n=242 PF=1.48 Net= +70.4 | ALL: n= 683 WR=23.6% RR=3.86 PF=1.19 Net= +85.2 DD=61.8 Cal=0.23 PosM= 53% CL=25 PosY=5/6 Hold=14.8h
+  A1_Event_Pass0_Fresh_CD4h          | IS(21-24): n=1438 PF=0.92 Net= -79.8 DD=124.0 CL=24 y23=-38.4 | OOS(25-26): n=698 PF=1.12 Net= +55.5 | ALL: n=2136 WR=19.8% RR=3.98 PF=0.98 Net= -24.3 DD=124.0 Cal=-0.03 PosM= 47% CL=24 PosY=4/6 Hold=13.8h
+  A1_Event_Pass0_Fresh_CD8h          | IS(21-24): n=1269 PF=0.92 Net= -73.5 DD=122.2 CL=22 y23=-25.3 | OOS(25-26): n=618 PF=1.13 Net= +52.9 | ALL: n=1887 WR=20.0% RR=3.93 PF=0.98 Net= -20.6 DD=122.2 Cal=-0.03 PosM= 47% CL=33 PosY=4/6 Hold=14.7h
+  A1_Event_Pass0_Fresh_CD12h         | IS(21-24): n=1084 PF=1.00 Net=  -3.3 DD=68.8 CL=22 y23=-13.7 | OOS(25-26): n=514 PF=1.06 Net= +20.7 | ALL: n=1598 WR=20.2% RR=4.01 PF=1.02 Net= +17.4 DD=68.8 Cal=0.04 PosM= 50% CL=22 PosY=4/6 Hold=14.4h
+  A1_Event_Pass0_Fresh_CD24h         | IS(21-24): n= 756 PF=0.93 Net= -35.5 DD=77.4 CL=33 y23=-27.7 | OOS(25-26): n=363 PF=1.04 Net= +10.1 | ALL: n=1119 WR=19.6% RR=3.97 PF=0.97 Net= -25.4 DD=77.4 Cal=-0.05 PosM= 43% CL=33 PosY=2/6 Hold=13.7h
+  A1_Event_3Pass_CD8h                | IS(21-24): n=2038 PF=0.86 Net=-200.5 DD=250.8 CL=31 y23=-85.7 | OOS(25-26): n=1032 PF=1.16 Net=+111.0 | ALL: n=3070 WR=19.4% RR=3.98 PF=0.96 Net= -89.5 DD=267.7 Cal=-0.06 PosM= 47% CL=43 PosY=3/6 Hold=9.2h
+  A1_Event_3Pass_CD12h               | IS(21-24): n=1696 PF=0.86 Net=-170.1 DD=200.4 CL=41 y23=-89.5 | OOS(25-26): n=872 PF=1.25 Net=+139.6 | ALL: n=2568 WR=20.3% RR=3.86 PF=0.98 Net= -30.5 DD=209.0 Cal=-0.02 PosM= 50% CL=41 PosY=3/6 Hold=14.3h
+  A1_Event_3Pass_CD24h               | IS(21-24): n= 827 PF=0.78 Net=-134.3 DD=137.3 CL=19 y23=-38.8 | OOS(25-26): n=427 PF=1.03 Net=  +8.9 | ALL: n=1254 WR=17.7% RR=3.99 PF=0.86 Net=-125.4 DD=178.0 Cal=-0.12 PosM= 42% CL=22 PosY=1/6 Hold=6.4h
+  A2_Fixed_0700_UTC (London)         | IS(21-24): n= 491 PF=0.77 Net= -82.3 DD=108.8 CL=23 y23=-56.8 | OOS(25-26): n=256 PF=1.10 Net= +17.1 | ALL: n= 747 WR=17.7% RR=4.08 PF=0.88 Net= -65.2 DD=123.8 Cal=-0.09 PosM= 39% CL=26 PosY=3/6 Hold=5.9h
+  A2_Fixed_0800_UTC (London+1)       | IS(21-24): n= 491 PF=0.81 Net= -69.4 DD=83.5 CL=32 y23=-62.9 | OOS(25-26): n=255 PF=1.18 Net= +31.5 | ALL: n= 746 WR=19.2% RR=3.92 PF=0.93 Net= -37.9 DD=85.2 Cal=-0.07 PosM= 46% CL=32 PosY=3/6 Hold=6.8h
+  A2_Fixed_1230_UTC (NY_Pre)         | IS(21-24): n= 529 PF=0.88 Net= -46.2 DD=55.0 CL=28 y23=-10.3 | OOS(25-26): n=237 PF=1.22 Net= +34.0 | ALL: n= 766 WR=19.5% RR=4.05 PF=0.98 Net= -12.2 DD=65.4 Cal=-0.03 PosM= 47% CL=28 PosY=2/6 Hold=7.7h
+  A2_Fixed_1300_UTC (Overlap)        | IS(21-24): n= 535 PF=0.82 Net= -72.9 DD=89.9 CL=29 y23=-28.2 | OOS(25-26): n=256 PF=0.99 Net=  -1.3 | ALL: n= 791 WR=18.1% RR=3.94 PF=0.87 Net= -74.3 DD=107.9 Cal=-0.11 PosM= 35% CL=29 PosY=1/6 Hold=8.0h
+  A2_Fixed_1330_UTC (NY_Open)        | IS(21-24): n= 509 PF=0.84 Net= -57.1 DD=59.0 CL=21 y23=-18.2 | OOS(25-26): n=258 PF=1.03 Net=  +5.9 | ALL: n= 767 WR=18.6% RR=3.95 PF=0.90 Net= -51.2 DD=67.6 Cal=-0.13 PosM= 40% CL=31 PosY=2/6 Hold=11.3h
+  A2_Fixed_1400_UTC (NY+30)          | IS(21-24): n= 535 PF=1.04 Net= +14.5 DD=28.3 CL=18 y23=+16.4 | OOS(25-26): n=268 PF=1.20 Net= +34.9 | ALL: n= 803 WR=21.4% RR=4.00 PF=1.09 Net= +49.4 DD=33.6 Cal=0.24 PosM= 54% CL=23 PosY=4/6 Hold=14.5h
+  A2_Fixed_1500_UTC (LonFix)         | IS(21-24): n= 527 PF=1.01 Net=  +2.2 DD=40.7 CL=27 y23=+32.8 | OOS(25-26): n=271 PF=1.48 Net= +81.5 | ALL: n= 798 WR=23.2% RR=3.86 PF=1.16 Net= +83.7 DD=40.9 Cal=0.34 PosM= 57% CL=27 PosY=4/6 Hold=25.2h
+  A2_Fixed_1600_UTC (LonCls)         | IS(21-24): n= 513 PF=1.12 Net= +39.8 DD=31.8 CL=27 y23=+32.3 | OOS(25-26): n=277 PF=1.38 Net= +67.9 | ALL: n= 790 WR=25.2% RR=3.60 PF=1.21 Net=+107.8 DD=31.8 Cal=0.56 PosM= 61% CL=27 PosY=5/6 Hold=33.6h
+  A2_Fixed_0800+1330_UTC             | IS(21-24): n= 996 PF=0.82 Net=-131.2 DD=133.9 CL=24 y23=-83.8 | OOS(25-26): n=508 PF=1.10 Net= +33.4 | ALL: n=1504 WR=18.8% RR=3.93 PF=0.91 Net= -97.8 DD=138.0 Cal=-0.12 PosM= 40% CL=24 PosY=2/6 Hold=9.1h
+  A2_Fixed_0700+1230+1500_UTC        | IS(21-24): n=1506 PF=0.87 Net=-138.2 DD=171.5 CL=25 y23=-36.6 | OOS(25-26): n=746 PF=1.28 Net=+134.7 | ALL: n=2252 WR=20.1% RR=3.97 PF=1.00 Net=  -3.5 DD=185.5 Cal=-0.00 PosM= 46% CL=25 PosY=3/6 Hold=13.4h
+
+=== A3: 100-TRIAL RANDOM DAILY MINUTE PLACEBO (same H4 + MACD/SAR + SL/TP/BE/Trail, random M30/day) ===
+  [100 random schedules computed in 10.0s]
+  Random-Time 100x ALL(21-26): mean=+17.7R med=+20.5R p5=-57.4R p95=+87.0R meanPF=1.04 | Hash A0=+85.2R (rank=94th pct)
+  Random-Time 100x IS(21-24) : mean=-25.0R med=-25.1R p5=-76.0R p95=+24.1R | Hash A0=+14.8R (rank=88th pct)
+  Random-Time 100x OOS(25-26): mean=+42.7R med=+42.8R p5=+3.3R p95=+83.6R | Hash A0=+70.4R (rank=87th pct)
+
+=== A4: 1000-TRIAL DIRECTION-FLIP MONTE CARLO PLACEBO (AT EXACT HASH TIMESTAMPS) ===
+  MC Direction-Flip (n=683): obs=+80.8R | flipped_all=-98.6R | MC_mean=-7.6R p95=+49.5R p99=+80.9R | p=0.0110
+
+=== GROUP B: SIGNAL & TREND FILTER ABLATION (HASH SCHEDULE, UNWEIGHTED 1.0x) ===
+  B1_NoSAR (MACD only)               | IS(21-24): n= 189 PF=1.30 Net= +37.5 DD=27.6 CL=13 y23=-10.3 | OOS(25-26): n= 94 PF=1.54 Net= +31.4 | ALL: n= 283 WR=26.1% RR=3.89 PF=1.38 Net= +68.8 DD=27.6 Cal=0.42 PosM= 53% CL=14 PosY=4/6 Hold=17.1h
+  B2_NoMACD (SAR only)               | IS(21-24): n= 473 PF=1.06 Net= +18.6 DD=60.4 CL=26 y23=-29.7 | OOS(25-26): n=254 PF=1.49 Net= +75.0 | ALL: n= 727 WR=23.9% RR=3.80 PF=1.20 Net= +93.6 DD=60.4 Cal=0.26 PosM= 56% CL=26 PosY=5/6 Hold=13.7h
+  B3_Pass0_Strict (MACD+SAR)         | IS(21-24): n= 128 PF=1.60 Net= +46.7 DD=18.6 CL=11 y23= -8.1 | OOS(25-26): n= 68 PF=1.30 Net= +13.4 | ALL: n= 196 WR=28.1% RR=3.82 PF=1.49 Net= +60.1 DD=18.6 Cal=0.54 PosM= 53% CL=11 PosY=4/6 Hold=15.5h
+  B4_PureH4_Always (NO M15!)         | IS(21-24): n= 935 PF=0.97 Net= -20.6 DD=97.9 CL=27 y23=-43.7 | OOS(25-26): n=480 PF=1.41 Net=+120.9 | ALL: n=1415 WR=22.5% RR=3.80 PF=1.11 Net=+100.3 DD=97.9 Cal=0.17 PosM= 51% CL=27 PosY=4/6 Hold=13.8h
+  B5_MACD_Cross (main>sig)           | IS(21-24): n= 439 PF=1.00 Net=  -0.8 DD=60.0 CL=31 y23=-33.4 | OOS(25-26): n=238 PF=1.44 Net= +64.1 | ALL: n= 677 WR=23.0% RR=3.81 PF=1.14 Net= +63.2 DD=60.0 Cal=0.18 PosM= 51% CL=31 PosY=5/6 Hold=15.0h
+
+  Trend Filter Swaps (keeping v1_3pass direction):
+  C0_NoH4 (Trend OFF)                | IS(21-24): n= 936 PF=0.97 Net= -18.5 DD=90.9 CL=20 y23=-18.7 | OOS(25-26): n=484 PF=1.11 Net= +36.1 | ALL: n=1420 WR=20.9% RR=3.85 PF=1.02 Net= +17.6 DD=90.9 Cal=0.03 PosM= 53% CL=20 PosY=3/6 Hold=14.0h
+  C1_H4_EMA50_200 (v1)               | IS(21-24): n= 441 PF=1.05 Net= +14.8 DD=61.8 CL=25 y23=-34.6 | OOS(25-26): n=242 PF=1.48 Net= +70.4 | ALL: n= 683 WR=23.6% RR=3.86 PF=1.19 Net= +85.2 DD=61.8 Cal=0.23 PosM= 53% CL=25 PosY=5/6 Hold=14.8h
+  C2_H4_EMA20_50                     | IS(21-24): n= 417 PF=1.01 Net=  +4.2 DD=41.4 CL=28 y23= +3.2 | OOS(25-26): n=231 PF=1.08 Net= +12.5 | ALL: n= 648 WR=21.0% RR=3.91 PF=1.04 Net= +16.7 DD=41.4 Cal=0.07 PosM= 44% CL=28 PosY=4/6 Hold=13.3h
+  C3_H1_EMA50_200                    | IS(21-24): n= 424 PF=1.03 Net=  +9.5 DD=38.5 CL=27 y23= +0.3 | OOS(25-26): n=237 PF=1.03 Net=  +5.2 | ALL: n= 661 WR=20.9% RR=3.91 PF=1.03 Net= +14.7 DD=38.5 Cal=0.06 PosM= 49% CL=27 PosY=4/6 Hold=13.1h
+  C4_D1_EMA20_50                     | IS(21-24): n= 454 PF=1.06 Net= +18.5 DD=60.3 CL=25 y23=-34.2 | OOS(25-26): n=238 PF=1.44 Net= +64.6 | ALL: n= 692 WR=23.8% RR=3.76 PF=1.18 Net= +83.1 DD=60.3 Cal=0.23 PosM= 56% CL=25 PosY=5/6 Hold=15.0h
+  C5_H4_Close_vs_EMA100              | IS(21-24): n= 420 PF=0.95 Net= -13.5 DD=59.9 CL=29 y23= -7.2 | OOS(25-26): n=215 PF=1.14 Net= +19.2 | ALL: n= 635 WR=20.5% RR=3.94 PF=1.01 Net=  +5.7 DD=59.9 Cal=0.02 PosM= 44% CL=29 PosY=3/6 Hold=13.5h
+  C6_H4_Close_vs_EMA200              | IS(21-24): n= 422 PF=1.01 Net=  +3.3 DD=52.6 CL=26 y23=-15.7 | OOS(25-26): n=216 PF=1.26 Net= +35.2 | ALL: n= 638 WR=21.9% RR=3.87 PF=1.09 Net= +38.5 DD=52.6 Cal=0.12 PosM= 57% CL=26 PosY=4/6 Hold=13.4h
+  C7_Dual_H4_20_50_&_D1_20_50        | IS(21-24): n= 271 PF=1.13 Net= +25.1 DD=25.8 CL=15 y23= -0.1 | OOS(25-26): n=155 PF=1.16 Net= +16.6 | ALL: n= 426 WR=22.8% RR=3.88 PF=1.15 Net= +41.7 DD=25.8 Cal=0.27 PosM= 49% CL=15 PosY=4/6 Hold=12.8h
+
+=== GROUP C: EXIT & SIZING ABLATION (HASH SCHEDULE + H4 EMA50/200) ===
+  D0_RawBracket (SL1.5/TP4 only)     | IS(21-24): n= 441 PF=1.03 Net= +11.0 DD=76.4 CL=22 y23=-48.0 | OOS(25-26): n=242 PF=1.51 Net= +90.1 | ALL: n= 683 WR=24.5% RR=3.67 PF=1.19 Net=+101.0 DD=76.4 Cal=0.22 PosM= 51% CL=22 PosY=5/6 Hold=20.3h
+  D1_Add_BE2R                        | IS(21-24): n= 441 PF=1.12 Net= +37.5 DD=56.3 CL=25 y23=-31.2 | OOS(25-26): n=242 PF=1.49 Net= +72.0 | ALL: n= 683 WR=21.5% RR=4.53 PF=1.24 Net=+109.5 DD=56.3 Cal=0.32 PosM= 53% CL=25 PosY=5/6 Hold=17.4h
+  D2_Add_Trail3.5R_Lock1.5R          | IS(21-24): n= 441 PF=1.06 Net= +19.1 DD=60.3 CL=25 y23=-34.6 | OOS(25-26): n=242 PF=1.46 Net= +68.3 | ALL: n= 683 WR=23.1% RR=3.97 PF=1.19 Net= +87.4 DD=60.3 Cal=0.24 PosM= 51% CL=25 PosY=5/6 Hold=15.1h
+  D3_Add_AgedExit (=v1 Flat)         | IS(21-24): n= 441 PF=1.05 Net= +14.8 DD=61.8 CL=25 y23=-34.6 | OOS(25-26): n=242 PF=1.48 Net= +70.4 | ALL: n= 683 WR=23.6% RR=3.86 PF=1.19 Net= +85.2 DD=61.8 Cal=0.23 PosM= 53% CL=25 PosY=5/6 Hold=14.8h
+  D4_Add_ProbMult (=v1 ExactEA)      | IS(21-24): n= 441 PF=1.12 Net= +39.4 DD=67.1 CL=25 y23=-41.4 | OOS(25-26): n=242 PF=1.65 Net=+102.4 | ALL: n= 683 WR=23.6% RR=4.19 PF=1.29 Net=+141.8 DD=67.1 Cal=0.35 PosM= 58% CL=25 PosY=5/6 Hold=14.8h

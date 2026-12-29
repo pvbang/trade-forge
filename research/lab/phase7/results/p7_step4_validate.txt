@@ -1,0 +1,68 @@
+===================================================================================================================
+PHASE 7 STEP 4: RIGOROUS VALIDATION, LOOKAHEAD AUDIT, 2D PLATEAUS, MONTE CARLO & CHARTS
+===================================================================================================================
+
+=== 1. FULL 6-YEAR VALIDATION MATRIX (BASE 1.0x, STRESS 1.5x, STRESS 2.0x, ROBUST, MC) ===
+
+--- v2A_Fix1600_Ch3_TP3_BE1.5 ---
+  v2A_Fix1600_Ch3_TP3_BE1._S1.0x     n= 337 WR=39.2% PF=1.71 Net= +125.3 Ann=+20.9 DD= 13.6 Cal=1.54 CL=12 tpd=0.15 PosM= 57% m26>= 1 SL90= 50.0 PosY=6/6 | 2021:+27 2022:+36 2023:+18 2024:+10 2025:+25 2026:+9
+  v2A_Fix1600_Ch3_TP3_BE1._S1.5x     n= 337 WR=35.3% PF=1.62 Net= +113.3 Ann=+18.9 DD= 14.0 Cal=1.35 CL=13 tpd=0.15 PosM= 57% m26>= 1 SL90= 50.0 PosY=6/6 | 2021:+23 2022:+33 2023:+16 2024:+8 2025:+24 2026:+9
+  v2A_Fix1600_Ch3_TP3_BE1._S2.0x     n= 337 WR=33.2% PF=1.54 Net= +102.5 Ann=+17.1 DD= 14.3 Cal=1.19 CL=13 tpd=0.15 PosM= 57% m26>= 1 SL90= 50.0 PosY=6/6 | 2021:+21 2022:+30 2023:+13 2024:+7 2025:+23 2026:+8
+  v2A_Fix1600_Ch3_TP3_BE1.5          | IS(21-24): n= 219 PF=1.84 Net= +90.8 DD=10.7 CL=12 y23=+18.0 | OOS(25-26): n=118 PF=1.50 Net= +34.5 | ALL: n= 337 WR=39.2% RR=2.65 PF=1.71 Net=+125.3 DD=13.6 Cal=1.54 PosM= 57% CL=12 PosY=6/6 Hold=46.6h
+  v2A_Fix1600_Ch3_TP3_BE1.5 [OPEN] n= 337 Net= +125.3 Ann6= +20.9 DD= 13.6 Cal=1.54 PF=1.71 tpd=0.15 PosM=57% WstM=-7.1 CL=12 MaxShare=  2.4% W99=+125/1.71 drop1%=+113/1.64 drop5t=+110 drop5%=+78/1.44 CI[+0.185,+0.555] PosY=6/6 PosQ=17/24 | 2021:+27 2022:+36 2023:+18 2024:+10 2025:+25 2026:+9
+  v2A_Fix1600_Ch3_TP3_BE1.5        STITCH n= 213 PF=1.49 netR=  +59.6 AnnR=+14.9 MaxDD=13.6R Calmar=1.10 tpd=0.15 | 2023H1:+4.2 2023H2:+10.9 2024H1:-1.3 2024H2:+11.3 2025H1:+9.0 2025H2:+16.1 2026H1:+14.8 2026H2:-5.4
+    SPLIT_MS: IS=+78.5R(PF=1.83) | VAL=+30.6R(PF=1.78) | OOS=+16.2R(PF=1.37)
+    Long=197 (WR=41.1%, Net=+90.6R) | Short=140 (WR=36.4%, Net=+34.7R)
+    MC Direction-Flip (1000x): obs=+143.0R, mc_mean=+23.6R, p=0.0000
+
+--- v2B_EvPass0_ADX20_Ch3.5_P50 ---
+  v2B_EvPass0_ADX20_Ch3.5__S1.0x     n= 724 WR=42.7% PF=1.28 Net= +117.6 Ann=+19.6 DD= 21.9 Cal=0.90 CL=14 tpd=0.33 PosM= 58% m26>= 0 SL90= 68.0 PosY=6/6 | 2021:+20 2022:+28 2023:+21 2024:+8 2025:+32 2026:+9
+  v2B_EvPass0_ADX20_Ch3.5__S1.5x     n= 724 WR=42.7% PF=1.23 Net=  +98.1 Ann=+16.4 DD= 22.2 Cal=0.74 CL=14 tpd=0.33 PosM= 57% m26>= 0 SL90= 68.0 PosY=6/6 | 2021:+16 2022:+24 2023:+16 2024:+5 2025:+30 2026:+8
+  v2B_EvPass0_ADX20_Ch3.5__S2.0x     n= 724 WR=42.5% PF=1.17 Net=  +77.0 Ann=+12.8 DD= 23.6 Cal=0.54 CL=14 tpd=0.33 PosM= 53% m26>= 0 SL90= 68.1 PosY=6/6 | 2021:+11 2022:+19 2023:+9 2024:+2 2025:+28 2026:+7
+  v2B_EvPass0_ADX20_Ch3.5_P50        | IS(21-24): n= 474 PF=1.28 Net= +75.3 DD=20.2 CL=13 y23=+20.5 | OOS(25-26): n=250 PF=1.28 Net= +42.4 | ALL: n= 724 WR=42.7% RR=1.71 PF=1.28 Net=+117.6 DD=21.9 Cal=0.90 PosM= 58% CL=14 PosY=6/6 Hold=41.7h
+  v2B_EvPass0_ADX20_Ch3.5_P50[OPEN] n= 724 Net= +117.6 Ann6= +19.6 DD= 21.9 Cal=0.90 PF=1.28 tpd=0.33 PosM=58% WstM=-10.1 CL=14 MaxShare=  2.3% W99=+118/1.28 drop1%=+96/1.23 drop5t=+104 drop5%=+20/1.05 CI[+0.054,+0.276] PosY=6/6 PosQ=16/24 | 2021:+20 2022:+28 2023:+21 2024:+8 2025:+32 2026:+9
+  v2B_EvPass0_ADX20_Ch3.5_P50      STITCH n= 491 PF=1.21 netR=  +62.2 AnnR=+15.5 MaxDD=21.9R Calmar=0.71 tpd=0.34 | 2023H1:+10.0 2023H2:+1.8 2024H1:+10.2 2024H2:-2.2 2025H1:+10.3 2025H2:+22.9 2026H1:+7.8 2026H2:+1.4
+    SPLIT_MS: IS=+78.7R(PF=1.33) | VAL=+22.2R(PF=1.24) | OOS=+16.7R(PF=1.18)
+    Long=441 (WR=45.1%, Net=+107.3R) | Short=283 (WR=38.9%, Net=+10.4R)
+    MC Direction-Flip (1000x): obs=+185.0R, mc_mean=+38.8R, p=0.0000
+
+--- v2C_Fix1600_NoReg_TP4_BE2.0 ---
+  v2C_Fix1600_NoReg_TP4_BE_S1.0x     n= 483 WR=26.1% PF=1.63 Net= +189.6 Ann=+31.6 DD= 18.5 Cal=1.71 CL=15 tpd=0.22 PosM= 56% m26>= 3 SL90= 54.7 PosY=5/6 | 2021:-6 2022:+41 2023:+29 2024:+27 2025:+42 2026:+57
+  v2C_Fix1600_NoReg_TP4_BE_S1.5x     n= 483 WR=26.1% PF=1.56 Net= +172.1 Ann=+28.7 DD= 21.0 Cal=1.37 CL=15 tpd=0.22 PosM= 56% m26>= 3 SL90= 54.7 PosY=5/6 | 2021:-9 2022:+37 2023:+25 2024:+24 2025:+40 2026:+56
+  v2C_Fix1600_NoReg_TP4_BE_S2.0x     n= 483 WR=26.1% PF=1.48 Net= +154.7 Ann=+25.8 DD= 23.4 Cal=1.10 CL=15 tpd=0.22 PosM= 54% m26>= 3 SL90= 54.7 PosY=5/6 | 2021:-11 2022:+32 2023:+20 2024:+21 2025:+38 2026:+55
+  v2C_Fix1600_NoReg_TP4_BE2.0        | IS(21-24): n= 301 PF=1.47 Net= +90.8 DD=18.5 CL=15 y23=+28.8 | OOS(25-26): n=182 PF=1.93 Net= +98.8 | ALL: n= 483 WR=26.1% RR=4.63 PF=1.63 Net=+189.6 DD=18.5 Cal=1.71 PosM= 56% CL=15 PosY=5/6 Hold=59.5h
+  v2C_Fix1600_NoReg_TP4_BE2.0[OPEN] n= 483 Net= +189.6 Ann6= +31.6 DD= 18.5 Cal=1.71 PF=1.63 tpd=0.22 PosM=56% WstM=-7.5 CL=15 MaxShare=  2.1% W99=+190/1.63 drop1%=+170/1.57 drop5t=+170 drop5%=+94/1.32 CI[+0.211,+0.573] PosY=5/6 PosQ=20/24 | 2021:-6 2022:+41 2023:+29 2024:+27 2025:+42 2026:+57
+  v2C_Fix1600_NoReg_TP4_BE2.0      STITCH n= 335 PF=1.74 netR= +150.6 AnnR=+37.7 MaxDD=14.8R Calmar=2.54 tpd=0.23 | 2023H1:+3.4 2023H2:+20.5 2024H1:+15.3 2024H2:+12.6 2025H1:+12.7 2025H2:+29.1 2026H1:+50.0 2026H2:+7.0
+    SPLIT_MS: IS=+74.8R(PF=1.44) | VAL=+47.3R(PF=1.72) | OOS=+67.5R(PF=2.07)
+    Long=301 (WR=28.2%, Net=+147.6R) | Short=182 (WR=22.5%, Net=+42.0R)
+    MC Direction-Flip (1000x): obs=+203.4R, mc_mean=+21.5R, p=0.0000
+
+=== 2. MECHANICAL LOOKAHEAD AUDIT (TRUNCATION <= 2024-06-30 & CORRUPTION > 2024-07-15) ===
+  v2A_Fix1600_Ch3_TP3_BE1.5     : TRUNCATION=PASS CORRUPTION=PASS (checked=190)
+  v2B_EvPass0_ADX20_Ch3.5_P50   : TRUNCATION=PASS CORRUPTION=PASS (checked=399)
+  v2C_Fix1600_NoReg_TP4_BE2.0   : TRUNCATION=PASS CORRUPTION=PASS (checked=253)
+
+=== 3. 2D PARAMETER PLATEAU HEATMAPS (4x4 = 16 CELLS) ===
+  v2A Plateau (sl_mult x tp_r): 16/16 positive (100%), min=+71.9R, max=+143.9R
+  v2B Plateau (sl_mult x cd_h): 16/16 positive (100%), min=+60.8R, max=+117.6R
+
+=== 4. CROSS-ASSET GENERALIZATION FOR v2B (EVENT-DRIVEN, ZERO FIXED CLOCK, ZERO RETUNING) ===
+  v2B_XAUUSD_S1.0x                   n= 724 WR=42.8% PF=1.28 Net= +119.3 Ann=+19.9 DD= 21.9 Cal=0.91 CL=14 tpd=0.33 PosM= 58% m26>= 0 SL90= 68.0 PosY=6/6 | 2021:+20 2022:+28 2023:+22 2024:+9 2025:+32 2026:+9
+  v2B_XAUUSD_S2.0x                   n= 724 WR=42.7% PF=1.18 Net=  +78.4 Ann=+13.1 DD= 23.6 Cal=0.55 CL=14 tpd=0.33 PosM= 53% m26>= 0 SL90= 68.1 PosY=6/6 | 2021:+11 2022:+19 2023:+10 2024:+2 2025:+28 2026:+7
+  v2B_USTEC_S1.0x                    n= 677 WR=38.1% PF=0.87 Net=  -54.4 Ann= -9.1 DD= 70.1 Cal=-0.13 CL=13 tpd=0.31 PosM= 35% m26>= 1 SL90=347.4 PosY=1/6 | 2021:+1 2022:-4 2023:-0 2024:-35 2025:-13 2026:-2
+  v2B_USTEC_S2.0x                    n= 677 WR=38.1% PF=0.83 Net=  -73.5 Ann=-12.3 DD= 79.1 Cal=-0.15 CL=13 tpd=0.31 PosM= 33% m26>= 1 SL90=347.9 PosY=0/6 | 2021:-3 2022:-8 2023:-5 2024:-38 2025:-16 2026:-4
+  v2B_BTCUSD_S1.0x                   n= 969 WR=39.2% PF=0.83 Net= -103.6 Ann=-17.3 DD=131.3 Cal=-0.13 CL=11 tpd=0.44 PosM= 35% m26>= 8 SL90=1458.8 PosY=1/6 | 2021:-24 2022:-27 2023:-34 2024:-11 2025:-16 2026:+8
+  v2B_BTCUSD_S2.0x                   n= 970 WR=38.0% PF=0.71 Net= -194.2 Ann=-32.4 DD=219.0 Cal=-0.15 CL=11 tpd=0.44 PosM= 28% m26>= 8 SL90=1463.8 PosY=0/6 | 2021:-36 2022:-50 2023:-61 2024:-21 2025:-23 2026:-3
+  v2B_XAGUSD_S1.0x                   n= 628 WR=35.0% PF=0.79 Net=  -87.6 Ann=-14.6 DD=114.0 Cal=-0.13 CL=11 tpd=0.29 PosM= 35% m26>= 5 SL90=  3.2 PosY=1/6 | 2021:-27 2022:-8 2023:-15 2024:-25 2025:-19 2026:+6
+  v2B_XAGUSD_S2.0x                   n= 625 WR=33.8% PF=0.63 Net= -179.1 Ann=-29.9 DD=196.8 Cal=-0.15 CL=12 tpd=0.29 PosM= 29% m26>= 5 SL90=  3.2 PosY=0/6 | 2021:-45 2022:-29 2023:-29 2024:-43 2025:-34 2026:-0
+  v2B_USDJPY_S1.0x                   n= 703 WR=37.6% PF=0.85 Net=  -71.2 Ann=-11.9 DD=104.1 Cal=-0.11 CL=14 tpd=0.32 PosM= 46% m26>= 1 SL90=  0.6 PosY=2/6 | 2021:+1 2022:+16 2023:-5 2024:-4 2025:-42 2026:-38
+  v2B_USDJPY_S2.0x                   n= 703 WR=37.1% PF=0.72 Net= -140.8 Ann=-23.5 DD=146.6 Cal=-0.16 CL=14 tpd=0.32 PosM= 37% m26>= 1 SL90=  0.6 PosY=1/6 | 2021:-19 2022:+8 2023:-17 2024:-13 2025:-53 2026:-48
+
+=== 5. FLAGSHIP TRIO + v2A / v2B / v2C PORTFOLIO PAIRING (SYNCHRONOUS, CAP 4.0R) ===
+  Trio_Solo_cap3_S1.0x               n=2180 Net= +227.4 Ann6= +37.9 DD= 11.3 Cal=3.37 tpd=0.99 PosM=69% WstM=-7.1 CL= 6 maxOpen=3/3.0R skipCap=0 scale=0 | 2021:+25 2022:+14 2023:+23 2024:+34 2025:+51 2026:+80
+  (mCorr=+0.09) Trio+v2A_Fix1600__S1.0x            n=2474 Net= +338.4 Ann6= +56.4 DD= 13.3 Cal=4.24 tpd=1.13 PosM=75% WstM=-9.5 CL= 8 maxOpen=4/4.0R skipCap=43 scale=0 | 2021:+49 2022:+45 2023:+41 2024:+40 2025:+74 2026:+89
+  (mCorr=+0.09) Trio+v2A_Fix1600__S2.0x            n=2472 Net= +254.4 Ann6= +42.4 DD= 14.0 Cal=3.04 tpd=1.13 PosM=71% WstM=-10.8 CL=17 maxOpen=4/4.0R skipCap=43 scale=0 | 2021:+32 2022:+29 2023:+23 2024:+23 2025:+64 2026:+83
+  (mCorr=+0.05) Trio+v2B_EvPass0__S1.0x            n=2754 Net= +303.8 Ann6= +50.6 DD= 18.3 Cal=2.77 tpd=1.26 PosM=71% WstM=-10.9 CL= 9 maxOpen=4/4.0R skipCap=150 scale=0 | 2021:+38 2022:+34 2023:+38 2024:+31 2025:+78 2026:+84
+  (mCorr=+0.05) Trio+v2B_EvPass0__S2.0x            n=2751 Net= +205.7 Ann6= +34.3 DD= 24.0 Cal=1.43 tpd=1.26 PosM=67% WstM=-12.7 CL=15 maxOpen=4/4.0R skipCap=151 scale=0 | 2021:+18 2022:+15 2023:+16 2024:+12 2025:+67 2026:+78
+  (mCorr=+0.36) Trio+v2C_Fix1600__S1.0x            n=2546 Net= +403.7 Ann6= +67.3 DD= 17.3 Cal=3.88 tpd=1.16 PosM=72% WstM=-11.3 CL= 9 maxOpen=4/4.0R skipCap=117 scale=0 | 2021:+17 2022:+49 2023:+53 2024:+58 2025:+90 2026:+136
+  (mCorr=+0.36) Trio+v2C_Fix1600__S2.0x            n=2544 Net= +309.4 Ann6= +51.6 DD= 22.5 Cal=2.29 tpd=1.16 PosM=67% WstM=-12.5 CL=18 maxOpen=4/4.0R skipCap=117 scale=0 | 2021:+1 2022:+30 2023:+32 2024:+39 2025:+79 2026:+130

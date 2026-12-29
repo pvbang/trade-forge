@@ -1,0 +1,80 @@
+=== v121_personal_1k_d100 (QuantumNeon_Personal_MaxProfit.set, Dep=$1000, ExecMode=100, rc=0, elapsed=207s) ===
+  Init: CI	0	12:58:29.990	Core 01	2026.01.02 00:00:00   QN_INIT version=1.21 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=1 news=1(30/
+  GuardTelemetry: QH	0	13:01:41.606	Core 01	2026.12.23 23:59:45   QN_TESTER_GUARD worstDailyEqDD=4.72% ($333.42) maxPeakEqDD=16.45% dayLockHits=0 stopped=0
+  Quality=98% real ticks Ticks=175001096
+  Net=6 745.92 (+674.59%) PF=2.91 WR=836 (88.19%) Trades=948
+  Long=386 (87.05%) | Short=562 (88.97%)
+  EqDD=708.78 (8.38%) BalDD=635.37 (7.58%) RF=9.52 Sharpe=14.65 LR=0.98
+  MaxConsLoss=5 (-344.55) MinLot0.01=598/948 (63.1%)
+  WorstRealizedCestDay=2026-12-21: $-297.36 (-29.74% of init) | Dec2026=$-59.31 (64 deals)
+  Monthly2026=[117, 65, 92, 68, 124, 103, 35, 87, 72, 52, 69, 64] (min=35)
+  CritErrors=0 ExecWarns=3 MarginCaps=0 GuardTriggers=0
+    LOG: IP	0	12:58:54.405	Core 01	2026.01.29 17:27:26   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: LG	0	13:00:56.477	Core 01	2026.09.28 01:00:00   QN EXEC fail op=remove retcode=10018(MARKET_CLOSED)
+    LOG: LM	0	13:01:39.201	Core 01	2026.12.16 11:21:47   QN EXEC fail op=modify retcode=3(ERR_3)
+
+=== v121_personal_10k_d100 (QuantumNeon_Personal_MaxProfit.set, Dep=$10000, ExecMode=100, rc=0, elapsed=212s) ===
+  Init: QI	0	13:01:57.321	Core 01	2026.01.02 00:00:00   QN_INIT version=1.21 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=1 news=1(30/
+  GuardTelemetry: NP	0	13:05:12.937	Core 01	2026.12.23 23:59:45   QN_TESTER_GUARD worstDailyEqDD=4.94% ($2685.95) maxPeakEqDD=10.29% dayLockHits=0 stopped=0
+  Quality=98% real ticks Ticks=175001096
+  Net=45 242.40 (+452.42%) PF=2.72 WR=836 (88.19%) Trades=948
+  Long=386 (87.05%) | Short=562 (88.97%)
+  EqDD=5 867.62 (9.60%) BalDD=5 276.76 (8.72%) RF=7.71 Sharpe=14.03 LR=0.97
+  MaxConsLoss=5 (-2 927.66) MinLot0.01=0/948 (0.0%)
+  WorstRealizedCestDay=2026-12-21: $-2,396.87 (-23.97% of init) | Dec2026=$-705.02 (64 deals)
+  Monthly2026=[117, 65, 92, 68, 124, 103, 35, 87, 72, 52, 69, 64] (min=35)
+  CritErrors=0 ExecWarns=3 MarginCaps=0 GuardTriggers=0
+    LOG: EP	0	13:02:21.737	Core 01	2026.01.29 17:27:26   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: QN	0	13:04:23.818	Core 01	2026.09.28 01:00:00   QN EXEC fail op=remove retcode=10018(MARKET_CLOSED)
+    LOG: OK	0	13:05:12.700	Core 01	2026.12.16 11:21:47   QN EXEC fail op=modify retcode=3(ERR_3)
+
+=== v121_prop_ftmo_10k_d100 (QuantumNeon_Prop_FTMO.set, Dep=$10000, ExecMode=100, rc=0, elapsed=204s) ===
+  Init: EF	0	13:05:29.257	Core 01	2026.01.02 00:00:00   QN_INIT version=1.21 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=0.30% riskCap=3.0R(global=0) maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=1 news=1(30/
+  GuardTelemetry: EI	0	13:08:37.774	Core 01	2026.12.23 23:59:45   QN_TESTER_GUARD worstDailyEqDD=1.04% ($120.48) maxPeakEqDD=2.55% dayLockHits=0 stopped=0
+  Quality=98% real ticks Ticks=175001096
+  Net=4 064.62 (+40.65%) PF=3.04 WR=669 (88.26%) Trades=758
+  Long=308 (86.69%) | Short=450 (89.33%)
+  EqDD=263.15 (2.55%) BalDD=185.86 (1.81%) RF=15.45 Sharpe=20.34 LR=0.98
+  MaxConsLoss=7 (-185.20) MinLot0.01=689/758 (90.9%)
+  WorstRealizedCestDay=2026-09-11: $-120.18 (-1.20% of init) | Dec2026=$+29.33 (49 deals)
+  Monthly2026=[91, 47, 79, 52, 91, 86, 38, 68, 54, 41, 62, 49] (min=38)
+  CritErrors=0 ExecWarns=10 MarginCaps=0 GuardTriggers=0
+    LOG: NH	0	13:05:53.671	Core 01	2026.01.29 17:27:26   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: QS	0	13:07:00.810	Core 01	2026.06.05 16:59:49   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: MO	0	13:07:06.913	Core 01	2026.06.17 20:33:36   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: OR	0	13:07:13.017	Core 01	2026.06.30 04:07:11   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: NF	0	13:07:37.432	Core 01	2026.08.19 16:12:33   QN EXEC fail op=remove retcode=10013(INVALID)
+
+=== v121_prop_ftmo_10k_drnd (QuantumNeon_Prop_FTMO.set, Dep=$10000, ExecMode=-1, rc=0, elapsed=210s) ===
+  Init: GI	0	13:08:53.332	Core 01	2026.01.02 00:00:00   QN_INIT version=1.21 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=0.30% riskCap=3.0R(global=0) maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=1 news=1(30/
+  GuardTelemetry: CG	0	13:12:06.992	Core 01	2026.12.23 23:59:45   QN_TESTER_GUARD worstDailyEqDD=1.97% ($246.83) maxPeakEqDD=2.92% dayLockHits=0 stopped=0
+  Quality=98% real ticks Ticks=175001096
+  Net=4 496.16 (+44.96%) PF=2.53 WR=717 (83.96%) Trades=854
+  Long=347 (84.73%) | Short=507 (83.43%)
+  EqDD=337.43 (2.87%) BalDD=268.83 (1.99%) RF=13.32 Sharpe=14.84 LR=0.96
+  MaxConsLoss=9 (-246.05) MinLot0.01=759/854 (88.9%)
+  WorstRealizedCestDay=2026-10-06: $-246.05 (-2.46% of init) | Dec2026=$+98.19 (51 deals)
+  Monthly2026=[104, 58, 82, 59, 114, 91, 39, 73, 65, 49, 69, 51] (min=39)
+  CritErrors=0 ExecWarns=50 MarginCaps=0 GuardTriggers=0
+    LOG: EN	0	13:08:59.435	Core 01	2026.01.05 17:04:45   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: NS	0	13:09:05.539	Core 01	2026.01.09 17:09:51   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: GP	0	13:09:05.539	Core 01	2026.01.14 07:01:46   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: LL	0	13:09:11.642	Core 01	2026.01.16 17:29:28   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: CD	0	13:09:11.642	Core 01	2026.01.16 17:31:44   QN EXEC fail op=modify retcode=3(ERR_3)
+
+=== v121_prop_ftmo_25k_d100 (QuantumNeon_Prop_FTMO.set, Dep=$25000, ExecMode=100, rc=0, elapsed=205s) ===
+  Init: KM	0	13:12:23.262	Core 01	2026.01.02 00:00:00   QN_INIT version=1.21 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=0.30% riskCap=3.0R(global=0) maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=1 news=1(30/
+  GuardTelemetry: LL	0	13:15:32.586	Core 01	2026.12.23 23:59:45   QN_TESTER_GUARD worstDailyEqDD=1.41% ($481.92) maxPeakEqDD=2.63% dayLockHits=0 stopped=0
+  Quality=98% real ticks Ticks=175001096
+  Net=10 990.79 (+43.96%) PF=2.87 WR=669 (88.26%) Trades=758
+  Long=308 (86.69%) | Short=450 (89.33%)
+  EqDD=879.58 (2.56%) BalDD=570.51 (1.67%) RF=12.50 Sharpe=20.19 LR=0.99
+  MaxConsLoss=7 (-427.70) MinLot0.01=47/758 (6.2%)
+  WorstRealizedCestDay=2026-09-11: $-480.72 (-1.92% of init) | Dec2026=$+72.91 (49 deals)
+  Monthly2026=[91, 47, 79, 52, 91, 86, 38, 68, 54, 41, 62, 49] (min=38)
+  CritErrors=0 ExecWarns=10 MarginCaps=0 GuardTriggers=0
+    LOG: OE	0	13:12:47.675	Core 01	2026.01.29 17:27:26   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: OD	0	13:13:54.816	Core 01	2026.06.05 16:59:49   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: GP	0	13:14:00.919	Core 01	2026.06.17 20:33:36   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: OG	0	13:14:07.023	Core 01	2026.06.30 04:07:11   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: NK	0	13:14:31.436	Core 01	2026.08.19 16:12:33   QN EXEC fail op=remove retcode=10013(INVALID)

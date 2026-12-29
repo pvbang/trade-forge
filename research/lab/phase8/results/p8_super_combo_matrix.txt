@@ -1,0 +1,161 @@
+===========================================================================================================================================================
+PHASE 8 SUPER COMBO RESEARCH: NON-SCALP MAX-PROFIT MATRIX (A0..A3 x CAP {3,5,8,0}) ON 6-YEAR EXNESS REAL TICKS (2021-2026)
+===========================================================================================================================================================
+
+=== PART A: CHANNEL OVERLAP AUDIT (ComboSafe Clean 3ch vs HiWR v2 2ch) ===
+  HW_1500 : total n=374 (Net= +77.1R PF=2.36) | dup<=60s&$1=361 ( 96.5%) | dup<=1h&$1=361 ( 96.5%) | UNIQUE n= 13 (Net=  -4.0R PF=0.05 WR=46.2%)
+  HW_500  : total n=798 (Net= +58.2R PF=1.52) | dup<=60s&$1=388 ( 48.6%) | dup<=1h&$1=389 ( 48.7%) | UNIQUE n=409 (Net= +19.5R PF=1.35 WR=84.8%)
+  HW_1500  UNIQUE @ Stress 2.0x: n= 13 Net=  -4.5R PF=0.02 WR=46.2% posY=1/6
+  HW_500   UNIQUE @ Stress 2.0x: n=409 Net= +10.6R PF=1.18 WR=79.5% posY=5/6
+
+=== PART B (COST 1.0x — CONSERVATIVE FULL-HOLD CAP) ===
+  A0_Trio            3R  | n=2180 sk=36.3% Net=+227.4 Ann=+37.9 PF=1.78 WR=84.1% DD=11.3 Cal=3.37 CL= 6 Stag=187d PosM=69.4% MinN=14 Dec26= +0.8 | 6/6 21:+25 22:+14 23:+23 24:+34 25:+51 26:+80
+  A0_Trio            5R  | n=2771 sk=19.1% Net=+341.2 Ann=+56.9 PF=1.97 WR=84.5% DD=12.9 Cal=4.42 CL= 8 Stag=168d PosM=70.8% MinN=16 Dec26= -0.2 | 6/6 21:+45 22:+21 23:+42 24:+49 25:+76 26:+108
+  A0_Trio            8R  | n=3268 sk= 4.6% Net=+419.1 Ann=+69.8 PF=2.07 WR=84.9% DD=13.9 Cal=5.04 CL= 8 Stag=186d PosM=70.8% MinN=16 Dec26= -0.1 | 6/6 21:+63 22:+28 23:+64 24:+54 25:+86 26:+125
+  A0_Trio            OFF | n=3424 sk= 0.0% Net=+445.1 Ann=+74.2 PF=2.13 WR=85.3% DD=14.4 Cal=5.17 CL= 8 Stag=186d PosM=70.8% MinN=16 Dec26= -0.1 | 6/6 21:+68 22:+34 23:+70 24:+57 25:+90 26:+127
+  A1_Quad_HW500Ded   3R  | n=2479 sk=35.3% Net=+239.2 Ann=+39.9 PF=1.72 WR=84.2% DD=15.0 Cal=2.67 CL= 9 Stag=180d PosM=69.4% MinN=16 Dec26= +3.7 | 6/6 21:+17 22:+16 23:+28 24:+35 25:+54 26:+89
+  A1_Quad_HW500Ded   5R  | n=3152 sk=17.8% Net=+354.6 Ann=+59.1 PF=1.88 WR=84.5% DD=15.8 Cal=3.74 CL=11 Stag=168d PosM=69.4% MinN=20 Dec26= +1.4 | 6/6 21:+40 22:+23 23:+46 24:+52 25:+79 26:+115
+  A1_Quad_HW500Ded   8R  | n=3666 sk= 4.4% Net=+436.9 Ann=+72.8 PF=1.98 WR=84.9% DD=16.3 Cal=4.48 CL=11 Stag=125d PosM=68.1% MinN=21 Dec26= +1.4 | 6/6 21:+59 22:+31 23:+69 24:+56 25:+89 26:+133
+  A1_Quad_HW500Ded   OFF | n=3833 sk= 0.0% Net=+464.6 Ann=+77.4 PF=2.03 WR=85.2% DD=16.8 Cal=4.60 CL=11 Stag=120d PosM=69.4% MinN=21 Dec26= +1.4 | 6/6 21:+63 22:+37 23:+75 24:+60 25:+93 26:+136
+  A1_Quad_FullDed    3R  | n=2489 sk=35.3% Net=+236.2 Ann=+39.4 PF=1.71 WR=84.1% DD=15.0 Cal=2.63 CL= 9 Stag=180d PosM=68.1% MinN=16 Dec26= +3.7 | 6/6 21:+16 22:+15 23:+28 24:+35 25:+53 26:+89
+  A1_Quad_FullDed    5R  | n=3162 sk=17.8% Net=+351.7 Ann=+58.6 PF=1.86 WR=84.4% DD=15.8 Cal=3.71 CL=11 Stag=168d PosM=69.4% MinN=20 Dec26= +1.4 | 6/6 21:+39 22:+22 23:+46 24:+52 25:+78 26:+115
+  A1_Quad_FullDed    8R  | n=3678 sk= 4.4% Net=+433.0 Ann=+72.2 PF=1.96 WR=84.7% DD=16.3 Cal=4.44 CL=11 Stag=125d PosM=68.1% MinN=21 Dec26= +1.4 | 6/6 21:+58 22:+30 23:+69 24:+55 25:+88 26:+133
+  A1_Quad_FullDed    OFF | n=3846 sk= 0.0% Net=+460.7 Ann=+76.8 PF=2.01 WR=85.1% DD=16.8 Cal=4.56 CL=11 Stag=120d PosM=69.4% MinN=21 Dec26= +1.4 | 6/6 21:+62 22:+36 23:+75 24:+59 25:+92 26:+136
+  A2_Trio+UBS_Act    3R  | n=4342 sk=34.1% Net=+306.3 Ann=+51.0 PF=1.57 WR=79.8% DD=24.8 Cal=2.06 CL= 8 Stag=311d PosM=80.6% MinN=26 Dec26= +1.9 | 6/6 21:+24 22:+34 23:+10 24:+55 25:+73 26:+110
+  A2_Trio+UBS_Act    5R  | n=5478 sk=16.8% Net=+418.8 Ann=+69.8 PF=1.63 WR=80.7% DD=25.8 Cal=2.70 CL=10 Stag=270d PosM=79.2% MinN=30 Dec26= +2.0 | 6/6 21:+41 22:+46 23:+27 24:+60 25:+106 26:+139
+  A2_Trio+UBS_Act    8R  | n=6265 sk= 4.8% Net=+525.7 Ann=+87.6 PF=1.71 WR=81.3% DD=28.5 Cal=3.08 CL=10 Stag=257d PosM=73.6% MinN=31 Dec26= +2.1 | 6/6 21:+56 22:+49 23:+44 24:+67 25:+132 26:+178
+  A2_Trio+UBS_Act    OFF | n=6584 sk= 0.0% Net=+597.9 Ann=+99.7 PF=1.79 WR=81.7% DD=24.5 Cal=4.07 CL=11 Stag=182d PosM=72.2% MinN=31 Dec26= +2.2 | 6/6 21:+69 22:+67 23:+59 24:+70 25:+144 26:+189
+  A2_Trio+UBS_Str    3R  | n=3266 sk=37.8% Net=+332.9 Ann=+55.5 PF=1.75 WR=83.1% DD=19.5 Cal=2.84 CL= 8 Stag=286d PosM=79.2% MinN=21 Dec26= +2.8 | 6/6 21:+28 22:+36 23:+21 24:+55 25:+82 26:+111
+  A2_Trio+UBS_Str    5R  | n=4240 sk=19.3% Net=+444.8 Ann=+74.1 PF=1.79 WR=83.5% DD=25.4 Cal=2.92 CL= 9 Stag=257d PosM=77.8% MinN=24 Dec26= +3.3 | 6/6 21:+51 22:+45 23:+35 24:+62 25:+109 26:+143
+  A2_Trio+UBS_Str    8R  | n=4965 sk= 5.5% Net=+567.1 Ann=+94.5 PF=1.90 WR=83.9% DD=28.7 Cal=3.29 CL=11 Stag=238d PosM=76.4% MinN=25 Dec26= +3.5 | 6/6 21:+70 22:+56 23:+61 24:+69 25:+133 26:+179
+  A2_Trio+UBS_Str    OFF | n=5254 sk= 0.0% Net=+619.4 Ann=+103.2 PF=1.96 WR=84.3% DD=24.8 Cal=4.16 CL=11 Stag=236d PosM=76.4% MinN=25 Dec26= +3.5 | 6/6 21:+78 22:+69 23:+72 24:+71 25:+143 26:+187
+  A3_Penta_Act_Ded   3R  | n=4586 sk=34.4% Net=+310.0 Ann=+51.7 PF=1.54 WR=80.0% DD=23.3 Cal=2.22 CL= 8 Stag=305d PosM=79.2% MinN=28 Dec26= +4.8 | 6/6 21:+15 22:+34 23:+13 24:+55 25:+75 26:+117
+  A3_Penta_Act_Ded   5R  | n=5805 sk=17.0% Net=+429.9 Ann=+71.7 PF=1.60 WR=80.9% DD=26.8 Cal=2.67 CL=10 Stag=266d PosM=80.6% MinN=32 Dec26= +3.6 | 6/6 21:+32 22:+49 23:+31 24:+62 25:+111 26:+146
+  A3_Penta_Act_Ded   8R  | n=6659 sk= 4.8% Net=+543.5 Ann=+90.6 PF=1.68 WR=81.5% DD=30.4 Cal=2.98 CL=11 Stag=182d PosM=76.4% MinN=33 Dec26= +3.7 | 6/6 21:+51 22:+51 23:+49 24:+71 25:+135 26:+187
+  A3_Penta_Act_Ded   OFF | n=6993 sk= 0.0% Net=+617.5 Ann=+102.9 PF=1.76 WR=81.9% DD=27.5 Cal=3.75 CL=11 Stag=182d PosM=76.4% MinN=33 Dec26= +3.7 | 6/6 21:+65 22:+70 23:+64 24:+72 25:+147 26:+198
+  A3s_Penta_Str_Ded  3R  | n=3514 sk=37.9% Net=+336.5 Ann=+56.1 PF=1.70 WR=83.1% DD=19.6 Cal=2.86 CL= 8 Stag=266d PosM=80.6% MinN=22 Dec26= +5.7 | 6/6 21:+20 22:+36 23:+24 24:+55 25:+84 26:+117
+  A3s_Penta_Str_Ded  5R  | n=4583 sk=19.1% Net=+456.7 Ann=+76.1 PF=1.74 WR=83.5% DD=27.3 Cal=2.78 CL= 9 Stag=257d PosM=77.8% MinN=29 Dec26= +4.9 | 6/6 21:+45 22:+46 23:+39 24:+63 25:+114 26:+150
+  A3s_Penta_Str_Ded  8R  | n=5360 sk= 5.4% Net=+585.0 Ann=+97.5 PF=1.85 WR=84.0% DD=30.7 Cal=3.18 CL=12 Stag=237d PosM=77.8% MinN=33 Dec26= +5.0 | 6/6 21:+66 22:+58 23:+66 24:+72 25:+135 26:+188
+  A3s_Penta_Str_Ded  OFF | n=5663 sk= 0.0% Net=+639.0 Ann=+106.5 PF=1.91 WR=84.3% DD=27.8 Cal=3.83 CL=12 Stag=235d PosM=79.2% MinN=33 Dec26= +5.0 | 6/6 21:+73 22:+72 23:+77 24:+74 25:+146 26:+196
+
+=== PART B-BE (COST 1.0x — REALISTIC BE+-AWARE CAP, MATCHING MQL5 QN_ActiveRiskR) ===
+  A0_Trio*           3R  | n=2583 sk=24.6% Net=+320.9 Ann=+53.5 PF=2.01 WR=84.8% DD=11.3 Cal=4.72 CL= 6 Stag=201d PosM=72.2% MinN=16 Dec26= +0.8 | 6/6 21:+42 22:+38 23:+40 24:+44 25:+77 26:+81
+  A0_Trio*           5R  | n=3079 sk=10.1% Net=+401.0 Ann=+66.8 PF=2.10 WR=84.9% DD=14.0 Cal=4.77 CL= 8 Stag=187d PosM=70.8% MinN=16 Dec26= -0.2 | 6/6 21:+55 22:+34 23:+61 24:+53 25:+87 26:+110
+  A0_Trio*           8R  | n=3394 sk= 0.9% Net=+442.3 Ann=+73.7 PF=2.12 WR=85.1% DD=14.4 Cal=5.12 CL= 8 Stag=186d PosM=70.8% MinN=16 Dec26= -0.1 | 6/6 21:+67 22:+34 23:+69 24:+57 25:+90 26:+126
+  A0_Trio*           OFF | n=3424 sk= 0.0% Net=+445.1 Ann=+74.2 PF=2.13 WR=85.3% DD=14.4 Cal=5.17 CL= 8 Stag=186d PosM=70.8% MinN=16 Dec26= -0.1 | 6/6 21:+68 22:+34 23:+70 24:+57 25:+90 26:+127
+  A1_Quad_HW500Ded*  3R  | n=2941 sk=23.3% Net=+344.8 Ann=+57.5 PF=1.95 WR=84.9% DD=15.0 Cal=3.82 CL= 9 Stag=167d PosM=70.8% MinN=20 Dec26= +1.7 | 6/6 21:+39 22:+42 23:+44 24:+48 25:+82 26:+90
+  A1_Quad_HW500Ded*  5R  | n=3482 sk= 9.2% Net=+420.7 Ann=+70.1 PF=2.00 WR=84.9% DD=15.8 Cal=4.43 CL=11 Stag=154d PosM=68.1% MinN=21 Dec26= +1.4 | 6/6 21:+51 22:+38 23:+67 24:+55 25:+91 26:+119
+  A1_Quad_HW500Ded*  8R  | n=3803 sk= 0.8% Net=+461.9 Ann=+77.0 PF=2.02 WR=85.1% DD=16.8 Cal=4.58 CL=11 Stag=120d PosM=69.4% MinN=21 Dec26= +1.4 | 6/6 21:+62 22:+37 23:+74 24:+60 25:+93 26:+135
+  A1_Quad_HW500Ded*  OFF | n=3833 sk= 0.0% Net=+464.6 Ann=+77.4 PF=2.03 WR=85.2% DD=16.8 Cal=4.60 CL=11 Stag=120d PosM=69.4% MinN=21 Dec26= +1.4 | 6/6 21:+63 22:+37 23:+75 24:+60 25:+93 26:+136
+  A2_Trio+UBS_Act*   3R  | n=5080 sk=22.8% Net=+443.7 Ann=+73.9 PF=1.75 WR=81.1% DD=23.9 Cal=3.09 CL= 8 Stag=266d PosM=81.9% MinN=30 Dec26= +3.2 | 6/6 21:+39 22:+67 23:+32 24:+71 25:+115 26:+120
+  A2_Trio+UBS_Act*   5R  | n=5982 sk= 9.1% Net=+516.7 Ann=+86.1 PF=1.74 WR=81.3% DD=22.7 Cal=3.79 CL=10 Stag=182d PosM=79.2% MinN=31 Dec26= +2.1 | 6/6 21:+52 22:+64 23:+46 24:+76 25:+135 26:+144
+  A2_Trio+UBS_Act*   8R  | n=6480 sk= 1.6% Net=+584.3 Ann=+97.4 PF=1.77 WR=81.5% DD=24.6 Cal=3.96 CL=11 Stag=182d PosM=73.6% MinN=31 Dec26= +2.2 | 6/6 21:+65 22:+67 23:+57 24:+70 25:+144 26:+181
+  A2_Trio+UBS_Act*   OFF | n=6584 sk= 0.0% Net=+597.9 Ann=+99.7 PF=1.79 WR=81.7% DD=24.5 Cal=4.07 CL=11 Stag=182d PosM=72.2% MinN=31 Dec26= +2.2 | 6/6 21:+69 22:+67 23:+59 24:+70 25:+144 26:+189
+  A2_Trio+UBS_Str*   3R  | n=3906 sk=25.7% Net=+471.7 Ann=+78.6 PF=1.96 WR=84.1% DD=22.3 Cal=3.52 CL= 6 Stag=257d PosM=81.9% MinN=22 Dec26= +4.1 | 6/6 21:+49 22:+67 23:+42 24:+73 25:+122 26:+119
+  A2_Trio+UBS_Str*   5R  | n=4694 sk=10.7% Net=+556.3 Ann=+92.7 PF=1.95 WR=84.1% DD=20.4 Cal=4.56 CL= 9 Stag=241d PosM=77.8% MinN=24 Dec26= +3.5 | 6/6 21:+64 22:+67 23:+63 24:+79 25:+137 26:+147
+  A2_Trio+UBS_Str*   8R  | n=5162 sk= 1.8% Net=+607.0 Ann=+101.2 PF=1.95 WR=84.1% DD=24.8 Cal=4.08 CL=11 Stag=237d PosM=77.8% MinN=25 Dec26= +3.5 | 6/6 21:+74 22:+69 23:+69 24:+71 25:+144 26:+180
+  A2_Trio+UBS_Str*   OFF | n=5254 sk= 0.0% Net=+619.4 Ann=+103.2 PF=1.96 WR=84.3% DD=24.8 Cal=4.16 CL=11 Stag=236d PosM=76.4% MinN=25 Dec26= +3.5 | 6/6 21:+78 22:+69 23:+72 24:+71 25:+143 26:+187
+  A3_Penta_Act_Ded*  3R  | n=5390 sk=22.9% Net=+454.4 Ann=+75.7 PF=1.72 WR=81.3% DD=23.9 Cal=3.17 CL= 8 Stag=266d PosM=80.6% MinN=32 Dec26= +4.1 | 6/6 21:+35 22:+68 23:+36 24:+73 25:+117 26:+126
+  A3_Penta_Act_Ded*  5R  | n=6358 sk= 9.1% Net=+539.9 Ann=+90.0 PF=1.73 WR=81.5% DD=23.5 Cal=3.83 CL=10 Stag=182d PosM=80.6% MinN=33 Dec26= +3.7 | 6/6 21:+48 22:+69 23:+51 24:+79 25:+140 26:+153
+  A3_Penta_Act_Ded*  8R  | n=6889 sk= 1.5% Net=+603.9 Ann=+100.6 PF=1.75 WR=81.7% DD=27.5 Cal=3.65 CL=11 Stag=182d PosM=76.4% MinN=33 Dec26= +3.7 | 6/6 21:+61 22:+70 23:+63 24:+72 25:+147 26:+190
+  A3_Penta_Act_Ded*  OFF | n=6993 sk= 0.0% Net=+617.5 Ann=+102.9 PF=1.76 WR=81.9% DD=27.5 Cal=3.75 CL=11 Stag=182d PosM=76.4% MinN=33 Dec26= +3.7 | 6/6 21:+65 22:+70 23:+64 24:+72 25:+147 26:+198
+  A3s_Penta_Str_Ded* 3R  | n=4224 sk=25.4% Net=+486.8 Ann=+81.1 PF=1.91 WR=84.2% DD=22.2 Cal=3.65 CL= 6 Stag=257d PosM=80.6% MinN=29 Dec26= +5.0 | 6/6 21:+46 22:+70 23:+45 24:+75 25:+125 26:+125
+  A3s_Penta_Str_Ded* 5R  | n=5077 sk=10.3% Net=+576.4 Ann=+96.1 PF=1.90 WR=84.1% DD=22.2 Cal=4.32 CL= 9 Stag=238d PosM=79.2% MinN=33 Dec26= +5.0 | 6/6 21:+61 22:+70 23:+66 24:+82 25:+141 26:+156
+  A3s_Penta_Str_Ded* 8R  | n=5571 sk= 1.6% Net=+626.5 Ann=+104.4 PF=1.90 WR=84.2% DD=27.8 Cal=3.76 CL=12 Stag=236d PosM=79.2% MinN=33 Dec26= +5.0 | 6/6 21:+69 22:+72 23:+74 24:+74 25:+147 26:+189
+  A3s_Penta_Str_Ded* OFF | n=5663 sk= 0.0% Net=+639.0 Ann=+106.5 PF=1.91 WR=84.3% DD=27.8 Cal=3.83 CL=12 Stag=235d PosM=79.2% MinN=33 Dec26= +5.0 | 6/6 21:+73 22:+72 23:+77 24:+74 25:+146 26:+196
+
+=== PART B (COST 1.5x — CONSERVATIVE FULL-HOLD CAP) ===
+  A0_Trio            3R  | n=2177 sk=36.4% Net=+195.8 Ann=+32.6 PF=1.65 WR=81.4% DD=12.6 Cal=2.59 CL=14 Stag=320d PosM=68.1% MinN=14 Dec26= +0.6 | 6/6 21:+19 22:+8 23:+15 24:+28 25:+48 26:+78
+  A0_Trio            5R  | n=2769 sk=19.1% Net=+301.6 Ann=+50.3 PF=1.83 WR=82.0% DD=15.6 Cal=3.23 CL= 8 Stag=269d PosM=65.3% MinN=16 Dec26= -0.3 | 6/6 21:+38 22:+14 23:+32 24:+42 25:+71 26:+105
+  A0_Trio            8R  | n=3267 sk= 4.6% Net=+375.0 Ann=+62.5 PF=1.93 WR=82.2% DD=17.3 Cal=3.61 CL=10 Stag=222d PosM=66.7% MinN=16 Dec26= -0.3 | 6/6 21:+54 22:+20 23:+54 24:+46 25:+80 26:+122
+  A0_Trio            OFF | n=3423 sk= 0.0% Net=+399.2 Ann=+66.5 PF=1.98 WR=82.6% DD=17.8 Cal=3.73 CL= 8 Stag=187d PosM=66.7% MinN=16 Dec26= -0.3 | 6/6 21:+59 22:+25 23:+59 24:+49 25:+84 26:+124
+  A1_Quad_HW500Ded   3R  | n=2476 sk=35.4% Net=+204.8 Ann=+34.1 PF=1.60 WR=81.3% DD=15.6 Cal=2.18 CL=17 Stag=187d PosM=68.1% MinN=16 Dec26= +3.5 | 6/6 21:+11 22:+10 23:+19 24:+29 25:+50 26:+86
+  A1_Quad_HW500Ded   5R  | n=3150 sk=17.8% Net=+311.2 Ann=+51.9 PF=1.75 WR=81.8% DD=16.5 Cal=3.15 CL=11 Stag=171d PosM=66.7% MinN=20 Dec26= +1.1 | 6/6 21:+32 22:+16 23:+36 24:+43 25:+73 26:+112
+  A1_Quad_HW500Ded   8R  | n=3665 sk= 4.4% Net=+388.8 Ann=+64.8 PF=1.84 WR=82.0% DD=18.2 Cal=3.56 CL=11 Stag=193d PosM=65.3% MinN=21 Dec26= +1.2 | 6/6 21:+49 22:+22 23:+58 24:+48 25:+82 26:+130
+  A1_Quad_HW500Ded   OFF | n=3832 sk= 0.0% Net=+414.6 Ann=+69.1 PF=1.89 WR=82.4% DD=18.7 Cal=3.69 CL=11 Stag=187d PosM=65.3% MinN=21 Dec26= +1.2 | 6/6 21:+53 22:+28 23:+63 24:+51 25:+87 26:+132
+  A1_Quad_FullDed    3R  | n=2486 sk=35.3% Net=+201.7 Ann=+33.6 PF=1.59 WR=81.2% DD=15.6 Cal=2.15 CL=17 Stag=187d PosM=66.7% MinN=16 Dec26= +3.5 | 6/6 21:+10 22:+9 23:+19 24:+29 25:+49 26:+86
+  A1_Quad_FullDed    5R  | n=3160 sk=17.8% Net=+308.1 Ann=+51.4 PF=1.73 WR=81.7% DD=16.5 Cal=3.12 CL=11 Stag=171d PosM=66.7% MinN=20 Dec26= +1.1 | 6/6 21:+31 22:+14 23:+35 24:+43 25:+72 26:+112
+  A1_Quad_FullDed    8R  | n=3677 sk= 4.4% Net=+384.6 Ann=+64.1 PF=1.83 WR=81.9% DD=18.2 Cal=3.52 CL=11 Stag=193d PosM=65.3% MinN=21 Dec26= +1.2 | 6/6 21:+48 22:+21 23:+58 24:+47 25:+81 26:+130
+  A1_Quad_FullDed    OFF | n=3845 sk= 0.0% Net=+410.4 Ann=+68.4 PF=1.87 WR=82.3% DD=18.7 Cal=3.65 CL=11 Stag=187d PosM=65.3% MinN=21 Dec26= +1.2 | 6/6 21:+52 22:+27 23:+63 24:+50 25:+86 26:+132
+  A2_Trio+UBS_Act    3R  | n=4337 sk=34.1% Net=+242.4 Ann=+40.4 PF=1.44 WR=76.1% DD=32.9 Cal=1.23 CL= 8 Stag=397d PosM=69.4% MinN=26 Dec26= +1.7 | 5/6 21:+15 22:+20 23:-5 24:+39 25:+65 26:+107
+  A2_Trio+UBS_Act    5R  | n=5475 sk=16.8% Net=+338.3 Ann=+56.4 PF=1.49 WR=77.0% DD=34.8 Cal=1.62 CL=10 Stag=392d PosM=73.6% MinN=30 Dec26= +1.7 | 6/6 21:+28 22:+29 23:+8 24:+43 25:+95 26:+135
+  A2_Trio+UBS_Act    8R  | n=6263 sk= 4.9% Net=+437.1 Ann=+72.8 PF=1.57 WR=77.7% DD=31.8 Cal=2.29 CL=12 Stag=266d PosM=70.8% MinN=31 Dec26= +1.8 | 6/6 21:+41 22:+30 23:+24 24:+48 25:+120 26:+174
+  A2_Trio+UBS_Act    OFF | n=6583 sk= 0.0% Net=+506.5 Ann=+84.4 PF=1.64 WR=78.2% DD=29.3 Cal=2.88 CL=12 Stag=266d PosM=70.8% MinN=31 Dec26= +1.8 | 6/6 21:+54 22:+48 23:+38 24:+51 25:+131 26:+184
+  A2_Trio+UBS_Str    3R  | n=3262 sk=37.9% Net=+278.7 Ann=+46.4 PF=1.60 WR=79.9% DD=22.5 Cal=2.07 CL= 8 Stag=311d PosM=76.4% MinN=21 Dec26= +2.6 | 6/6 21:+20 22:+25 23:+10 24:+40 25:+75 26:+108
+  A2_Trio+UBS_Str    5R  | n=4237 sk=19.3% Net=+375.0 Ann=+62.5 PF=1.64 WR=80.3% DD=27.6 Cal=2.27 CL= 9 Stag=286d PosM=75.0% MinN=24 Dec26= +3.0 | 6/6 21:+41 22:+30 23:+21 24:+45 25:+99 26:+139
+  A2_Trio+UBS_Str    8R  | n=4963 sk= 5.5% Net=+489.5 Ann=+81.6 PF=1.75 WR=80.8% DD=31.4 Cal=2.60 CL=11 Stag=257d PosM=70.8% MinN=25 Dec26= +3.1 | 6/6 21:+58 22:+40 23:+45 24:+50 25:+121 26:+175
+  A2_Trio+UBS_Str    OFF | n=5253 sk= 0.0% Net=+539.5 Ann=+89.9 PF=1.80 WR=81.2% DD=27.6 Cal=3.25 CL=11 Stag=257d PosM=72.2% MinN=25 Dec26= +3.2 | 6/6 21:+65 22:+53 23:+56 24:+53 25:+131 26:+182
+  A3_Penta_Act_Ded   3R  | n=4581 sk=34.5% Net=+243.9 Ann=+40.7 PF=1.41 WR=76.2% DD=31.7 Cal=1.28 CL= 8 Stag=397d PosM=66.7% MinN=28 Dec26= +4.5 | 5/6 21:+5 22:+21 23:-2 24:+40 25:+67 26:+113
+  A3_Penta_Act_Ded   5R  | n=5800 sk=17.0% Net=+346.3 Ann=+57.7 PF=1.47 WR=77.1% DD=34.7 Cal=1.66 CL=10 Stag=308d PosM=73.6% MinN=32 Dec26= +3.2 | 6/6 21:+19 22:+31 23:+11 24:+44 25:+99 26:+141
+  A3_Penta_Act_Ded   8R  | n=6657 sk= 4.8% Net=+451.0 Ann=+75.2 PF=1.54 WR=77.9% DD=33.1 Cal=2.27 CL=13 Stag=266d PosM=72.2% MinN=33 Dec26= +3.3 | 6/6 21:+36 22:+32 23:+28 24:+51 25:+122 26:+182
+  A3_Penta_Act_Ded   OFF | n=6992 sk= 0.0% Net=+521.9 Ann=+87.0 PF=1.62 WR=78.3% DD=30.3 Cal=2.87 CL=13 Stag=264d PosM=70.8% MinN=33 Dec26= +3.3 | 6/6 21:+49 22:+50 23:+43 24:+53 25:+134 26:+193
+  A3s_Penta_Str_Ded  3R  | n=3510 sk=38.0% Net=+280.0 Ann=+46.7 PF=1.56 WR=79.8% DD=21.8 Cal=2.14 CL= 8 Stag=305d PosM=73.6% MinN=22 Dec26= +5.4 | 6/6 21:+12 22:+26 23:+13 24:+39 25:+77 26:+114
+  A3s_Penta_Str_Ded  5R  | n=4580 sk=19.1% Net=+383.5 Ann=+63.9 PF=1.60 WR=80.2% DD=29.6 Cal=2.16 CL= 9 Stag=270d PosM=73.6% MinN=29 Dec26= +4.5 | 6/6 21:+34 22:+32 23:+24 24:+46 25:+103 26:+146
+  A3s_Penta_Str_Ded  8R  | n=5358 sk= 5.4% Net=+503.4 Ann=+83.9 PF=1.71 WR=80.8% DD=33.5 Cal=2.50 CL=12 Stag=257d PosM=70.8% MinN=33 Dec26= +4.6 | 6/6 21:+53 22:+42 23:+49 24:+53 25:+123 26:+183
+  A3s_Penta_Str_Ded  OFF | n=5662 sk= 0.0% Net=+554.9 Ann=+92.5 PF=1.76 WR=81.1% DD=30.8 Cal=3.01 CL=12 Stag=241d PosM=69.4% MinN=33 Dec26= +4.6 | 6/6 21:+59 22:+55 23:+60 24:+55 25:+134 26:+191
+
+=== PART B (COST 2.0x — CONSERVATIVE FULL-HOLD CAP) ===
+  A0_Trio            3R  | n=2178 sk=36.4% Net=+165.0 Ann=+27.5 PF=1.53 WR=73.4% DD=16.6 Cal=1.65 CL=14 Stag=369d PosM=65.3% MinN=14 Dec26= +0.5 | 6/6 21:+13 22:+3 23:+10 24:+20 25:+43 26:+75
+  A0_Trio            5R  | n=2770 sk=19.1% Net=+259.3 Ann=+43.2 PF=1.69 WR=74.3% DD=19.0 Cal=2.27 CL=10 Stag=346d PosM=63.9% MinN=16 Dec26= -0.5 | 6/6 21:+29 22:+7 23:+24 24:+31 25:+67 26:+102
+  A0_Trio            8R  | n=3267 sk= 4.6% Net=+323.5 Ann=+53.9 PF=1.77 WR=75.2% DD=21.5 Cal=2.51 CL=11 Stag=341d PosM=63.9% MinN=16 Dec26= -0.5 | 6/6 21:+44 22:+12 23:+42 24:+34 25:+75 26:+117
+  A0_Trio            OFF | n=3423 sk= 0.0% Net=+344.9 Ann=+57.5 PF=1.81 WR=75.9% DD=22.1 Cal=2.61 CL=11 Stag=327d PosM=63.9% MinN=16 Dec26= -0.5 | 6/6 21:+48 22:+16 23:+47 24:+37 25:+78 26:+119
+  A1_Quad_HW500Ded   3R  | n=2477 sk=35.4% Net=+170.5 Ann=+28.4 PF=1.49 WR=74.2% DD=18.1 Cal=1.57 CL=17 Stag=320d PosM=62.5% MinN=16 Dec26= +3.3 | 6/6 21:+5 22:+4 23:+13 24:+21 25:+45 26:+83
+  A1_Quad_HW500Ded   5R  | n=3152 sk=17.7% Net=+264.5 Ann=+44.1 PF=1.61 WR=74.8% DD=20.2 Cal=2.18 CL=11 Stag=341d PosM=63.9% MinN=20 Dec26= +0.9 | 6/6 21:+22 22:+7 23:+26 24:+32 25:+68 26:+108
+  A1_Quad_HW500Ded   8R  | n=3665 sk= 4.4% Net=+332.6 Ann=+55.4 PF=1.70 WR=75.7% DD=22.6 Cal=2.45 CL=11 Stag=328d PosM=65.3% MinN=21 Dec26= +0.9 | 6/6 21:+38 22:+13 23:+46 24:+35 25:+76 26:+125
+  A1_Quad_HW500Ded   OFF | n=3832 sk= 0.0% Net=+355.5 Ann=+59.2 PF=1.74 WR=76.3% DD=23.2 Cal=2.55 CL=12 Stag=269d PosM=65.3% MinN=21 Dec26= +0.9 | 6/6 21:+42 22:+18 23:+50 24:+38 25:+80 26:+127
+  A1_Quad_FullDed    3R  | n=2487 sk=35.3% Net=+167.2 Ann=+27.9 PF=1.47 WR=74.1% DD=18.1 Cal=1.54 CL=17 Stag=477d PosM=62.5% MinN=16 Dec26= +3.3 | 6/6 21:+4 22:+3 23:+13 24:+21 25:+44 26:+83
+  A1_Quad_FullDed    5R  | n=3162 sk=17.8% Net=+261.1 Ann=+43.5 PF=1.60 WR=74.8% DD=20.2 Cal=2.16 CL=11 Stag=341d PosM=62.5% MinN=20 Dec26= +0.9 | 6/6 21:+21 22:+6 23:+26 24:+32 25:+67 26:+108
+  A1_Quad_FullDed    8R  | n=3677 sk= 4.4% Net=+328.2 Ann=+54.7 PF=1.68 WR=75.6% DD=22.6 Cal=2.42 CL=11 Stag=341d PosM=65.3% MinN=21 Dec26= +0.9 | 6/6 21:+36 22:+12 23:+46 24:+34 25:+75 26:+125
+  A1_Quad_FullDed    OFF | n=3845 sk= 0.0% Net=+351.0 Ann=+58.5 PF=1.72 WR=76.2% DD=23.2 Cal=2.52 CL=12 Stag=269d PosM=65.3% MinN=21 Dec26= +0.9 | 6/6 21:+40 22:+17 23:+50 24:+37 25:+79 26:+127
+  A2_Trio+UBS_Act    3R  | n=4336 sk=34.1% Net=+179.5 Ann=+29.9 PF=1.31 WR=70.1% DD=44.1 Cal=0.68 CL=13 Stag=636d PosM=63.9% MinN=26 Dec26= +1.4 | 5/6 21:+4 22:+9 23:-18 24:+26 25:+56 26:+103
+  A2_Trio+UBS_Act    5R  | n=5476 sk=16.8% Net=+256.7 Ann=+42.8 PF=1.36 WR=71.0% DD=44.5 Cal=0.96 CL=17 Stag=514d PosM=68.1% MinN=30 Dec26= +1.4 | 5/6 21:+13 22:+14 23:-9 24:+25 25:+85 26:+129
+  A2_Trio+UBS_Act    8R  | n=6263 sk= 4.9% Net=+343.0 Ann=+57.2 PF=1.43 WR=71.8% DD=41.6 Cal=1.37 CL=20 Stag=397d PosM=66.7% MinN=31 Dec26= +1.5 | 6/6 21:+25 22:+13 23:+3 24:+27 25:+109 26:+167
+  A2_Trio+UBS_Act    OFF | n=6583 sk= 0.0% Net=+406.0 Ann=+67.7 PF=1.49 WR=72.5% DD=39.4 Cal=1.72 CL=20 Stag=395d PosM=66.7% MinN=31 Dec26= +1.5 | 6/6 21:+37 22:+30 23:+15 24:+29 25:+118 26:+177
+  A2_Trio+UBS_Str    3R  | n=3263 sk=37.9% Net=+225.8 Ann=+37.6 PF=1.47 WR=73.4% DD=26.5 Cal=1.42 CL= 9 Stag=395d PosM=70.8% MinN=21 Dec26= +2.3 | 6/6 21:+12 22:+17 23:+1 24:+27 25:+66 26:+103
+  A2_Trio+UBS_Str    5R  | n=4238 sk=19.3% Net=+306.1 Ann=+51.0 PF=1.50 WR=73.9% DD=30.6 Cal=1.67 CL=10 Stag=394d PosM=68.1% MinN=24 Dec26= +2.7 | 6/6 21:+29 22:+19 23:+7 24:+28 25:+90 26:+134
+  A2_Trio+UBS_Str    8R  | n=4963 sk= 5.5% Net=+408.7 Ann=+68.1 PF=1.60 WR=74.6% DD=35.0 Cal=1.95 CL=12 Stag=266d PosM=66.7% MinN=25 Dec26= +2.8 | 6/6 21:+44 22:+27 23:+29 24:+30 25:+111 26:+168
+  A2_Trio+UBS_Str    OFF | n=5253 sk= 0.0% Net=+453.3 Ann=+75.6 PF=1.65 WR=75.3% DD=33.5 Cal=2.26 CL=12 Stag=341d PosM=66.7% MinN=25 Dec26= +2.8 | 6/6 21:+50 22:+38 23:+38 24:+33 25:+119 26:+175
+  A3_Penta_Act_Ded   3R  | n=4580 sk=34.5% Net=+178.2 Ann=+29.7 PF=1.29 WR=70.6% DD=43.6 Cal=0.68 CL=13 Stag=627d PosM=62.5% MinN=28 Dec26= +4.2 | 4/6 21:-6 22:+9 23:-16 24:+26 25:+57 26:+108
+  A3_Penta_Act_Ded   5R  | n=5802 sk=17.0% Net=+260.8 Ann=+43.5 PF=1.34 WR=71.3% DD=45.3 Cal=0.96 CL=17 Stag=509d PosM=65.3% MinN=32 Dec26= +2.8 | 5/6 21:+4 22:+15 23:-7 24:+25 25:+89 26:+135
+  A3_Penta_Act_Ded   8R  | n=6657 sk= 4.8% Net=+352.3 Ann=+58.7 PF=1.41 WR=72.3% DD=42.8 Cal=1.37 CL=20 Stag=397d PosM=66.7% MinN=33 Dec26= +2.9 | 6/6 21:+19 22:+14 23:+6 24:+29 25:+110 26:+174
+  A3_Penta_Act_Ded   OFF | n=6992 sk= 0.0% Net=+416.6 Ann=+69.4 PF=1.47 WR=72.9% DD=39.9 Cal=1.74 CL=21 Stag=311d PosM=66.7% MinN=33 Dec26= +2.9 | 6/6 21:+31 22:+31 23:+19 24:+30 25:+120 26:+185
+  A3s_Penta_Str_Ded  3R  | n=3511 sk=38.0% Net=+224.1 Ann=+37.4 PF=1.43 WR=73.8% DD=26.4 Cal=1.41 CL= 8 Stag=395d PosM=68.1% MinN=22 Dec26= +5.1 | 6/6 21:+3 22:+17 23:+3 24:+25 25:+68 26:+109
+  A3s_Penta_Str_Ded  5R  | n=4582 sk=19.1% Net=+310.6 Ann=+51.8 PF=1.47 WR=74.1% DD=32.8 Cal=1.58 CL=10 Stag=311d PosM=66.7% MinN=29 Dec26= +4.1 | 6/6 21:+22 22:+19 23:+9 24:+28 25:+93 26:+140
+  A3s_Penta_Str_Ded  8R  | n=5358 sk= 5.4% Net=+418.0 Ann=+69.7 PF=1.57 WR=75.0% DD=37.2 Cal=1.87 CL=12 Stag=266d PosM=66.7% MinN=33 Dec26= +4.2 | 6/6 21:+38 22:+28 23:+32 24:+33 25:+112 26:+176
+  A3s_Penta_Str_Ded  OFF | n=5662 sk= 0.0% Net=+463.9 Ann=+77.3 PF=1.61 WR=75.6% DD=34.9 Cal=2.22 CL=12 Stag=341d PosM=65.3% MinN=33 Dec26= +4.2 | 6/6 21:+44 22:+40 23:+41 24:+34 25:+121 26:+183
+
+=== PART B-BE (COST 2.0x — REALISTIC BE+-AWARE CAP, MATCHING MQL5 QN_ActiveRiskR) ===
+  A0_Trio*           3R  | n=2526 sk=26.2% Net=+246.9 Ann=+41.2 PF=1.74 WR=74.5% DD=17.7 Cal=2.33 CL=14 Stag=347d PosM=66.7% MinN=16 Dec26= +0.5 | 6/6 21:+28 22:+24 23:+22 24:+29 25:+68 26:+75
+  A0_Trio*           5R  | n=3040 sk=11.2% Net=+308.0 Ann=+51.3 PF=1.79 WR=74.9% DD=20.8 Cal=2.46 CL=11 Stag=341d PosM=65.3% MinN=16 Dec26= -0.5 | 6/6 21:+39 22:+16 23:+38 24:+34 25:+76 26:+105
+  A0_Trio*           8R  | n=3383 sk= 1.2% Net=+341.6 Ann=+56.9 PF=1.81 WR=75.7% DD=22.1 Cal=2.58 CL=11 Stag=327d PosM=63.9% MinN=16 Dec26= -0.5 | 6/6 21:+46 22:+16 23:+46 24:+37 25:+78 26:+119
+  A0_Trio*           OFF | n=3423 sk= 0.0% Net=+344.9 Ann=+57.5 PF=1.81 WR=75.9% DD=22.1 Cal=2.61 CL=11 Stag=327d PosM=63.9% MinN=16 Dec26= -0.5 | 6/6 21:+48 22:+16 23:+47 24:+37 25:+78 26:+119
+  A1_Quad_HW500Ded*  3R  | n=2873 sk=25.0% Net=+255.4 Ann=+42.6 PF=1.67 WR=75.2% DD=17.4 Cal=2.45 CL=17 Stag=274d PosM=63.9% MinN=19 Dec26= +1.3 | 6/6 21:+16 22:+26 23:+26 24:+32 25:+72 26:+84
+  A1_Quad_HW500Ded*  5R  | n=3442 sk=10.2% Net=+318.9 Ann=+53.1 PF=1.71 WR=75.5% DD=22.0 Cal=2.41 CL=11 Stag=335d PosM=65.3% MinN=21 Dec26= +0.9 | 6/6 21:+33 22:+18 23:+42 24:+36 25:+79 26:+113
+  A1_Quad_HW500Ded*  8R  | n=3790 sk= 1.1% Net=+352.5 Ann=+58.7 PF=1.73 WR=76.1% DD=23.3 Cal=2.52 CL=11 Stag=269d PosM=65.3% MinN=21 Dec26= +0.9 | 6/6 21:+41 22:+18 23:+50 24:+38 25:+80 26:+127
+  A1_Quad_HW500Ded*  OFF | n=3832 sk= 0.0% Net=+355.5 Ann=+59.2 PF=1.74 WR=76.3% DD=23.2 Cal=2.55 CL=12 Stag=269d PosM=65.3% MinN=21 Dec26= +0.9 | 6/6 21:+42 22:+18 23:+50 24:+38 25:+80 26:+127
+  A2_Trio+UBS_Act*   3R  | n=4979 sk=24.4% Net=+298.9 Ann=+49.8 PF=1.48 WR=71.4% DD=37.3 Cal=1.34 CL=13 Stag=399d PosM=68.1% MinN=29 Dec26= +2.6 | 6/6 21:+15 22:+37 23:+0 24:+40 25:+95 26:+111
+  A2_Trio+UBS_Act*   5R  | n=5917 sk=10.1% Net=+345.0 Ann=+57.5 PF=1.46 WR=71.8% DD=38.8 Cal=1.48 CL=17 Stag=397d PosM=68.1% MinN=31 Dec26= +1.5 | 6/6 21:+22 22:+30 23:+5 24:+40 25:+113 26:+135
+  A2_Trio+UBS_Act*   8R  | n=6461 sk= 1.9% Net=+395.0 Ann=+65.8 PF=1.49 WR=72.2% DD=38.4 Cal=1.72 CL=20 Stag=395d PosM=66.7% MinN=31 Dec26= +1.5 | 6/6 21:+33 22:+29 23:+15 24:+31 25:+119 26:+169
+  A2_Trio+UBS_Act*   OFF | n=6583 sk= 0.0% Net=+406.0 Ann=+67.7 PF=1.49 WR=72.5% DD=39.4 Cal=1.72 CL=20 Stag=395d PosM=66.7% MinN=31 Dec26= +1.5 | 6/6 21:+37 22:+30 23:+15 24:+29 25:+118 26:+177
+  A2_Trio+UBS_Str*   3R  | n=3819 sk=27.3% Net=+348.6 Ann=+58.1 PF=1.67 WR=74.6% DD=26.5 Cal=2.19 CL=10 Stag=304d PosM=70.8% MinN=22 Dec26= +3.5 | 6/6 21:+30 22:+43 23:+18 24:+43 25:+103 26:+112
+  A2_Trio+UBS_Str*   5R  | n=4642 sk=11.6% Net=+405.7 Ann=+67.6 PF=1.65 WR=74.7% DD=25.4 Cal=2.66 CL=11 Stag=266d PosM=69.4% MinN=24 Dec26= +2.8 | 6/6 21:+39 22:+38 23:+29 24:+44 25:+117 26:+139
+  A2_Trio+UBS_Str*   8R  | n=5145 sk= 2.1% Net=+444.1 Ann=+74.0 PF=1.64 WR=75.1% DD=31.3 Cal=2.36 CL=12 Stag=263d PosM=66.7% MinN=25 Dec26= +2.8 | 6/6 21:+46 22:+38 23:+36 24:+34 25:+120 26:+169
+  A2_Trio+UBS_Str*   OFF | n=5253 sk= 0.0% Net=+453.3 Ann=+75.6 PF=1.65 WR=75.3% DD=33.5 Cal=2.26 CL=12 Stag=341d PosM=66.7% MinN=25 Dec26= +2.8 | 6/6 21:+50 22:+38 23:+38 24:+33 25:+119 26:+175
+  A3_Penta_Act_Ded*  3R  | n=5277 sk=24.5% Net=+302.2 Ann=+50.4 PF=1.46 WR=72.0% DD=37.6 Cal=1.34 CL=13 Stag=399d PosM=69.4% MinN=31 Dec26= +3.3 | 6/6 21:+7 22:+38 23:+3 24:+42 25:+97 26:+116
+  A3_Penta_Act_Ded*  5R  | n=6287 sk=10.1% Net=+358.3 Ann=+59.7 PF=1.45 WR=72.2% DD=39.1 Cal=1.53 CL=17 Stag=395d PosM=65.3% MinN=33 Dec26= +2.9 | 6/6 21:+16 22:+32 23:+8 24:+42 25:+117 26:+142
+  A3_Penta_Act_Ded*  8R  | n=6868 sk= 1.8% Net=+405.9 Ann=+67.7 PF=1.47 WR=72.7% DD=38.9 Cal=1.74 CL=20 Stag=311d PosM=68.1% MinN=33 Dec26= +2.9 | 6/6 21:+27 22:+31 23:+18 24:+32 25:+121 26:+177
+  A3_Penta_Act_Ded*  OFF | n=6992 sk= 0.0% Net=+416.6 Ann=+69.4 PF=1.47 WR=72.9% DD=39.9 Cal=1.74 CL=21 Stag=311d PosM=66.7% MinN=33 Dec26= +2.9 | 6/6 21:+31 22:+31 23:+19 24:+30 25:+120 26:+185
+  A3s_Penta_Str_Ded* 3R  | n=4125 sk=27.1% Net=+349.2 Ann=+58.2 PF=1.62 WR=75.0% DD=27.7 Cal=2.10 CL= 7 Stag=286d PosM=70.8% MinN=28 Dec26= +4.2 | 6/6 21:+18 22:+45 23:+20 24:+44 25:+105 26:+117
+  A3s_Penta_Str_Ded* 5R  | n=5021 sk=11.3% Net=+417.3 Ann=+69.5 PF=1.61 WR=75.1% DD=27.6 Cal=2.52 CL=10 Stag=266d PosM=68.1% MinN=33 Dec26= +4.2 | 6/6 21:+35 22:+40 23:+31 24:+45 25:+120 26:+147
+  A3s_Penta_Str_Ded* 8R  | n=5552 sk= 1.9% Net=+455.0 Ann=+75.8 PF=1.61 WR=75.4% DD=34.6 Cal=2.19 CL=12 Stag=258d PosM=66.7% MinN=33 Dec26= +4.2 | 6/6 21:+41 22:+40 23:+40 24:+36 25:+123 26:+177
+  A3s_Penta_Str_Ded* OFF | n=5662 sk= 0.0% Net=+463.9 Ann=+77.3 PF=1.61 WR=75.6% DD=34.9 Cal=2.22 CL=12 Stag=341d PosM=65.3% MinN=33 Dec26= +4.2 | 6/6 21:+44 22:+40 23:+41 24:+34 25:+121 26:+183
+
+=== PART C: 10,000-PATH BLOCK-BOOTSTRAP MC DRAWDOWN & RISK SIZING (BASE 1.0x) ===
+  Candidate                | HistDD  | MC p50  | MC p90  | MC p95  | MC p99  | WstDay  | @1% Risk p95DD
+  A0_Trio (3R)             |   11.3R |   14.1R |   20.2R |   22.6R |   28.2R |   -6.1R |   22.6%
+  A0_Trio (OFF)            |   14.4R |   18.4R |   26.2R |   29.1R |   35.7R |   -9.2R |   29.1%
+  A3s_Penta_Str_Ded (5R)   |   22.2R |   20.0R |   27.8R |   31.0R |   38.4R |   -9.0R |   31.0%
+  A3s_Penta_Str_Ded (8R)   |   27.8R |   23.5R |   32.9R |   36.9R |   45.8R |  -11.0R |   36.9%
+  A3s_Penta_Str_Ded (OFF)  |   27.8R |   23.9R |   33.6R |   37.4R |   46.6R |  -11.0R |   37.4%
+  A3_Penta_Act_Ded (5R)    |   23.5R |   21.1R |   29.4R |   32.9R |   40.6R |   -8.1R |   32.9%
+  A3_Penta_Act_Ded (OFF)   |   27.5R |   24.8R |   34.9R |   38.7R |   48.3R |  -10.2R |   38.7%

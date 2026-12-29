@@ -1,0 +1,70 @@
+=================================================================================================================================================
+PHASE 8 STEP 4: SYNCHRONOUS MULTI-ASSET PROP PORTFOLIO, CORRELATION MATRIX & 10,000-PATH MC SIZING
+=================================================================================================================================================
+
+=== 1. DAILY RETURN CORRELATION MATRIX (vs XAU_Trio & XAU_IronV3) ===
+  Component        | dCorr(Trio) | mCorr(Trio) | dCorr(Iron3) | mCorr(Iron3)
+  XAU_Trio         |      +1.000 |      +1.000 |       +0.278 |       +0.277
+  XAU_IronV3       |      +0.278 |      +0.277 |       +1.000 |       +1.000
+  USTEC_MR_RSI2    |      -0.010 |      -0.078 |       +0.024 |       +0.089
+  US500_MR_RSI2    |      -0.005 |      +0.046 |       -0.003 |       +0.067
+  US30_MR_RSI2     |      +0.005 |      +0.097 |       +0.007 |       +0.084
+  USTEC_CTA_D1     |      +0.026 |      -0.081 |       +0.042 |       +0.051
+  BTC_CTA_H4       |      -0.016 |      +0.015 |       +0.002 |       +0.042
+  ETH_CTA_H4       |      -0.013 |      +0.045 |       +0.023 |       -0.061
+  USTEC_CoreATR    |      -0.011 |      +0.034 |       -0.014 |       -0.009
+  USDJPY_TitanATR  |      +0.019 |      +0.073 |       -0.003 |       +0.082
+
+=== 2. SYNCHRONOUS PORTFOLIO LADDER (BASE 1.0x vs STRESS 1.5x vs STRESS 2.0x) ===
+
+  [P0_XAU_Trio_Solo | cap=3.0R | skip1x=0 | maxOpen=3]
+    P0_XAU_Trio_Solo_S1.0x         n=2180 WR=84.1% PF=1.78 Net=+227.4 DD=11.3 Cal=3.37 CL= 6 | Stag=187d CLM= 2 0WinM= 0(E 0) PosM=69.4% R60=79.6% | 26JO=+18.7 26ND= +2.1 | 6/6 21:+25 22:+14 23:+23 24:+34 25:+51 26:+80
+    P0_XAU_Trio_Solo_S1.5x         n=2177 WR=81.4% PF=1.65 Net=+195.8 DD=12.6 Cal=2.59 CL=14 | Stag=320d CLM= 2 0WinM= 0(E 0) PosM=68.1% R60=73.2% | 26JO=+18.2 26ND= +1.9 | 6/6 21:+19 22:+8 23:+15 24:+28 25:+48 26:+78
+    P0_XAU_Trio_Solo_S2.0x         n=2178 WR=73.4% PF=1.53 Net=+165.0 DD=16.6 Cal=1.65 CL=14 | Stag=369d CLM= 2 0WinM= 0(E 0) PosM=65.3% R60=68.2% | 26JO=+17.7 26ND= +1.7 | 6/6 21:+13 22:+3 23:+10 24:+20 25:+43 26:+75
+
+  [P1_XAU_Trio+IronV3 | cap=4.0R | skip1x=63 | maxOpen=4]
+    P1_XAU_Trio+IronV3_S1.0x       n=2603 WR=74.5% PF=1.71 Net=+388.8 DD=14.4 Cal=4.51 CL= 9 | Stag=148d CLM= 2 0WinM= 0(E 0) PosM=72.2% R60=82.1% | 26JO=+20.8 26ND= -7.2 | 6/6 21:+41 22:+38 23:+42 24:+55 25:+92 26:+122
+    P1_XAU_Trio+IronV3_S1.5x       n=2600 WR=72.3% PF=1.60 Net=+341.9 DD=14.7 Cal=3.87 CL=18 | Stag=278d CLM= 3 0WinM= 0(E 0) PosM=69.4% R60=77.4% | 26JO=+20.1 26ND= -7.4 | 6/6 21:+31 22:+29 23:+30 24:+46 25:+87 26:+119
+    P1_XAU_Trio+IronV3_S2.0x       n=2601 WR=65.7% PF=1.51 Net=+297.0 DD=19.1 Cal=2.59 CL=18 | Stag=299d CLM= 3 0WinM= 0(E 0) PosM=68.1% R60=72.6% | 26JO=+19.4 26ND= -7.7 | 6/6 21:+23 22:+20 23:+22 24:+36 25:+81 26:+115
+
+  [P2_XAU+USIdx_MR | cap=5.0R | skip1x=51 | maxOpen=5]
+    P2_XAU+USIdx_MR_S1.0x          n=2794 WR=73.6% PF=1.73 Net=+422.0 DD=17.5 Cal=4.02 CL=10 | Stag=142d CLM= 1 0WinM= 0(E 0) PosM=79.2% R60=84.9% | 26JO=+22.5 26ND= -7.2 | 6/6 21:+52 22:+40 23:+46 24:+64 25:+96 26:+125
+    P2_XAU+USIdx_MR_S1.5x          n=2791 WR=71.5% PF=1.62 Net=+374.3 DD=18.0 Cal=3.46 CL=12 | Stag=147d CLM= 2 0WinM= 0(E 0) PosM=75.0% R60=80.1% | 26JO=+21.8 26ND= -7.4 | 6/6 21:+43 22:+30 23:+34 24:+55 25:+91 26:+122
+    P2_XAU+USIdx_MR_S2.0x          n=2792 WR=65.3% PF=1.53 Net=+328.5 DD=18.5 Cal=2.95 CL=12 | Stag=279d CLM= 3 0WinM= 0(E 0) PosM=69.4% R60=75.3% | 26JO=+21.0 26ND= -7.7 | 6/6 21:+35 22:+21 23:+26 24:+45 25:+84 26:+118
+
+  [P3_XAU+Crypto_CTA | cap=5.0R | skip1x=83 | maxOpen=5]
+    P3_XAU+Crypto_CTA_S1.0x        n=3097 WR=70.2% PF=1.54 Net=+433.1 DD=15.8 Cal=4.57 CL=10 | Stag=125d CLM= 1 0WinM= 0(E 0) PosM=73.6% R60=83.3% | 26JO=+24.1 26ND= -7.4 | 6/6 21:+44 22:+35 23:+58 24:+66 25:+106 26:+124
+    P3_XAU+Crypto_CTA_S1.5x        n=3094 WR=68.4% PF=1.46 Net=+378.7 DD=18.3 Cal=3.45 CL=17 | Stag=134d CLM= 1 0WinM= 0(E 0) PosM=73.6% R60=78.4% | 26JO=+23.2 26ND= -7.7 | 6/6 21:+35 22:+21 23:+45 24:+56 25:+101 26:+120
+    P3_XAU+Crypto_CTA_S2.0x        n=3096 WR=62.8% PF=1.39 Net=+327.7 DD=23.5 Cal=2.33 CL=17 | Stag=312d CLM= 1 0WinM= 0(E 0) PosM=69.4% R60=73.7% | 26JO=+21.2 26ND= -8.0 | 6/6 21:+26 22:+12 23:+34 24:+46 25:+94 26:+116
+
+  [P4_Prop_Core_Multi | cap=5.0R | skip1x=365 | maxOpen=5]
+    P4_Prop_Core_Multi_S1.0x       n=3050 WR=68.5% PF=1.54 Net=+438.0 DD=16.7 Cal=4.38 CL= 9 | Stag=100d CLM= 2 0WinM= 0(E 0) PosM=77.8% R60=84.7% | 26JO=+14.5 26ND= -7.4 | 6/6 21:+48 22:+32 23:+68 24:+74 25:+102 26:+114
+    P4_Prop_Core_Multi_S1.5x       n=3049 WR=66.9% PF=1.47 Net=+389.7 DD=17.1 Cal=3.80 CL=10 | Stag=126d CLM= 2 0WinM= 0(E 0) PosM=70.8% R60=80.2% | 26JO=+13.7 26ND= -7.7 | 6/6 21:+40 22:+20 23:+58 24:+65 25:+97 26:+110
+    P4_Prop_Core_Multi_S2.0x       n=3053 WR=61.8% PF=1.40 Net=+339.2 DD=21.1 Cal=2.68 CL=11 | Stag=312d CLM= 2 0WinM= 0(E 0) PosM=68.1% R60=75.4% | 26JO=+11.8 26ND= -8.0 | 6/6 21:+32 22:+11 23:+45 24:+55 25:+90 26:+106
+
+  [P4_Prop_Core_Cap6 | cap=6.0R | skip1x=132 | maxOpen=6]
+    P4_Prop_Core_Cap6_S1.0x        n=3283 WR=69.4% PF=1.55 Net=+467.3 DD=16.8 Cal=4.63 CL=10 | Stag=106d CLM= 2 0WinM= 0(E 0) PosM=75.0% R60=86.3% | 26JO=+21.2 26ND= -7.4 | 6/6 21:+52 22:+30 23:+65 24:+86 25:+109 26:+126
+    P4_Prop_Core_Cap6_S1.5x        n=3280 WR=67.7% PF=1.47 Net=+412.4 DD=17.3 Cal=3.97 CL=14 | Stag=131d CLM= 2 0WinM= 0(E 0) PosM=70.8% R60=81.8% | 26JO=+20.3 26ND= -7.7 | 6/6 21:+42 22:+17 23:+52 24:+76 25:+104 26:+122
+    P4_Prop_Core_Cap6_S2.0x        n=3282 WR=62.4% PF=1.40 Net=+361.0 DD=22.8 Cal=2.64 CL=14 | Stag=312d CLM= 2 0WinM= 0(E 0) PosM=68.1% R60=76.4% | 26JO=+18.3 26ND= -8.0 | 6/6 21:+34 22:+7 23:+41 24:+65 25:+97 26:+118
+
+  [P5_Prop_Full_Multi | cap=6.0R | skip1x=308 | maxOpen=6]
+    P5_Prop_Full_Multi_S1.0x       n=4606 WR=72.4% PF=1.49 Net=+546.4 DD=20.1 Cal=4.53 CL= 9 | Stag=149d CLM= 2 0WinM= 0(E 0) PosM=75.0% R60=86.4% | 26JO=+24.2 26ND= -6.8 | 6/6 21:+47 22:+28 23:+93 24:+119 25:+121 26:+138
+    P5_Prop_Full_Multi_S1.5x       n=4600 WR=70.3% PF=1.42 Net=+472.3 DD=28.4 Cal=2.77 CL= 9 | Stag=324d CLM= 2 0WinM= 0(E 0) PosM=75.0% R60=80.8% | 26JO=+22.5 26ND= -7.4 | 6/6 21:+31 22:+12 23:+78 24:+106 25:+113 26:+132
+    P5_Prop_Full_Multi_S2.0x       n=4606 WR=65.4% PF=1.34 Net=+396.1 DD=37.1 Cal=1.78 CL=12 | Stag=539d CLM= 2 0WinM= 0(E 0) PosM=72.2% R60=75.4% | 26JO=+19.6 26ND= -8.0 | 6/6 21:+16 22:+0 23:+62 24:+92 25:+103 26:+123
+
+=== 3. XAUUSD PAIN-WINDOW SPOTLIGHT (DOES MULTI-ASSET CARRY GOLD STAGNATION?) ===
+  Window           | XAU Trio Solo  | P4 Prop Core   | P5 Prop Full   | Lift (P4-P0)  
+  2021-Q1          |         -2.61R |         -2.73R |        -10.61R |         -0.11R
+  2022-Q4          |         -1.50R |         +3.91R |         +7.77R |         +5.42R
+  2024-Q3          |         -0.12R |        +18.55R |        +30.96R |        +18.68R
+  2025-Q1          |         -0.00R |         +8.28R |        +17.73R |         +8.28R
+  2023-Q2          |         +0.52R |         +3.81R |         +7.87R |         +3.29R
+  2026 Jul-Oct     |        +18.69R |        +21.17R |        +24.19R |         +2.48R
+  2026 Nov-Dec     |         +2.07R |         -7.36R |         -6.83R |         -9.43R
+
+=== 4. 10,000-PATH MONTE CARLO BLOCK BOOTSTRAP & SAFE RISK % SIZING ===
+  Portfolio              | HistDD  | MC p50  | MC p90  | MC p95  | MC p99  | WstDay  | Prop10%DD Risk | Personal Risk
+  P0_XAU_Trio_Solo       |   11.3R |   14.1R |   20.5R |   22.8R |   28.4R |   -5.3R |  0.35% / trade |  0.88% / trade
+  P1_XAU_Trio+IronV3     |   14.4R |   20.0R |   28.3R |   31.7R |   39.2R |   -6.1R |  0.25% / trade |  0.63% / trade
+  P4_Prop_Core_Cap6      |   16.8R |   24.3R |   34.6R |   38.8R |   48.0R |   -5.7R |  0.21% / trade |  0.52% / trade
+  P5_Prop_Full_Multi     |   20.1R |   24.7R |   34.7R |   38.5R |   48.3R |   -5.8R |  0.21% / trade |  0.52% / trade

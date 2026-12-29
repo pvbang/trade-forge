@@ -1,0 +1,99 @@
+=== p8_trio_d100 (XAUUSD+ Strat=0, ExecMode=100, Dep=$10000, rc=0, elapsed=156s) ===
+  Init: LR	0	09:22:35.396	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_FLAGSHIP_TRIO lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=3.0R(global=0) maxSpread=300 magic=909 channels=3 allowOverlap=1 hedging=1 news=1(30/3
+  Quality=98% real ticks Ticks=175001096
+  Net=16 697.03 (+166.97%) PF=3.36 WR=426 (90.25%) Trades=472
+  Long=192 (89.06%) | Short=280 (91.07%)
+  EqDD=1 585.08 (6.00%) BalDD=1 328.69 (4.74%) RF=10.53 Sharpe=20.52 LR=0.99
+  MaxConsLoss=4 (-265.34) MinLot0.01=0/472 (0.0%)
+  Monthly2026=[50, 25, 47, 26, 53, 53, 19, 60, 24, 41, 48, 26] (min=19)
+  CritErrors=0 ExecWarns=10
+    LOG: GJ	0	09:23:18.122	Core 01	2026.03.18 13:35:38   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: QL	0	09:23:30.329	Core 01	2026.05.04 19:07:59   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: GG	0	09:23:36.432	Core 01	2026.05.18 03:33:59   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: DI	0	09:23:36.432	Core 01	2026.05.19 16:31:22   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: QL	0	09:23:42.536	Core 01	2026.06.05 16:59:49   QN EXEC fail op=remove retcode=10013(INVALID)
+
+=== p8_trio_drnd (XAUUSD+ Strat=0, ExecMode=-1, Dep=$10000, rc=0, elapsed=163s) ===
+  Init: PK	0	09:25:09.495	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_FLAGSHIP_TRIO lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=3.0R(global=0) maxSpread=300 magic=909 channels=3 allowOverlap=1 hedging=1 news=1(30/3
+  Quality=98% real ticks Ticks=175001096
+  Net=17 824.93 (+178.25%) PF=2.60 WR=450 (85.88%) Trades=524
+  Long=203 (88.18%) | Short=321 (84.42%)
+  EqDD=2 399.32 (9.44%) BalDD=1 567.53 (6.47%) RF=7.43 Sharpe=10.44 LR=0.98
+  MaxConsLoss=8 (-1 558.77) MinLot0.01=0/524 (0.0%)
+  Monthly2026=[50, 31, 47, 28, 62, 59, 19, 63, 33, 50, 55, 27] (min=19)
+  CritErrors=0 ExecWarns=24
+    LOG: RL	0	09:25:21.703	Core 01	2026.01.12 02:07:15   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: OG	0	09:25:21.703	Core 01	2026.01.16 17:31:40   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: JP	0	09:25:27.806	Core 01	2026.01.27 22:11:34   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: NG	0	09:25:33.910	Core 01	2026.02.02 07:53:42   QN EXEC fail op=modify retcode=10016(INVALID_STOPS)
+    LOG: II	0	09:25:33.910	Core 01	2026.02.11 12:44:20   QN EXEC fail op=remove retcode=10013(INVALID)
+
+=== p8_iron_v2_d100 (XAUUSD+ Strat=13, ExecMode=100, Dep=$10000, rc=0, elapsed=82s) ===
+  Init: DE	0	09:27:52.995	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_IRON_STOPS_V2 lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) maxSpread=300 magic=909 channels=0 allowOverlap=0 hedging=1 news=1(30/3
+  Quality=98% real ticks Ticks=175001096
+  Net=4 211.25 (+42.11%) PF=1.70 WR=32 (38.10%) Trades=84
+  Long=23 (39.13%) | Short=61 (37.70%)
+  EqDD=1 624.13 (10.94%) BalDD=1 337.35 (9.15%) RF=2.59 Sharpe=4.30 LR=0.88
+  MaxConsLoss=8 (-1 036.12) MinLot0.01=4/84 (4.8%)
+  Monthly2026=[11, 3, 6, 2, 6, 9, 7, 6, 1, 13, 12, 8] (min=1)
+  CritErrors=0 ExecWarns=0
+
+=== p8_iron_v3_d100 (XAUUSD+ Strat=14, ExecMode=100, Dep=$10000, rc=0, elapsed=80s) ===
+  Init: RN	0	09:29:14.798	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_IRON_STOPS_V3 lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) maxSpread=300 magic=909 channels=0 allowOverlap=0 hedging=1 news=1(30/3
+  Quality=98% real ticks Ticks=175001096
+  Net=2 431.65 (+24.32%) PF=1.51 WR=33 (39.29%) Trades=84
+  Long=23 (39.13%) | Short=61 (39.34%)
+  EqDD=1 073.26 (7.95%) BalDD=960.11 (7.18%) RF=2.27 Sharpe=3.36 LR=0.92
+  MaxConsLoss=10 (-789.15) MinLot0.01=5/84 (6.0%)
+  Monthly2026=[11, 3, 6, 2, 6, 9, 7, 6, 1, 13, 12, 8] (min=1)
+  CritErrors=0 ExecWarns=0
+
+=== p8_iron_v3_drnd (XAUUSD+ Strat=14, ExecMode=-1, Dep=$10000, rc=0, elapsed=79s) ===
+  Init: CI	0	09:30:34.647	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_IRON_STOPS_V3 lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) maxSpread=300 magic=909 channels=0 allowOverlap=0 hedging=1 news=1(30/3
+  Quality=98% real ticks Ticks=175001096
+  Net=2 168.25 (+21.68%) PF=1.45 WR=32 (37.65%) Trades=85
+  Long=24 (37.50%) | Short=61 (37.70%)
+  EqDD=1 074.17 (8.11%) BalDD=963.66 (7.35%) RF=2.02 Sharpe=3.04 LR=0.90
+  MaxConsLoss=10 (-789.84) MinLot0.01=5/85 (5.9%)
+  Monthly2026=[11, 4, 6, 2, 6, 9, 7, 6, 1, 13, 12, 8] (min=1)
+  CritErrors=0 ExecWarns=0
+
+=== p8_btc_h4cta_d100 (BTCUSD Strat=16, ExecMode=100, Dep=$10000, rc=0, elapsed=91s) ===
+  Init: KG	0	09:32:43.809	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_CRYPTO_H4_CTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) maxSpread=0 magic=909 channels=0 allowOverlap=0 hedging=1 news=1(30/30m
+  Quality=100% real ticks Ticks=80255319
+  Net=418.05 (+4.18%) PF=1.21 WR=18 (40.91%) Trades=44
+  Long=21 (33.33%) | Short=23 (47.83%)
+  EqDD=864.99 (8.25%) BalDD=688.66 (6.64%) RF=0.48 Sharpe=0.64 LR=0.45
+  MaxConsLoss=7 (-602.15) MinLot0.01=0/44 (0.0%)
+  Monthly2026=[4, 5, 3, 2, 3, 3, 4, 5, 3, 3, 4, 5] (min=2)
+  CritErrors=0 ExecWarns=0
+
+=== p8_btc_h4cta_drnd (BTCUSD Strat=16, ExecMode=-1, Dep=$10000, rc=0, elapsed=41s) ===
+  Init: IQ	0	09:33:23.644	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_CRYPTO_H4_CTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) maxSpread=0 magic=909 channels=0 allowOverlap=0 hedging=1 news=1(30/30m
+  Quality=100% real ticks Ticks=80255319
+  Net=404.57 (+4.05%) PF=1.20 WR=18 (40.91%) Trades=44
+  Long=21 (33.33%) | Short=23 (47.83%)
+  EqDD=870.87 (8.30%) BalDD=694.84 (6.70%) RF=0.46 Sharpe=0.62 LR=0.43
+  MaxConsLoss=7 (-604.83) MinLot0.01=0/44 (0.0%)
+  Monthly2026=[4, 5, 3, 2, 3, 3, 4, 5, 3, 3, 4, 5] (min=2)
+  CritErrors=0 ExecWarns=0
+
+=== p8_btc_d1cta_d100 (BTCUSD Strat=17, ExecMode=100, Dep=$10000, rc=0, elapsed=39s) ===
+  Init: EM	0	09:34:04.236	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_GLOBAL_D1_CTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) maxSpread=0 magic=909 channels=0 allowOverlap=0 hedging=1 news=1(30/30m
+  Quality=100% real ticks Ticks=80255319
+  Net=864.53 (+8.65%) PF=2.72 WR=7 (53.85%) Trades=13
+  Long=8 (37.50%) | Short=5 (80.00%)
+  EqDD=412.79 (3.82%) BalDD=270.82 (2.53%) RF=2.09 Sharpe=0.85 LR=0.85
+  MaxConsLoss=3 (-270.82) MinLot0.01=4/13 (30.8%)
+  Monthly2026=[1, 1, 2, 0, 1, 1, 1, 1, 2, 1, 1, 1] (min=0)
+  CritErrors=0 ExecWarns=0
+
+=== p8_idx_mr_d100 (NAS100 Strat=15, ExecMode=100, Dep=$10000, rc=0, elapsed=76s) ===
+  Init: KG	0	09:35:31.947	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_IDX_MR_RSI2 lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) maxSpread=0 magic=909 channels=0 allowOverlap=0 hedging=1 news=1(30/30m)
+  Quality=98% real ticks Ticks=74825197
+  Net=-18.87 (-0.19%) PF=0.95 WR=5 (41.67%) Trades=12
+  Long=12 (41.67%) | Short=0 (0.00%)
+  EqDD=240.07 (2.35%) BalDD=193.94 (1.91%) RF=-0.08 Sharpe=-0.05 LR=0.26
+  MaxConsLoss=4 (-193.94) MinLot0.01=0/12 (0.0%)
+  Monthly2026=[2, 1, 1, 0, 0, 1, 2, 2, 1, 1, 1, 0] (min=0)
+  CritErrors=0 ExecWarns=0

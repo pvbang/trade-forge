@@ -1,0 +1,125 @@
+=== p8sc_trio_cap3_d100 (XAUUSD+ Strat=0, Cap=3.0, ExecMode=100, Dep=$10000, rc=0, elapsed=153s) ===
+  Init: FN	0	11:40:41.912	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_FLAGSHIP_TRIO lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=3.0R(global=0) maxSpread=300 magic=909 channels=3 allowOverlap=1 hedging=1 news=1(30/3
+  Quality=98% real ticks Ticks=175001096
+  Net=16 697.03 (+166.97%) PF=3.36 WR=426 (90.25%) Trades=472
+  Long=192 (89.06%) | Short=280 (91.07%)
+  EqDD=1 585.08 (6.00%) BalDD=1 328.69 (4.74%) RF=10.53 Sharpe=20.52 LR=0.99
+  MaxConsLoss=4 (-265.34) MinLot0.01=0/472 (0.0%)
+  Monthly2026=[50, 25, 47, 26, 53, 53, 19, 60, 24, 41, 48, 26] (min=19) | Dec2026_Net=$+717,058.95 (26 deals)
+  CritErrors=0 ExecWarns=10 MarginCaps=0
+    LOG: FF	0	11:41:18.533	Core 01	2026.03.18 13:35:38   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: CH	0	11:41:36.843	Core 01	2026.05.04 19:07:59   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: IS	0	11:41:42.946	Core 01	2026.05.18 03:33:59   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: RE	0	11:41:42.946	Core 01	2026.05.19 16:31:22   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: NH	0	11:41:49.050	Core 01	2026.06.05 16:59:49   QN EXEC fail op=remove retcode=10013(INVALID)
+
+=== p8sc_trio_cap3_drnd (XAUUSD+ Strat=0, Cap=3.0, ExecMode=-1, Dep=$10000, rc=0, elapsed=164s) ===
+  Init: EG	0	11:43:15.041	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_FLAGSHIP_TRIO lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=3.0R(global=0) maxSpread=300 magic=909 channels=3 allowOverlap=1 hedging=1 news=1(30/3
+  Quality=98% real ticks Ticks=175001096
+  Net=18 511.11 (+185.11%) PF=2.64 WR=453 (86.78%) Trades=522
+  Long=203 (88.18%) | Short=319 (85.89%)
+  EqDD=2 190.04 (8.46%) BalDD=1 636.17 (6.55%) RF=8.45 Sharpe=10.67 LR=0.98
+  MaxConsLoss=8 (-1 627.17) MinLot0.01=0/522 (0.0%)
+  Monthly2026=[51, 30, 47, 28, 61, 59, 19, 63, 32, 50, 55, 27] (min=19) | Dec2026_Net=$+791,075.35 (27 deals)
+  CritErrors=0 ExecWarns=17 MarginCaps=0
+    LOG: LL	0	11:43:27.248	Core 01	2026.01.19 01:16:41   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: HK	0	11:43:45.558	Core 01	2026.02.27 18:11:17   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: OG	0	11:43:57.766	Core 01	2026.03.20 21:54:18   QN EXEC fail op=modify retcode=10016(INVALID_STOPS)
+    LOG: LR	0	11:44:03.869	Core 01	2026.04.17 15:48:18   QN EXEC fail op=modify retcode=10016(INVALID_STOPS)
+    LOG: LE	0	11:44:03.869	Core 01	2026.04.17 16:10:55   QN EXEC fail op=remove retcode=10013(INVALID)
+
+=== p8sc_penta_cap3_d100 (XAUUSD+ Strat=1, Cap=3.0, ExecMode=100, Dep=$10000, rc=0, elapsed=195s) ===
+  Init: QI	0	11:45:58.672	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=3.0R(global=0) maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=1 news=1(30/
+  Quality=98% real ticks Ticks=175001096
+  Net=25 405.52 (+254.06%) PF=2.68 WR=669 (88.26%) Trades=758
+  Long=308 (86.69%) | Short=450 (89.33%)
+  EqDD=2 634.99 (8.81%) BalDD=1 665.32 (5.70%) RF=9.64 Sharpe=19.72 LR=0.99
+  MaxConsLoss=7 (-647.27) MinLot0.01=0/758 (0.0%)
+  Monthly2026=[91, 47, 79, 52, 91, 86, 38, 68, 54, 41, 62, 49] (min=38) | Dec2026_Net=$+1,750,229.93 (49 deals)
+  CritErrors=0 ExecWarns=10 MarginCaps=0
+    LOG: MR	0	11:46:23.087	Core 01	2026.01.29 17:27:26   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: JL	0	11:47:24.123	Core 01	2026.06.05 16:59:49   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: ME	0	11:47:30.226	Core 01	2026.06.17 20:33:36   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: LQ	0	11:47:36.330	Core 01	2026.06.30 04:07:11   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: PP	0	11:48:00.743	Core 01	2026.08.19 16:12:33   QN EXEC fail op=remove retcode=10013(INVALID)
+
+=== p8sc_penta_cap3_drnd (XAUUSD+ Strat=1, Cap=3.0, ExecMode=-1, Dep=$10000, rc=0, elapsed=200s) ===
+  Init: LL	0	11:49:13.308	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=3.0R(global=0) maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=1 news=1(30/
+  Quality=98% real ticks Ticks=175001096
+  Net=32 447.75 (+324.48%) PF=2.28 WR=711 (83.55%) Trades=851
+  Long=345 (83.48%) | Short=506 (83.60%)
+  EqDD=3 298.09 (9.96%) BalDD=2 465.59 (7.49%) RF=9.84 Sharpe=14.62 LR=0.99
+  MaxConsLoss=9 (-2 442.27) MinLot0.01=0/851 (0.0%)
+  Monthly2026=[104, 58, 83, 59, 111, 92, 39, 72, 65, 49, 69, 50] (min=39) | Dec2026_Net=$+2,112,314.98 (50 deals)
+  CritErrors=0 ExecWarns=46 MarginCaps=0
+    LOG: KK	0	11:49:19.412	Core 01	2026.01.05 03:04:46   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: MD	0	11:49:19.412	Core 01	2026.01.05 17:04:47   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: RG	0	11:49:25.515	Core 01	2026.01.12 02:07:17   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: JM	0	11:49:25.515	Core 01	2026.01.13 16:47:22   QN EXEC fail op=remove retcode=10013(INVALID)
+    LOG: LO	0	11:49:31.619	Core 01	2026.01.16 17:29:26   QN EXEC fail op=modify retcode=3(ERR_3)
+
+=== p8sc_penta_cap6_d100 (XAUUSD+ Strat=1, Cap=6.0, ExecMode=100, Dep=$10000, rc=0, elapsed=214s) ===
+  Init: FN	0	11:52:34.159	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=6.0R(global=0) maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=1 news=1(30/
+  Quality=98% real ticks Ticks=175001096
+  Net=42 124.62 (+421.25%) PF=2.77 WR=819 (88.54%) Trades=925
+  Long=374 (86.90%) | Short=551 (89.66%)
+  EqDD=5 195.20 (9.06%) BalDD=4 638.85 (8.17%) RF=8.11 Sharpe=13.97 LR=0.98
+  MaxConsLoss=5 (-2 862.96) MinLot0.01=0/925 (0.0%)
+  Monthly2026=[111, 65, 87, 69, 123, 95, 33, 85, 71, 52, 70, 64] (min=33) | Dec2026_Net=$+3,476,200.19 (64 deals)
+  CritErrors=0 ExecWarns=3 MarginCaps=0
+    LOG: QJ	0	11:52:58.574	Core 01	2026.01.29 17:27:26   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: OK	0	11:55:00.642	Core 01	2026.09.28 01:00:00   QN EXEC fail op=remove retcode=10018(MARKET_CLOSED)
+    LOG: FM	0	11:55:49.469	Core 01	2026.12.16 11:21:47   QN EXEC fail op=modify retcode=3(ERR_3)
+
+=== p8sc_penta_cap6_drnd (XAUUSD+ Strat=1, Cap=6.0, ExecMode=-1, Dep=$10000, rc=0, elapsed=205s) ===
+  Init: KL	0	11:56:07.077	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=6.0R(global=0) maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=1 news=1(30/
+  Quality=98% real ticks Ticks=175001096
+  Net=34 845.27 (+348.45%) PF=2.19 WR=782 (84.09%) Trades=930
+  Long=377 (85.41%) | Short=553 (83.18%)
+  EqDD=4 477.98 (9.08%) BalDD=3 998.61 (8.19%) RF=7.78 Sharpe=14.49 LR=0.99
+  MaxConsLoss=9 (-2 784.43) MinLot0.01=0/930 (0.0%)
+  Monthly2026=[113, 65, 84, 70, 124, 96, 33, 86, 71, 54, 70, 64] (min=33) | Dec2026_Net=$+2,999,595.14 (64 deals)
+  CritErrors=0 ExecWarns=47 MarginCaps=0
+    LOG: OP	0	11:56:13.181	Core 01	2026.01.05 03:04:43   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: KK	0	11:56:13.181	Core 01	2026.01.05 17:04:44   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: QH	0	11:56:25.388	Core 01	2026.01.16 17:29:21   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: OD	0	11:56:25.388	Core 01	2026.01.16 17:31:39   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: PF	0	11:56:25.388	Core 01	2026.01.19 01:06:34   QN EXEC fail op=modify retcode=3(ERR_3)
+
+=== p8sc_penta_cap0_d100 (XAUUSD+ Strat=1, Cap=0.0, ExecMode=100, Dep=$10000, rc=0, elapsed=199s) ===
+  Init: DK	0	11:59:31.744	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=1 news=1(30/
+  Quality=98% real ticks Ticks=175001096
+  Net=45 242.40 (+452.42%) PF=2.72 WR=836 (88.19%) Trades=948
+  Long=386 (87.05%) | Short=562 (88.97%)
+  EqDD=5 867.62 (9.60%) BalDD=5 276.76 (8.72%) RF=7.71 Sharpe=14.03 LR=0.97
+  MaxConsLoss=5 (-2 927.66) MinLot0.01=0/948 (0.0%)
+  Monthly2026=[117, 65, 92, 68, 124, 103, 35, 87, 72, 52, 69, 64] (min=35) | Dec2026_Net=$+3,706,830.21 (64 deals)
+  CritErrors=0 ExecWarns=3 MarginCaps=0
+    LOG: IR	0	11:59:56.159	Core 01	2026.01.29 17:27:26   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: RL	0	12:01:52.127	Core 01	2026.09.28 01:00:00   QN EXEC fail op=remove retcode=10018(MARKET_CLOSED)
+    LOG: ED	0	12:02:34.757	Core 01	2026.12.16 11:21:47   QN EXEC fail op=modify retcode=3(ERR_3)
+
+=== p8sc_penta_cap0_drnd (XAUUSD+ Strat=1, Cap=0.0, ExecMode=-1, Dep=$10000, rc=0, elapsed=197s) ===
+  Init: DP	0	12:02:50.656	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_FLAGSHIP_PENTA lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) maxSpread=300 magic=909 channels=4 allowOverlap=1 hedging=1 news=1(30/
+  Quality=98% real ticks Ticks=175001096
+  Net=39 338.99 (+393.39%) PF=2.29 WR=809 (85.43%) Trades=947
+  Long=386 (84.97%) | Short=561 (85.74%)
+  EqDD=5 125.56 (9.41%) BalDD=4 699.83 (8.70%) RF=7.68 Sharpe=12.05 LR=0.98
+  MaxConsLoss=7 (-2 341.15) MinLot0.01=0/947 (0.0%)
+  Monthly2026=[117, 64, 92, 68, 124, 103, 35, 87, 72, 52, 69, 64] (min=35) | Dec2026_Net=$+3,289,562.29 (64 deals)
+  CritErrors=0 ExecWarns=44 MarginCaps=0
+    LOG: HH	0	12:02:56.759	Core 01	2026.01.05 03:04:40   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: CI	0	12:02:56.759	Core 01	2026.01.05 17:04:59   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: FP	0	12:03:02.863	Core 01	2026.01.16 17:29:26   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: FR	0	12:03:08.967	Core 01	2026.01.19 01:06:40   QN EXEC fail op=modify retcode=3(ERR_3)
+    LOG: KQ	0	12:03:08.967	Core 01	2026.01.21 02:33:52   QN EXEC fail op=modify retcode=3(ERR_3)
+
+=== p8sc_iron_d100 (XAUUSD+ Strat=13, Cap=0.0, ExecMode=100, Dep=$10000, rc=0, elapsed=80s) ===
+  Init: FI	0	12:06:07.429	Core 01	2026.01.02 00:00:00   QN_INIT version=1.20 strategy=QN_STRAT_IRON_STOPS lotMode=QN_LOT_RISK fixedLot=0.01 risk=1.00% riskCap=0.0R(global=0) maxSpread=300 magic=909 channels=0 allowOverlap=0 hedging=1 news=1(30/30m)
+  Quality=98% real ticks Ticks=175001096
+  Net=2 431.65 (+24.32%) PF=1.51 WR=33 (39.29%) Trades=84
+  Long=23 (39.13%) | Short=61 (39.34%)
+  EqDD=1 073.26 (7.95%) BalDD=960.11 (7.18%) RF=2.27 Sharpe=3.36 LR=0.92
+  MaxConsLoss=10 (-789.15) MinLot0.01=5/84 (6.0%)
+  Monthly2026=[11, 3, 6, 2, 6, 9, 7, 6, 1, 13, 12, 8] (min=1) | Dec2026_Net=$+100,715.50 (8 deals)
+  CritErrors=0 ExecWarns=0 MarginCaps=0

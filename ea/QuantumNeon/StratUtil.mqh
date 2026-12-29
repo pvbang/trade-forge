@@ -118,76 +118,29 @@ int QN_SuUtcHour(datetime serverTime)
    return dt.hour;
 }
 
-//--- v1.11 shared feature math (parity with research simlib: SMA-ATR, standard EMA, Wilder RSI)
-double QN_SuAtrSma(ENUM_TIMEFRAMES tf, int shift, int period = 14)
+//--- EU DST (Central European Summer Time: last Sunday March 01:00 UTC -> last Sunday October 01:00 UTC)
+bool QN_SuIsEuDST(datetime utcTime)
 {
-   MqlRates r[];
-   ArraySetAsSeries(r, true);
-   int n = CopyRates(_Symbol, tf, shift, period + 1, r);
-   if(n < period + 1) return 0.0;
-   double sum = 0.0;
-   for(int k = 0; k < period; k++)
-   {
-      double tr = MathMax(r[k].high - r[k].low,
-                  MathMax(MathAbs(r[k].high - r[k + 1].close), MathAbs(r[k].low - r[k + 1].close)));
-      sum += tr;
-   }
-   return sum / period;
+   MqlDateTime dt;
+   TimeToStruct(utcTime, dt);
+   if(dt.mon > 3 && dt.mon < 10) return true;
+   if(dt.mon < 3 || dt.mon > 10) return false;
+   MqlDateTime last;
+   last.year = dt.year; last.mon = dt.mon; last.day = 31;
+   last.hour = 0; last.min = 0; last.sec = 0; last.day_of_week = 0;
+   TimeToStruct(StructToTime(last), last);
+   int lastSun = 31 - last.day_of_week; // Sunday == 0
+   if(dt.day == lastSun) return (dt.mon == 3) ? (dt.hour >= 1) : (dt.hour < 1);
+   return (dt.mon == 3) ? (dt.day > lastSun) : (dt.day < lastSun);
 }
 
-//--- atr(shift) / mean(atr(shift+1..shift+avgLen)) using SMA-ATR
-double QN_SuAtrRatio(ENUM_TIMEFRAMES tf, int shift = 1, int period = 14, int avgLen = 50)
+//--- Prague CE(S)T calendar day key (00:00 CE(S)T = UTC+1 winter / UTC+2 summer)
+//    Aligns Prop-Firm Daily Loss reset with FTMO midnight Prague across any broker clock.
+datetime QN_SuCestDayKey(datetime serverTime)
 {
-   MqlRates r[];
-   ArraySetAsSeries(r, true);
-   int need = period + avgLen;
-   int n = CopyRates(_Symbol, tf, shift, need + 1, r);
-   if(n < need + 1) return 0.0;
-   double tr[];
-   ArrayResize(tr, n - 1);
-   for(int k = 0; k < n - 1; k++)
-      tr[k] = MathMax(r[k].high - r[k].low,
-              MathMax(MathAbs(r[k].high - r[k + 1].close), MathAbs(r[k].low - r[k + 1].close)));
-   double atr0 = 0.0;
-   for(int k = 0; k < period; k++) atr0 += tr[k];
-   atr0 /= period;
-   double prevSum = 0.0;
-   for(int j = 1; j <= avgLen; j++)
-   {
-      double s = 0.0;
-      for(int k = j; k < j + period; k++) s += tr[k];
-      prevSum += s / period;
-   }
-   double prevMean = prevSum / avgLen;
-   if(prevMean <= 0.0) return 0.0;
-   return atr0 / prevMean;
-}
-
-double QN_SuClamp(double x, double lo, double hi)
-{
-   if(x < lo) return lo;
-   if(x > hi) return hi;
-   return x;
-}
-
-double QN_SuSig(double z)
-{
-   if(z > 20.0) z = 20.0;
-   if(z < -20.0) z = -20.0;
-   return 1.0 / (1.0 + MathExp(-z));
-}
-
-//--- v1.11 win-probability -> risk/lot multiplier: low tercile 0.5x, mid 1.0x, top 2.0x
-#define QN_PROB_MULT_LO   0.5
-#define QN_PROB_MULT_MID  1.0
-#define QN_PROB_MULT_HI   2.0
-
-double QN_SuProbMult(double p, double pLo, double pHi)
-{
-   if(pLo <= 0.0 || pHi <= pLo) return QN_PROB_MULT_MID;
-   if(p <= pLo) return QN_PROB_MULT_LO;
-   if(p >= pHi) return QN_PROB_MULT_HI;
-   return QN_PROB_MULT_MID;
+   datetime utc = QN_SuToUtc(serverTime);
+   long cest = (long)utc + (QN_SuIsEuDST(utc) ? 7200 : 3600);
+   return (datetime)(cest / 86400 * 86400);
 }
 
 int QN_SuPosCount(long magic)
@@ -466,8 +419,9 @@ void QN_SuTrailTick(long magic, bool useTrail, double trailMult, double startR,
 //|  - Cancels resting pending orders whenever ActiveRiskR >= cap    |
 //|    to prevent simultaneous pending-cluster fills breaching cap.  |
 //+------------------------------------------------------------------+
-double g_qnRiskCapR     = 0.0;   // 0 = off; Flagship Trio default = 3.0R
-bool   g_ubsaActiveMode = false; // true = UBS-ATR Active (Soft250), false = Strict
+double g_qnRiskCapR      = 0.0;   // 0 = off; Flagship Penta default = 0.0 (OFF)
+bool   g_qnGlobalRiskCap = false; // true = sum non-BE+ risk across ALL symbols in [g_blMagic..+95]
+bool   g_ubsaActiveMode  = false; // true = UBS-ATR Active (Soft250), false = Strict
 
 bool QN_PosIsBreakEvenPlus(bool isBuy, double openPx, double sl)
 {
@@ -482,15 +436,24 @@ double QN_ActiveRiskR()
    {
       ulong tk = PositionGetTicket(i);
       if(tk == 0) continue;
-      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      if(!g_qnGlobalRiskCap && PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
       long magic = PositionGetInteger(POSITION_MAGIC);
       long off = magic - g_blMagic;
-      if(off < 0 || off > 80) continue;
+      if(off < 0 || off > 95) continue;
       bool isBuy = ((ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
       double openPx = PositionGetDouble(POSITION_PRICE_OPEN);
       double sl     = PositionGetDouble(POSITION_SL);
-      if(QN_PosIsBreakEvenPlus(isBuy, openPx, sl)) continue;
-      sum += 1.0;
+      double vsl    = BL_VirtGetSL(tk);
+      double effSl  = sl;
+      if(vsl > 0.0 && (effSl <= 0.0 || (isBuy ? (vsl > effSl) : (vsl < effSl))))
+         effSl = vsl;
+      if(QN_PosIsBreakEvenPlus(isBuy, openPx, effSl)) continue;
+      double posR = 1.0;
+      string cmt = PositionGetString(POSITION_COMMENT);
+      int clen = StringLen(cmt);
+      if(clen >= 8 && StringFind(cmt, "QN|UBSA") == 0 && StringGetCharacter(cmt, clen - 1) == 'S')
+         posR = 0.40;
+      sum += posR;
    }
    return sum;
 }
@@ -517,7 +480,7 @@ void QN_CancelPendingsAtRiskCap(datetime now)
       if(otk == 0) continue;
       if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
       long off = OrderGetInteger(ORDER_MAGIC) - g_blMagic;
-      if(off < 0 || off > 80) continue;
+      if(off < 0 || off > 95) continue;
       ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
       if(ot != ORDER_TYPE_BUY_STOP && ot != ORDER_TYPE_SELL_STOP &&
          ot != ORDER_TYPE_BUY_LIMIT && ot != ORDER_TYPE_SELL_LIMIT) continue;

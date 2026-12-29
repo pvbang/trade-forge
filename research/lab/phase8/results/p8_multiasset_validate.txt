@@ -1,0 +1,74 @@
+============================================================================================================================================
+PHASE 8 PILLAR 3D: RIGOROUS SCIENTIFIC VALIDATION OF NON-XAU MULTI-ASSET FINALISTS
+============================================================================================================================================
+
+--- USTEC_MR_D1_RSI2 ---
+  USTEC_MR_D1_RSI2_S1.0x         n=  57 WR=57.9% PF=1.74 Net=  +8.2 DD= 1.9 Cal=0.71 CL= 3 | Stag=532d CLM= 2 0WinM=48(E38) PosM=27.8% R60=39.5% | 26JO= +1.5 26ND= +0.0 | 5/6 21:+2 22:-1 23:+3 24:+2 25:+1 26:+1
+  USTEC_MR_D1_RSI2_S1.5x         n=  57 WR=56.1% PF=1.72 Net=  +8.0 DD= 1.9 Cal=0.69 CL= 3 | Stag=532d CLM= 2 0WinM=48(E38) PosM=27.8% R60=39.5% | 26JO= +1.5 26ND= +0.0 | 5/6 21:+2 22:-1 23:+2 24:+2 25:+1 26:+1
+  USTEC_MR_D1_RSI2_S2.0x         n=  57 WR=56.1% PF=1.70 Net=  +7.8 DD= 1.9 Cal=0.66 CL= 3 | Stag=532d CLM= 2 0WinM=48(E38) PosM=27.8% R60=39.5% | 26JO= +1.5 26ND= +0.0 | 5/6 21:+2 22:-1 23:+2 24:+1 25:+1 26:+1
+  Lookahead: TRUNC=PASS CORR=PASS (n=18)
+  CI95=[-0.006,+0.308] | Drop5%: +5.5R(PF 1.50) | Plateau: 16/16 (100%) [+6.3..+10.4R] | SL90=1215.2 (MinAcct1%=$1215)
+
+--- US500_MR_D1_RSI2 ---
+  US500_MR_D1_RSI2_S1.0x         n=  51 WR=54.9% PF=1.85 Net=  +8.4 DD= 2.4 Cal=0.59 CL= 5 | Stag=797d CLM= 4 0WinM=48(E37) PosM=29.2% R60=39.1% | 26JO= -0.3 26ND= +0.0 | 5/6 21:+1 22:-2 23:+0 24:+6 25:+1 26:+2
+  US500_MR_D1_RSI2_S1.5x         n=  51 WR=54.9% PF=1.80 Net=  +8.1 DD= 2.4 Cal=0.56 CL= 5 | Stag=797d CLM= 4 0WinM=48(E37) PosM=29.2% R60=38.6% | 26JO= -0.3 26ND= +0.0 | 5/6 21:+1 22:-2 23:+0 24:+6 25:+1 26:+2
+  US500_MR_D1_RSI2_S2.0x         n=  51 WR=54.9% PF=1.76 Net=  +7.7 DD= 2.4 Cal=0.53 CL= 5 | Stag=797d CLM= 4 0WinM=48(E37) PosM=29.2% R60=38.6% | 26JO= -0.3 26ND= +0.0 | 5/6 21:+1 22:-2 23:+0 24:+6 25:+1 26:+2
+  Lookahead: TRUNC=PASS CORR=PASS (n=19)
+  CI95=[-0.024,+0.344] | Drop5%: +5.4R(PF 1.55) | Plateau: 16/16 (100%) [+6.4..+10.1R] | SL90=182.8 (MinAcct1%=$183)
+
+--- US30_MR_D1_RSI2 ---
+  US30_MR_D1_RSI2_S1.0x          n=  71 WR=59.2% PF=1.59 Net=  +8.7 DD= 2.3 Cal=0.64 CL= 3 | Stag=499d CLM= 3 0WinM=42(E30) PosM=31.9% R60=48.5% | 26JO= +0.9 26ND= +0.0 | 4/6 21:+2 22:-1 23:-1 24:+3 25:+3 26:+2
+  US30_MR_D1_RSI2_S1.5x          n=  71 WR=59.2% PF=1.56 Net=  +8.5 DD= 2.3 Cal=0.62 CL= 3 | Stag=499d CLM= 3 0WinM=42(E30) PosM=31.9% R60=48.5% | 26JO= +0.9 26ND= +0.0 | 4/6 21:+2 22:-1 23:-1 24:+3 25:+3 26:+2
+  US30_MR_D1_RSI2_S2.0x          n=  71 WR=59.2% PF=1.54 Net=  +8.2 DD= 2.3 Cal=0.60 CL= 3 | Stag=499d CLM= 3 0WinM=42(E30) PosM=31.9% R60=48.5% | 26JO= +0.9 26ND= +0.0 | 4/6 21:+2 22:-1 23:-1 24:+3 25:+3 26:+2
+  Lookahead: TRUNC=PASS CORR=PASS (n=28)
+  CI95=[-0.030,+0.282] | Drop5%: +4.2R(PF 1.28) | Plateau: 16/16 (100%) [+5.5..+13.5R] | SL90=1172.5 (MinAcct1%=$1173)
+
+--- US_Idx3_MR_D1_RSI2_Basket (USTEC+US500+US30, cap=3R) ---
+  US_Idx3_MR_S1.0x               n= 176 WR=56.8% PF=1.67 Net= +24.0 DD= 5.3 Cal=0.75 CL= 6 | Stag=499d CLM= 3 0WinM=31(E23) PosM=48.6% R60=54.0% | 26JO= +2.2 26ND= +0.0 | 5/6 21:+6 22:-4 23:+2 24:+11 25:+4 26:+5
+  US_Idx3_MR_S1.5x               n= 176 WR=56.2% PF=1.64 Net= +23.2 DD= 5.3 Cal=0.73 CL= 6 | Stag=499d CLM= 3 0WinM=31(E23) PosM=48.6% R60=54.0% | 26JO= +2.1 26ND= +0.0 | 5/6 21:+5 22:-4 23:+2 24:+11 25:+4 26:+5
+  US_Idx3_MR_S2.0x               n= 176 WR=56.2% PF=1.62 Net= +22.5 DD= 5.4 Cal=0.70 CL= 6 | Stag=512d CLM= 3 0WinM=31(E23) PosM=48.6% R60=54.0% | 26JO= +2.1 26ND= +0.0 | 5/6 21:+5 22:-4 23:+2 24:+10 25:+4 26:+5
+  CI95=[+0.041,+0.231] | Drop5%: +12.3R(PF 1.34)
+
+--- BTCUSD_CTA_H4Donch40 ---
+  BTCUSD_CTA_H4Donch40_S1.0x     n= 247 WR=50.2% PF=1.24 Net= +28.3 DD= 9.6 Cal=0.49 CL= 5 | Stag=310d CLM= 3 0WinM= 5(E 1) PosM=48.6% R60=63.2% | 26JO= +1.9 26ND= +0.8 | 6/6 21:+5 22:+2 23:+12 24:+6 25:+2 26:+2
+  BTCUSD_CTA_H4Donch40_S1.5x     n= 247 WR=50.2% PF=1.21 Net= +26.0 DD= 9.8 Cal=0.44 CL= 5 | Stag=496d CLM= 3 0WinM= 5(E 1) PosM=48.6% R60=62.6% | 26JO= +1.8 26ND= +0.8 | 6/6 21:+5 22:+1 23:+11 24:+6 25:+2 26:+1
+  BTCUSD_CTA_H4Donch40_S2.0x     n= 247 WR=49.4% PF=1.19 Net= +23.5 DD= 9.9 Cal=0.39 CL= 5 | Stag=496d CLM= 3 0WinM= 5(E 1) PosM=48.6% R60=62.1% | 26JO= +1.7 26ND= +0.7 | 6/6 21:+4 22:+1 23:+10 24:+5 25:+1 26:+1
+  Lookahead: TRUNC=PASS CORR=PASS (n=98)
+  CI95=[-0.060,+0.288] | Drop5%: -19.6R(PF 0.84) | Plateau: 16/16 (100%) [+6.5..+37.0R] | SL90=3202.6 (MinAcct1%=$3203)
+
+--- ETHUSD_CTA_H4Donch40 ---
+  ETHUSD_CTA_H4Donch40_S1.0x     n= 267 WR=48.7% PF=1.19 Net= +25.9 DD=13.8 Cal=0.31 CL= 6 | Stag=649d CLM= 3 0WinM= 5(E 2) PosM=56.9% R60=55.9% | 26JO= +1.4 26ND= -1.0 | 3/6 21:-1 22:-3 23:+9 24:+6 25:+16 26:-1
+  ETHUSD_CTA_H4Donch40_S1.5x     n= 268 WR=48.5% PF=1.14 Net= +20.3 DD=14.7 Cal=0.23 CL= 6 | Stag=733d CLM= 3 0WinM= 5(E 2) PosM=55.6% R60=55.5% | 26JO= +1.2 26ND= -1.0 | 3/6 21:-1 22:-6 23:+8 24:+6 25:+15 26:-1
+  ETHUSD_CTA_H4Donch40_S2.0x     n= 269 WR=48.3% PF=1.11 Net= +16.3 DD=15.2 Cal=0.18 CL= 6 | Stag=1003d CLM= 4 0WinM= 5(E 2) PosM=54.2% R60=54.0% | 26JO= +0.1 26ND= -1.0 | 3/6 21:-1 22:-7 23:+6 24:+5 25:+15 26:-2
+  Lookahead: TRUNC=PASS CORR=PASS (n=110)
+  CI95=[-0.078,+0.278] | Drop5%: -28.8R(PF 0.79) | Plateau: 15/16 (94%) [-2.9..+30.4R] | SL90=132.7 (MinAcct1%=$133)
+
+--- BTCUSD_CTA_D1Donch20 ---
+  BTCUSD_CTA_D1Donch20_S1.0x     n=  75 WR=46.7% PF=1.35 Net= +13.2 DD= 7.4 Cal=0.30 CL= 5 | Stag=911d CLM= 4 0WinM=39(E14) PosM=37.5% R60=48.5% | 26JO= +0.3 26ND= +0.6 | 5/6 21:+0 22:+0 23:+5 24:+1 25:-4 26:+11
+  BTCUSD_CTA_D1Donch20_S1.5x     n=  75 WR=45.3% PF=1.34 Net= +12.8 DD= 7.5 Cal=0.29 CL= 5 | Stag=911d CLM= 4 0WinM=40(E14) PosM=36.1% R60=47.3% | 26JO= +0.3 26ND= +0.6 | 5/6 21:+0 22:+0 23:+5 24:+0 25:-4 26:+11
+  BTCUSD_CTA_D1Donch20_S2.0x     n=  75 WR=45.3% PF=1.33 Net= +12.5 DD= 7.5 Cal=0.28 CL= 5 | Stag=911d CLM= 4 0WinM=40(E14) PosM=36.1% R60=46.7% | 26JO= +0.3 26ND= +0.6 | 4/6 21:+0 22:-0 23:+5 24:+0 25:-4 26:+11
+  Lookahead: TRUNC=PASS CORR=PASS (n=32)
+  CI95=[-0.160,+0.549] | Drop5%: -2.1R(PF 0.94) | Plateau: 11/16 (69%) [-7.8..+20.1R] | SL90=6519.9 (MinAcct1%=$6520)
+
+--- USTEC_CTA_D1Donch20 ---
+  USTEC_CTA_D1Donch20_S1.0x      n=  56 WR=57.1% PF=1.49 Net= +11.8 DD= 5.0 Cal=0.39 CL= 5 | Stag=442d CLM= 3 0WinM=44(E30) PosM=36.1% R60=51.4% | 26JO= -1.0 26ND= +0.0 | 4/6 21:-2 22:+2 23:+4 24:+6 25:+2 26:-0
+  USTEC_CTA_D1Donch20_S1.5x      n=  56 WR=57.1% PF=1.48 Net= +11.6 DD= 5.0 Cal=0.39 CL= 5 | Stag=571d CLM= 3 0WinM=44(E30) PosM=36.1% R60=51.4% | 26JO= -1.0 26ND= +0.0 | 4/6 21:-2 22:+2 23:+4 24:+6 25:+2 26:-0
+  USTEC_CTA_D1Donch20_S2.0x      n=  56 WR=57.1% PF=1.47 Net= +11.4 DD= 5.0 Cal=0.38 CL= 5 | Stag=571d CLM= 3 0WinM=44(E30) PosM=36.1% R60=51.4% | 26JO= -1.1 26ND= +0.0 | 4/6 21:-2 22:+2 23:+4 24:+6 25:+2 26:-0
+  Lookahead: TRUNC=PASS CORR=PASS (n=20)
+  CI95=[-0.149,+0.621] | Drop5%: +2.2R(PF 1.09) | Plateau: 16/16 (100%) [+2.6..+18.4R] | SL90=1074.0 (MinAcct1%=$1074)
+
+--- Crypto_CTA_H4Donch40_Basket (BTC+ETH, cap=2R) ---
+  Crypto_CTA_S1.0x               n= 514 WR=49.4% PF=1.21 Net= +54.2 DD=13.5 Cal=0.67 CL= 9 | Stag=450d CLM= 3 0WinM= 1(E 0) PosM=58.3% R60=59.1% | 26JO= +3.3 26ND= -0.2 | 5/6 21:+4 22:-1 23:+21 24:+12 25:+17 26:+1
+  Crypto_CTA_S1.5x               n= 515 WR=49.3% PF=1.18 Net= +46.3 DD=15.1 Cal=0.51 CL= 9 | Stag=538d CLM= 4 0WinM= 1(E 0) PosM=56.9% R60=56.2% | 26JO= +3.1 26ND= -0.2 | 5/6 21:+4 22:-5 23:+19 24:+11 25:+17 26:+0
+  Crypto_CTA_S2.0x               n= 516 WR=48.8% PF=1.15 Net= +39.8 DD=16.3 Cal=0.41 CL= 9 | Stag=665d CLM= 4 0WinM= 1(E 0) PosM=56.9% R60=54.9% | 26JO= +1.8 26ND= -0.3 | 4/6 21:+3 22:-6 23:+16 24:+11 25:+16 26:-1
+  CI95=[-0.019,+0.231] | Drop5%: -48.8R(PF 0.81)
+
+--- USTEC_CoreATR_Swing (Control) ---
+  USTEC_CoreATR_S1.0x            n=1063 WR=81.9% PF=1.29 Net= +56.0 DD=24.3 Cal=0.38 CL= 6 | Stag=641d CLM= 8 0WinM= 0(E 0) PosM=58.3% R60=63.9% | 26JO= +4.1 26ND= +1.1 | 4/6 21:-4 22:-7 23:+19 24:+32 25:+5 26:+11
+  USTEC_CoreATR_S2.0x            n=1059 WR=81.7% PF=1.17 Net= +34.2 DD=27.4 Cal=0.21 CL= 6 | Stag=1045d CLM= 8 0WinM= 0(E 0) PosM=56.9% R60=61.9% | 26JO= +3.5 26ND= +1.1 | 4/6 21:-10 22:-10 23:+15 24:+28 25:+2 26:+9
+  CI95=[+0.009,+0.094]
+
+--- USDJPY_TitanATR_Fast (Control) ---
+  USDJPY_TitanATR_S1.0x          n= 436 WR=77.3% PF=1.37 Net= +32.0 DD= 7.5 Cal=0.71 CL= 4 | Stag=696d CLM= 4 0WinM= 0(E 0) PosM=65.3% R60=68.5% | 26JO= +0.5 26ND= -0.6 | 6/6 21:+3 22:+6 23:+2 24:+6 25:+11 26:+5
+  USDJPY_TitanATR_S2.0x          n= 436 WR=53.4% PF=1.08 Net=  +8.1 DD=10.0 Cal=0.13 CL= 8 | Stag=1457d CLM= 4 0WinM= 2(E 0) PosM=58.3% R60=57.0% | 26JO= -0.7 26ND= -1.0 | 3/6 21:-5 22:+4 23:-0 24:+2 25:+8 26:-0
+  CI95=[+0.014,+0.133]

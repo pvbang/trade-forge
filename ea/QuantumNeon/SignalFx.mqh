@@ -81,7 +81,7 @@ void QN_FxOnDeal(ulong deal)
    if(!HistoryDealSelect(deal)) return;
    if(HistoryDealGetString(deal, DEAL_SYMBOL) != _Symbol) return;
    long magic = HistoryDealGetInteger(deal, DEAL_MAGIC);
-   if(magic < g_blMagic || magic > g_blMagic + 80) return;
+   if(magic < g_blMagic || magic > g_blMagic + 95) return;
    if(HistoryDealGetInteger(deal, DEAL_ENTRY) != DEAL_ENTRY_IN) return;
    int dir = (HistoryDealGetInteger(deal, DEAL_TYPE) == DEAL_TYPE_BUY) ? 1 : -1;
    datetime t = (datetime)HistoryDealGetInteger(deal, DEAL_TIME);
@@ -357,6 +357,7 @@ string FxStratName()
 {
    switch(InpStrategy)
    {
+      case QN_STRAT_FLAGSHIP_PENTA:   return "Flagship Penta";
       case QN_STRAT_FLAGSHIP_TRIO:    return "Flagship Trio";
       case QN_STRAT_COMBO_SAFE:       return "ComboSafe Clean";
       case QN_STRAT_HIWR_V2:          return "HiWR v2";
@@ -370,6 +371,9 @@ string FxStratName()
       case QN_STRAT_BREAKOUT_DUO:     return "Breakout Duo";
       case QN_STRAT_TREND_PULLBACK:   return "Trend Pullback ATR";
       case QN_STRAT_IRON_STOPS:       return "Iron Stops";
+      case QN_STRAT_IDX_MR_RSI2:      return "US Index D1 RSI(2) MR";
+      case QN_STRAT_CRYPTO_H4_CTA:    return "Crypto H4 Donchian CTA";
+      case QN_STRAT_GLOBAL_D1_CTA:    return "Global D1 Donchian CTA";
    }
    return "Quantum Neon";
 }
@@ -599,13 +603,14 @@ void FxBuildUbsAtr(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[],
    clr = !g_ubsaCtxOk ? FX_C_FAINT : (highVol ? FX_C_TP : (g_ubsaActiveMode ? FX_C_EMA : FX_C_MUTED));
 }
 
-//--- Flagship Trio overlay: Core channels + Reaper pendings + active risk cap readout
+//--- Flagship Trio / Penta overlay: Core channels + Reaper (+ UBS-ATR) pendings + risk cap readout
 void FxBuildFlagshipTrio(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], int &nl,
                          string &state, uint &clr)
 {
    string dummyS = ""; uint dummyC = FX_C_MUTED;
    FxBuildCore(lp, lt, lc, ls, lw, nl, dummyS, dummyC);
    FxBuildReaper(lp, lt, lc, ls, lw, nl, dummyS, dummyC);
+   if(g_isUbsAtr) FxBuildUbsAtr(lp, lt, lc, ls, lw, nl, dummyS, dummyC);
    double actR = QN_ActiveRiskR();
    int openCnt = BL_AllPosCount(0);
    int pendCnt = BL_AllPendingCount(0);
@@ -620,7 +625,7 @@ void FxBuildFlagshipTrio(double &lp[], string &lt[], uint &lc[], int &ls[], int 
 void FxBuildIron(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw[], int &nl,
                  string &state, uint &clr)
 {
-   long magic = g_blMagic + IRON_MAGIC_OFF;
+   long magic = QN_IronMagic();
    int shown = 0, dir = 0;
    double lots0 = 0.0, entry0 = 0.0, sl0 = 0.0, tp0 = 0.0;
    for(int i = PositionsTotal() - 1; i >= 0 && shown < 4; i--)
@@ -708,7 +713,7 @@ void FxAddTradeLevels(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw
       if(tk == 0) continue;
       if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
       long mg = OrderGetInteger(ORDER_MAGIC);
-      if(mg < g_blMagic || mg > g_blMagic + 80) continue;
+      if(mg < g_blMagic || mg > g_blMagic + 95) continue;
       ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
       if(ot != ORDER_TYPE_BUY_STOP && ot != ORDER_TYPE_BUY_LIMIT &&
          ot != ORDER_TYPE_SELL_STOP && ot != ORDER_TYPE_SELL_LIMIT) continue;
@@ -732,7 +737,7 @@ void FxAddTradeLevels(double &lp[], string &lt[], uint &lc[], int &ls[], int &lw
       if(tk == 0) continue;
       if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
       long mg = PositionGetInteger(POSITION_MAGIC);
-      if(mg < g_blMagic || mg > g_blMagic + 80) continue;
+      if(mg < g_blMagic || mg > g_blMagic + 95) continue;
       bool isBuy = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
       double op = PositionGetDouble(POSITION_PRICE_OPEN);
       double sl = PositionGetDouble(POSITION_SL);
@@ -808,6 +813,7 @@ bool QN_FxRefresh(bool force = false)
    string state = ""; uint clr = FX_C_MUTED;
    switch(InpStrategy)
    {
+      case QN_STRAT_FLAGSHIP_PENTA:
       case QN_STRAT_FLAGSHIP_TRIO:    FxBuildFlagshipTrio(lp, lt, lc, ls, lw, nl, state, clr); break;
       case QN_STRAT_COMBO_SAFE:
       case QN_STRAT_HIWR_V2:
@@ -821,6 +827,12 @@ bool QN_FxRefresh(bool force = false)
       case QN_STRAT_TRIPLE_PIVOT:     FxBuildUbs(lp, lt, lc, ls, lw, nl, state, clr); break;
       case QN_STRAT_TREND_PULLBACK:   FxBuildTrend(lp, lt, lc, ls, lw, nl, st1, sp1, st2, sp2, sc, sw, ns, state, clr); break;
       case QN_STRAT_IRON_STOPS:       FxBuildIron(lp, lt, lc, ls, lw, nl, state, clr); break;
+      case QN_STRAT_IDX_MR_RSI2:
+      case QN_STRAT_CRYPTO_H4_CTA:
+      case QN_STRAT_GLOBAL_D1_CTA:
+         state = (g_maSigDir > 0 ? "LONG" : (g_maSigDir < 0 ? "SHORT" : "WAIT"));
+         clr = (g_maSigDir > 0 ? FX_C_UP : (g_maSigDir < 0 ? FX_C_DN : FX_C_MUTED));
+         break;
    }
    FxAddTradeLevels(lp, lt, lc, ls, lw, nl, false);
 

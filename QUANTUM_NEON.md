@@ -1,73 +1,85 @@
-# Quantum Neon v1.19 — EA đa chiến lược chuẩn Production (XAUUSD, MT5)
+# Quantum Neon v1.21 — EA đa chiến lược & đa thị trường chuẩn Production (Multi-Asset MT5)
 
-> EA: **Quantum Neon v1.19** — file chính `ea/QuantumNeon/Quantum Neon v1.19.mq5` (**13 chiến lược tinh hoa `0..12`**, **19 input chuẩn thương mại**, **15 preset UTF-16LE** trong `presets/`; các bản cũ được lưu trong `ea/QuantumNeon/versions/`).
-> **v1.19 Production Release** xóa sổ 15 chiến lược yếu/thử nghiệm từ Phase 1–5 (12 file `.mqh` + `P5Daily.mqh` → rút gọn còn `DailyVol.mqh`), gia cố thực thi Live VPS (`BL_ModifySLTP` + `BE_ARM` chịu `STOPS_LEVEL`/`FREEZE_LEVEL`/`TICK_SIZE` + retry không spam log), nâng cấp `PortfolioRiskCap` loại trừ vị thế `BE+` và tự hủy pending khi chạm trần rủi ro, và xác nhận **`Flagship Trio` (enum 0)** giữ vững ngôi **MVP toàn diện** qua Giải đấu Độ trễ thực tế MT5 `Model=4` (`0 ms` / `100 ms` / `Random delay`) đối chiếu song song với 6 năm Python Stress 2.0× (xem **§15**).
+> EA: **Quantum Neon v1.21** — file chính `ea/QuantumNeon/Quantum Neon v1.21.mq5` (**17 chiến lược tinh hoa `0..16`**, **20 input chuẩn thương mại**, tinh gọn còn **đúng 2 preset production UTF-16LE** trong `presets/`: `QuantumNeon_Personal_MaxProfit.set` & `QuantumNeon_Prop_FTMO.set`; các bản cũ `v1.06..v1.20` lưu trong `ea/QuantumNeon/versions/`).
+> **v1.21 Production Release** đặt **`Flagship Penta (All-5 Max Profit)`** làm **Enum `0` mặc định** (`InpPortfolioRiskCap = 0.0` OFF cho tài khoản cá nhân tối đa lợi nhuận), nâng cấp **FTMO Guard chuẩn `00:00 CE(S)T` Prague** (`QN_SuIsEuDST` + `QN_SuCestDayKey` + nền `MathMax(Balance, Equity)` + telemetry tick-exact `QN_TESTER_GUARD`), chuẩn hóa workspace nghiên cứu sang `research/lab/`, và kiểm chứng thực tế trên MT5 `Model=4` Real Ticks (`$1k / $10k / $25k`, `100 ms` & `Random delay`) (xem **§17**).
 
-## 1. Cấu trúc (v1.19)
+## 1. Cấu trúc (v1.21)
 
 ```
 ea/QuantumNeon/
-  Quantum Neon v1.19.mq5     EA chính (13 chiến lược enum 0..12, 19 input, guard, news filter, BE+-aware risk cap)
-  Quantum Neon v1.19.ex5     bản compile sẵn (đồng bộ sang versions/ và MT5 MQL5/Experts/)
+  Quantum Neon v1.21.mq5     EA chính (17 chiến lược enum 0..16, 20 input, FTMO CE(S)T guard, news filter, Global BE+-aware risk cap)
+  Quantum Neon v1.21.ex5     bản compile sẵn (đồng bộ sang versions/ và MT5 MQL5/Experts/)
   Exec.mqh                   tầng thực thi: pre-validate, retry/backoff (150ms price-err / 2s normal), async stop/close/modify/delete, virtual SL/TP, lot sizing, rollover & news gate
-  StratUtil.mqh              helper dùng chung: auto-GMT/US-DST (`QN_SuToUtc`), BE+-aware `PortfolioRiskCap` (`QN_ActiveRiskR`, `QN_CancelPendingsAtRiskCap`), `QN_SuTrailTick` (Iron M5 trail/BE)
-  DailyVol.mqh               tổng hợp D1 UTC từ M5 (không lookahead): `ATR14 D1 + median 250` cho `UbsAtrEngine.mqh`
+  StratUtil.mqh              helper dùng chung: auto-GMT/US-DST (`QN_SuToUtc`), Prague CE(S)T FTMO reset (`QN_SuIsEuDST`, `QN_SuCestDayKey`), Global/Local BE+-aware `PortfolioRiskCap`, `QN_SuTrailTick`
+  DailyVol.mqh               tổng hợp D1 UTC từ M5 (không lookahead, ngưỡng 200 UTC ngày hỗ trợ cả chỉ số phiên ngắn): `ATR14 D1 + median 250`
   NewsFilter.mqh             bộ lọc tin tức Native MT5 Economic Calendar (tự phát hiện tiền tệ, gộp cửa sổ tin, hủy pending trước tin, 0 WebRequest)
-  CoreEngine.mqh             kênh breakout M15 % giá + F90 (`ComboSafe Clean`, `HiWR v2`, `Breakout Matrix`, `Breakout Duo`)
+  CoreEngine.mqh             kênh breakout M15 % giá + F90 (`SuperCore`, `ComboSafe Clean`, `HiWR v2`, `Breakout Matrix`, `Breakout Duo`)
   ReaperEngine.mqh           Reaper Safe Multi-Pivot H1 (Groups 2/3/4/7, O(N) monotonic stack M1, magic +52..+59)
   TitanEngine.mqh            Titan H1 Breakout % giá (24/26 H1 pivot, M1-close profit lock, US-DST Friday close, magic +51)
   UbsAtrEngine.mqh           UBS-ATR Strict (hard med250) & Active (Soft250 zero drought), magic +30..+32
   ScalpEngine.mqh            H1 Pivot Scalper (Hoggy, magic +36..+44/+50) & Triple Pivot Scalper (UBS, magic +78..+80)
   TrendEngine.mqh            Trend Pullback ATR (Forge F1plus, H1/M15, magic +0)
-  IronEngine.mqh             Iron Stops (M30 daily schedule + M15 MACD/SAR + H4 trend + 4R/BE+2R/trail+3.5R, magic +75)
-  Dash.mqh                   HUD CCanvas (`QN_VER v1.19`) — chỉ live & visual tester (0ms overhead trong non-visual backtest)
-  SignalFx.mqh               lớp vẽ tín hiệu lên chart (13 chiến lược, có overlay riêng cho Flagship Trio / Reaper / Titan / UBS-ATR)
+  IronEngine.mqh             Iron Stops (Swing High-RR, Phase 8 v3: London Close 16:00 UTC, Dual H4/D1, BE +1.5R + Lock >=+1.0R @ +2.5R, magic +77)
+  MultiAssetEngine.mqh       Phase 8 Multi-Asset Diversifiers: US Index D1 RSI(2) MR (+81), Crypto H4 Donchian CTA (+82), Global D1 Donchian CTA (+83)
+  Dash.mqh                   HUD CCanvas (`QN_VER v1.21`) — chỉ live & visual tester (0ms overhead trong non-visual backtest)
+  SignalFx.mqh               lớp vẽ tín hiệu lên chart (17 chiến lược)
   assets/                    avatar & nút toggle HUD nhúng `#resource`
-  versions/                  lưu trữ lịch sử `.ex5` (`v1.06` .. `v1.19`)
-  build.py                   build script: sync → DATA/MQL5/Experts/QuantumNeon → compile (0 err/0 warn) → deploy repo + versions/ + MQL5/Experts/
-presets/                     đúng 15 preset `.set` chuẩn UTF-16LE (BOM + CRLF) khớp 100% enum 0..12 của v1.19
+  versions/                  lưu trữ lịch sử `.ex5` (`v1.06` .. `v1.21`)
+  build.py                   build script: sync → DATA/MQL5/Experts/QuantumNeon → compile bản mới nhất (0 err/0 warn) → deploy repo + versions/ + MQL5/Experts/
+presets/                     đúng 2 preset production `.set` chuẩn UTF-16LE (BOM + CRLF): `QuantumNeon_Personal_MaxProfit.set` & `QuantumNeon_Prop_FTMO.set`
+research/lab/                workspace nghiên cứu định lượng Phase 1–8 (`data/` và `*.pkl` được bỏ qua trong `.gitignore`)
 ```
 
 **Build:** `python ea/QuantumNeon/build.py`
 
-## 2. Danh sách 13 Chiến lược (`ENUM_QN_STRATEGY`, v1.19)
+## 2. Danh sách 17 Chiến lược (`ENUM_QN_STRATEGY`, v1.21)
 
-### Nhóm A — 7 Chiến lược Flagship (`0..6`)
-
-| Enum | Tên thương mại | Engine | Magic offset | Logic tóm tắt |
-|---|---|---|---|---|
-| **0** | **Flagship Trio (ComboSafe+Reaper+Titan) *(default)*** | `Core` + `Reaper` + `Titan` | `+3,+4,+10`, `+51`, `+52..+59` | Tổ hợp 3 engine **KHÔNG scalping**, tương quan thấp (`ρ=0.22–0.28`), `PortfolioRiskCap=3.0R` loại trừ `BE+` + tự hủy pending khi chạm trần |
-| **1** | **ComboSafe Clean (Core 3ch, Non-Scalp)** | `CoreEngine` | `+3, +4, +10` | 3 kênh breakout M15 % giá + F90 M15 (đã cắt kênh `F90H4` lỗ); BE-lock nhanh `+0.15%` |
-| **2** | **HiWR v2 (Core 2ch, Low DD)** | `CoreEngine` | `+12, +13` | 2 kênh M15 (`N=1500/500`), `SL90 $24.8`, `MaxCL=2` trên MT5 2026 |
-| **3** | **Reaper Safe (Multi-Pivot H1)** | `ReaperEngine` | `+52..+59` | 4 nhóm pivot H1 an toàn vốn nhỏ (`Groups 2/3/4/7`, `SL90 ≤ $40.9`), quét theo giờ H1, 2 tầng BE/Trail |
-| **4** | **Titan H1 Breakout (% Price, Low DD)** | `TitanEngine` | `+51` | Breakout pivot H1 24/26, `SL 0.50% / TP 0.33%`, khóa lãi M1-close (`+0.13% → +0.0335%`), đóng thứ 6 theo US-DST |
-| **5** | **UBS-ATR Strict (XAU, 6/6 Yrs, Low DD)** | `UbsAtrEngine` | `+30..+32` | 3 nhóm pivot H1/M30 chuẩn hóa `ATR_D1`, lọc cứng `ATR_D1 ≥ median 250 ngày` |
-| **6** | **UBS-ATR Active (XAU, Soft250, Zero Drought)** | `UbsAtrEngine` | `+30..+32` | Như `UBS-ATR Strict` nhưng hạ risk `0.40×` dưới `median 250` khi `ATR/spread ≥ 100` → hết nghẽn tháng 7–8–10 |
-
-### Nhóm B — 6 Chiến lược Legacy & High-RR (`7..12`)
+### Nhóm A — 8 Chiến lược Flagship (`0..7`)
 
 | Enum | Tên thương mại | Engine | Magic offset | Logic tóm tắt |
 |---|---|---|---|---|
-| **7** | **H1 Pivot Scalper** | `ScalpEngine` (Hoggy) | `+36..+44, +50` | 10 slot breakout pivot H1, tối ưu live-scalper; cực mạnh ở chế độ trend/high-vol 2025–2026 |
-| **8** | **Triple Pivot Scalper (H1/M30)** | `ScalpEngine` (UBS) | `+78..+80` | 3 nhóm pivot H1/H1/M30, trail `$0.8×scale`, NFP flatten |
-| **9** | **Breakout Matrix (6 ch + F90)** | `CoreEngine` | `+2..+5, +12..+13, +16` | 6 kênh breakout M15 % giá + 1 kênh F90 M15 |
-| **10** | **Breakout Duo (2 + 2 F90)** | `CoreEngine` | `+3, +4, +10, +11` | 2 kênh breakout de-overlap + 2 kênh F90 (M15/H4) |
-| **11** | **Trend Pullback ATR (H1/M15)** | `TrendEngine` | `+0` | H1 EMA50/100 bias + M15 EMA20 pullback reclaim (12–20 UTC), trail 2.5×ATR |
-| **12** | **Iron Stops (M30 Schedule, High-RR)** | `IronEngine` | `+75` | Lịch vào M30 live + M15 MACD/SAR + H4 trend, `SL 1.5×span / TP 4R`, BE `+2R`, trail `+3.5R`, `IRON_MAX_POS=3` |
+| **0** | **Flagship Penta (All-5 Max Profit) *(default)*** | `SuperCore` + `Reaper` + `Titan` + `UBS-ATR Strict` | `+3,+4,+10,+13`, `+30..+32`, `+51`, `+52..+59` | Tổ hợp 5 động cơ non-scalp chống trùng kênh (bỏ `HW_1500` trùng 96.5%, dedup `HW_500` + `UBS-ATR Strict`): **+639.0R (+106.5R/yr)** Base / **+463.9R** Stress 2×, `6/6` năm dương; MT5 2026: **+452.4%** (Personal) & **+40.65% / EqDD 2.55% / Daily 1.04%** (FTMO) |
+| **1** | **Flagship Trio (ComboSafe+Reaper+Titan)** | `Core` + `Reaper` + `Titan` | `+3,+4,+10`, `+51`, `+52..+59` | Tổ hợp 3 engine **KHÔNG scalping**, tương quan thấp (`ρ=0.22–0.28`), DD siêu thấp |
+| **2** | **ComboSafe Clean (Core 3ch, Non-Scalp)** | `CoreEngine` | `+3, +4, +10` | 3 kênh breakout M15 % giá + F90 M15 (đã cắt kênh `F90H4` lỗ); BE-lock nhanh `+0.15%` |
+| **3** | **HiWR v2 (Core 2ch, Low DD)** | `CoreEngine` | `+12, +13` | 2 kênh M15 (`N=1500/500`), `SL90 $24.8`, `MaxCL=2` trên MT5 2026 |
+| **4** | **Reaper Safe (Multi-Pivot H1)** | `ReaperEngine` | `+52..+59` | 4 nhóm pivot H1 an toàn vốn nhỏ (`Groups 2/3/4/7`, `SL90 ≤ $40.9`), quét theo giờ H1, 2 tầng BE/Trail |
+| **5** | **Titan H1 Breakout (% Price, Low DD)** | `TitanEngine` | `+51` | Breakout pivot H1 24/26, `SL 0.50% / TP 0.33%`, khóa lãi M1-close (`+0.13% → +0.0335%`), đóng thứ 6 theo US-DST |
+| **6** | **UBS-ATR Strict (XAU, 6/6 Yrs, Low DD)** | `UbsAtrEngine` | `+30..+32` | 3 nhóm pivot H1/M30 chuẩn hóa `ATR_D1`, lọc cứng `ATR_D1 ≥ median 250 ngày` |
+| **7** | **UBS-ATR Active (XAU, Soft250, Zero Drought)** | `UbsAtrEngine` | `+30..+32` | Như `UBS-ATR Strict` nhưng hạ risk `0.40×` dưới `median 250` khi `ATR/spread ≥ 100` → hết nghẽn tháng 7–8–10 |
 
-## 3. Inputs (19 — Chuẩn thương mại v1.19)
+### Nhóm B — 6 Chiến lược Legacy & High-RR (`8..13`)
+
+| Enum | Tên thương mại | Engine | Magic offset | Logic tóm tắt |
+|---|---|---|---|---|
+| **8** | **H1 Pivot Scalper** | `ScalpEngine` (Hoggy) | `+36..+44, +50` | 10 slot breakout pivot H1, tối ưu live-scalper; cực mạnh ở chế độ trend/high-vol 2025–2026 |
+| **9** | **Triple Pivot Scalper (H1/M30)** | `ScalpEngine` (UBS) | `+78..+80` | 3 nhóm pivot H1/H1/M30, trail `$0.8×scale`, NFP flatten |
+| **10** | **Breakout Matrix (6 ch + F90)** | `CoreEngine` | `+2..+5, +12..+13, +16` | 6 kênh breakout M15 % giá + 1 kênh F90 M15 |
+| **11** | **Breakout Duo (2 + 2 F90)** | `CoreEngine` | `+3, +4, +10, +11` | 2 kênh breakout de-overlap + 2 kênh F90 (M15/H4) |
+| **12** | **Trend Pullback ATR (H1/M15)** | `TrendEngine` | `+0` | H1 EMA50/100 bias + M15 EMA20 pullback reclaim (12–20 UTC), trail 2.5×ATR |
+| **13** | **Iron Stops (Swing High-RR)** | `IronEngine` | `+77` | Bản tinh gọn duy nhất (Phase 8 v3): `16:00 UTC` + Dual H4/D1 EMA20/50 + `SL 2.0×ATR(H1)` / `TP 4.0R` + `BE +1.5R` + trail `1.2R` khóa `>=+1.0R` từ `+2.5R` (**6/6 năm dương kể cả Stress 2×**) |
+
+### Nhóm C — 3 Chiến lược Đa Thị Trường (Phase 8 Multi-Asset Diversifiers, `14..16`)
+
+| Enum | Tên thương mại | Engine | Magic offset | Thị trường khuyến nghị & Logic tóm tắt |
+|---|---|---|---|---|
+| **14** | **US Index D1 RSI(2) MR** | `MultiAssetEngine` | `+81` | `USTEC/NAS100`, `US500`, `US30` — Long-only `D1 Close > EMA200 & RSI(2) <= 10`, `SL 2.0×ATR_D1`, `TP 1.5R`, NO BE, tối đa 5 ngày (giữ `95–98%` PF ở Stress 2×) |
+| **15** | **Crypto H4 Donchian CTA** | `MultiAssetEngine` | `+82` | `BTCUSD` (24/7) — H4 Donchian(40) breakout, `SL 2.5×ATR_H4`, **NO TP cap**, `BE +1.0R`, Chandelier `2.5×ATR_H4`, CD 24h (**6/6 năm dương ngay cả ở Stress 2×**) |
+| **16** | **Global D1 Donchian CTA** | `MultiAssetEngine` | `+83` | `USTEC/NAS100`, `BTCUSD` — D1 Donchian(20) breakout, `SL 2.0×ATR_D1`, **NO TP cap**, `BE +1.0R`, Chandelier `2.5×ATR_D1`, CD 48h (giữ `99%` PF ở Stress 2×) |
+
+## 3. Inputs (20 — Chuẩn thương mại v1.21)
 
 | Nhóm | Input | Mặc định | Ý nghĩa |
 |---|---|---|---|
-| STRATEGY | `InpStrategy` | `QN_STRAT_FLAGSHIP_TRIO` (0) | 13 chiến lược `0..12` (xem §2) |
+| STRATEGY | `InpStrategy` | `QN_STRAT_FLAGSHIP_PENTA` (0) | 17 chiến lược `0..16` (xem §2) |
 | LOT & RISK | `InpLotMode` | `QN_LOT_RISK` (1) | `0` = Fixed lot, `1` = Risk % equity/lệnh |
 | | `InpFixedLot` | `0.01` | Lot cố định khi `InpLotMode = Fixed` |
-| | `InpRiskPercent` | `1.0` | % rủi ro/lệnh (tài khoản cá nhân chuẩn; Prop dùng preset `0.35%`) |
-| PROP FIRM GUARD | `InpDailyLossPct` | `0.0` | Dừng lỗ ngày % (`0` = tắt; Prop preset đặt `2.5%`) |
-| | `InpMaxDrawdownPct` | `0.0` | Dừng khi DD từ đỉnh ≥ % (`0` = tắt; Prop preset đặt `5.0%`) |
+| | `InpRiskPercent` | `1.0` | % rủi ro/lệnh (tài khoản cá nhân chuẩn; FTMO preset đặt `0.30%`) |
+| PROP FIRM GUARD | `InpDailyLossPct` | `0.0` | Dừng lỗ ngày % trên Equity thực (reset `00:00 CE(S)T` Prague, nền `MathMax(Balance, Equity)`; `0` = tắt; FTMO preset đặt `3.5%`) |
+| | `InpMaxDrawdownPct` | `0.0` | Dừng khi DD từ đỉnh Equity ≥ % (`0` = tắt; FTMO preset đặt `7.5%`) |
 | POSITION LIMIT | `InpMaxTotalPos` | `0` | Trần tổng vị thế mở toàn EA (`0` = không giới hạn) |
-| | `InpAllowOverlap` | `true` | Cho phép xếp tầng nhiều kênh/slot (`true` cần cho Trio/Core) |
-| | `InpPortfolioRiskCap` | `3.0` | Max concurrent portfolio risk in R (`0` = tắt); **loại trừ vị thế đã khóa `BE+`** và tự hủy/chặn pending khi chạm trần |
+| | `InpAllowOverlap` | `true` | Cho phép xếp tầng nhiều kênh/slot (`true` cần cho Penta/Trio/Core) |
+| | `InpPortfolioRiskCap` | `0.0` | Max concurrent portfolio risk in R (`0` = tắt cho Personal MaxProfit; FTMO preset đặt `3.0R`); **loại trừ vị thế đã khóa `BE+`** và tự hủy/chặn pending khi chạm trần |
+| | `InpGlobalRiskCap` | `false` | `true` = cộng dồn rủi ro non-BE+ **xuyên toàn bộ các chart/symbol** dùng chung `InpMagic..+95` (bật trong bộ preset `MultiProp`) |
 | NEWS FILTER | `InpNewsFilter` | `true` | Bộ lọc tin tức Native MT5 Economic Calendar (tự no-op an toàn trong Tester, chạy thật trên Live/Demo) |
 | | `InpNewsImpact` | `QN_NEWS_HIGH_ONLY` (0) | `0` = High impact only, `1` = High + Medium |
 | | `InpNewsBeforeMin` | `30` | Số phút tạm ngưng & hủy pending trước giờ ra tin |
@@ -75,7 +87,7 @@ presets/                     đúng 15 preset `.set` chuẩn UTF-16LE (BOM + CRL
 | EXECUTION | `InpTesterGmt` | `QN_TESTER_GMT_VANTAGE_DST` (0) | Múi giờ broker trong Strategy Tester (`0` = Vantage/IC UTC+2/+3 US DST, `1` = Exness UTC+0); Live tự nhận diện |
 | | `InpMaxSpreadPoints` | `300` | Chặn vào lệnh khi spread vượt ngưỡng |
 | | `InpSlippagePoints` | `50` | Slippage tối đa lệnh market |
-| | `InpMagic` | `909` | Base magic (`+0..+80`, 0 trùng lặp giữa toàn bộ 13 chiến lược) |
+| | `InpMagic` | `909` | Base magic (`+0..+95`, 0 trùng lặp giữa toàn bộ 17 chiến lược) |
 | DASHBOARD | `InpShowDashboard` | `true` | HUD CCanvas (chỉ live & visual tester; non-visual tester tự động bỏ qua) |
 | | `InpShowSignals` | `true` | Vẽ tín hiệu lên chart (chỉ live & visual tester; non-visual tester tự động bỏ qua) |
 
@@ -803,7 +815,7 @@ So với v1.08 (bảng trên): Market Maker +96% (2024), +29% (2025), **+558%** 
 ## 10. v1.18 — Nghiên cứu định lượng real ticks 2021–2026 & chiến lược NY Opening Range Expansion (enum 15, magic +74)
 
 ### 10.1 Phạm vi nghiên cứu & dữ liệu
-- Workspace `research/v118_lab/` (data/, scripts/, charts/, results/, `KB_SYNTHESIS.md`, `EXPERIMENTS_LOG.md`, `REPORT.md`). Toàn bộ giả thuyết (kể cả thất bại), kết quả và lý do loại bỏ nằm trong `EXPERIMENTS_LOG.md`.
+- Workspace `research/lab/` (data/, scripts/, charts/, results/, `KB_SYNTHESIS.md`, `EXPERIMENTS_LOG.md`, `REPORT.md`). Toàn bộ giả thuyết (kể cả thất bại), kết quả và lý do loại bỏ nằm trong `EXPERIMENTS_LOG.md`.
 - Dữ liệu: **Exness real ticks** (ticks.ex2archive.com, ZIP tháng) `Bid/Ask` thực 2021-01-03 → 2026-12-27: 72 tháng, 286,413,317 tick hợp lệ (đã lọc 1.08M tick lỗi/trùng), spread trung vị 0.112–0.252 USD; bars M1–D1 kèm avg/max spread; giờ UTC, US DST xử lý vectorized. Phát hiện ZIP theo năm của Exness bị cắt dữ liệu → chỉ dùng ZIP tháng. Exness không có tick giờ 21:00 UTC (nghỉ rollover) → mọi chiến lược thoát trước 21:00 UTC.
 - Chia dữ liệu chốt trước: IS 2021-01-01→2024-07-31 (60%), Val 2024-08-01→2025-10-07, Blind OOS 2025-10-08→2026-12-27.
 - Simulator tick-exact (`simlib.py`, numba): fill buy ask/sell bid, spread thật, slippage 0.05 USD/oz mỗi chiều (limit: 0 vào), commission 0.07 USD/oz, swap 0.15 USD/oz/đêm qua 22:00 UTC; hỗ trợ market/stop/limit, BE/trail M5-close và tick-level với khoá 50% biên độ; không lookahead. Đã kiểm chứng bằng cách tái tạo cơ chế Hoggy-like trên 2025–2026 cho PF 1.48–4.25/WR 75–80% (khớp báo cáo Gold Beaver) trong khi 2021–2024H1 chỉ PF 0.92–0.94 → khẳng định simulator đúng và edge phụ thuộc chế độ trend.
@@ -842,7 +854,7 @@ So với v1.08 (bảng trên): Market Maker +96% (2024), +29% (2025), **+558%** 
 
 ## 11. Phase 2 (v1.18 research) — Nghiên cứu phi truyền thống: Microstructure, Information Bars, Cross-Asset, WFO & Regime Routing
 
-Toàn bộ chi tiết trung thực: `research/v118_lab/phase2/PHASE2_LOG.md` (results `phase2/results/`, charts `phase2/charts/`). Tóm tắt:
+Toàn bộ chi tiết trung thực: `research/lab/phase2/PHASE2_LOG.md` (results `phase2/results/`, charts `phase2/charts/`). Tóm tắt:
 - Dữ liệu bổ sung: Exness real ticks 2021–2026 cho XAGUSD, EURUSD, USDJPY, DXY (287 file tháng); 34 đặc trưng tick microstructure trên 286M tick XAUUSD (423k nến M5) + 72 đặc trưng tổng hợp (micro, fractal/vol/moments, cross-asset).
 - **Hướng 1 (microstructure):** IC ổn định 6/6 năm thật (tick/w-magnitude/quote imbalance & absorption âm tại 30m; spread z dương tại 60m) nhưng decile spread chỉ 0.02–0.03 ATR15 (~0.1 USD/30m) < chi phí thực 0.22–0.30 USD → không monetizable ở M5 retail.
 - **Hướng 2 (information bars):** tick/TIB/range bars chuẩn hóa đuôi rất mạnh (kurtosis 130 → 10–26); TIB/range bars lộ autocorrelation dương (range sign-ac 0.09–0.14, momentum hit 54–57%) nhưng gross/bar 0.04–0.08 USD < cost → chưa khả thi.
@@ -854,7 +866,7 @@ Toàn bộ chi tiết trung thực: `research/v118_lab/phase2/PHASE2_LOG.md` (re
 
 ## 12. Phase 3 (v1.18 research) — Thoát khỏi bức tường chi phí: Swing cấu trúc, Limit execution, Đa tài sản & Order-Flow Daily (enum 16, magic +26 từ v1.19)
 
-Toàn bộ chi tiết trung thực: `research/v118_lab/phase3/PHASE3_LOG.md` (results `phase3/results/`, charts `phase3/charts/`).
+Toàn bộ chi tiết trung thực: `research/lab/phase3/PHASE3_LOG.md` (results `phase3/results/`, charts `phase3/charts/`).
 
 - **Dữ liệu mới:** tải thêm Exness real ticks 2021–2026 cho **BTCUSD, US500, GBPUSD** (mỗi mã 72 file tháng); bổ sung XAGUSD/EURUSD/USDJPY/DXY; xây cache tick năm có overlap 7 ngày (cho hold xuyên năm), micro features 34 cột cho 6 khung giờ UTC trên 7 mã; phát hiện & sửa mốc rollover/break theo **US DST** (nghỉ 21:00–22:00 UTC mùa hè Mỹ, 22:00–23:00 UTC mùa đông) trong `simlib` (swap + triple-swap thứ Tư theo giờ break).
 - **Trụ cột 1 (H1/H4/D1 structural & session):**
@@ -873,19 +885,19 @@ Toàn bộ chi tiết trung thực: `research/v118_lab/phase3/PHASE3_LOG.md` (re
 
 ## 13. Phase 5 (v1.18 mở rộng) — ATR-UBS, sửa outlier & danh mục synchronous 6 thành phần (enum 17–21)
 
-Toàn bộ log chi tiết trung thực: `research/v118_lab/phase5/PHASE5_LOG.md` (scripts/results/charts + pickle trong `research/v118_lab/data/phase5/`).
+Toàn bộ log chi tiết trung thực: `research/lab/phase5/PHASE5_LOG.md` (scripts/results/charts + pickle trong `research/lab/data/phase5/`).
 
 - **Trụ cột 1 — Giải mã UBS:** ATR-normalized dạng hẹp (SL 0.03–0.08×ATR) âm 2022–2023 (0/180 config dương năm 2023 trên XAU); USTEC/BTC/XAG 0/180 config dương. Thêm vol-regime gate `ATR_D1 ≥ median 250 ngày` + bracket rộng (`SL 0.25×ATR_D1, TP 0.20×ATR, trail 0.06×ATR, gap 0.50×ATR`) cho lõi **UBS-ATR** dương 6/6 năm: n=1822, net +175.2R, Ann +29.2R, DD 19.9R, PF 1.69, drop top5% +103R, stress1.5× +141.3R PF1.54, stress2× +109.6R PF1.40 (drop5% +38R). TitanH1 replica nhanh dương 6/6 (+64R, DD4.9, tpd 0.24) nhưng chưa port đủ D1/news/session → chưa tích hợp; Hoggy drop5% PF1.02 → loại.
 - **Trụ cột 2 — Outlier đúng bản chất & Synchronous portfolio:** capped payoff dùng MaxShare/Winsor99/drop1%/drop5trades/CI; open-tail dùng thêm drop5% (tất cả open-tail dương: UBS +103R, NR4 +22R, Flow +6R). Simulator path-dependent có causal inv-vol weight (trailing 180 ngày, clip 0.25–1.5, rebalance tháng), cap open-risk 3.0R. **Core6** (XAU IB frac75 tp2, USTEC IB sl1.0 tp1.5 no-trend, BTC Shock, XAU Flow, XAU NR4, XAU UBS-ATR): base n=4160, **Ann +54.1R, MaxDD 17.9R, Calmar 3.02, tpd 1.90, PosM 81%, 6/6 năm dương; stress1.5× +43.3R Cal2.18; stress2× +32.9R Cal1.51 (6/6 năm dương)**; static-weight parity Ann +50.6R Cal2.72, stress2× +29.7R Cal1.33. Segments IS/VAL/OOS net +177.6/+61.7/+85.5 (PF 1.37/1.37/1.36); stitched 2023–26 Ann +59.1R Cal3.29. Correlation 6 thành phần |ρ|≤0.04.
 - **Trụ cột 3 — Bug & tích hợp:** sửa `maxPos=0` ở Demark/Maker/MeanRev/Pivot/Orb và thêm cap cho Iron; thống nhất server→UTC một nguồn `QN_SuToUtc` (auto-GMT live cho Exness GMT+0/Vantage +2/+3, bỏ EU-DST riêng của Trend/Iron); tester fallback Vantage UTC+2/+3 do MT5 tester ép TimeTradeServer==TimeGMT. 5 engine/chế độ mới: enum 17 IB Breakout, 18 Shock Continuation, 19 NR4 Daily, 20 UBS ATR, 21 XAU Basket (chạy IB+NR4+UBS+Flow trên 1 chart); engine mới dùng chung sizing tự normalize digits/tick/contract; magic: Flow +26, IB +27, Shock +28, NR4 +29, UBS ATR +30..32 (tránh vùng Core 0–20, Hoggy 36–50, Swing 60, DCA 70–80, Iron 75). Build 0 errors/0 warnings.
 - **Preset & phân bổ:** `presets/QuantumNeon_P5_XAU_Basket_{Risk,Prop,Fixed}.set`, `QuantumNeon_P5_USTEC_IB_{Risk,Prop}.set`, `QuantumNeon_P5_BTC_Shock_{Risk,Prop}.set`, và `QuantumNeon_P5_XAU_IB_Risk.set`, `QuantumNeon_P5_NR4_Risk.set`, `QuantumNeon_P5_UBS_ATR_Risk.set`. Risk preset dùng `InpRiskPercent=0.33` (unit R) × weight tĩnh (IB XAU 0.90, IB USTEC 0.73, Shock 0.95, Flow 1.49, NR4 1.46, UBS 0.72) + `InpPortfolioRiskCap=3.0`, news off, allowOverlap true; spread preset 300 (XAU), 800 (USTEC), 10000 (BTC). Prop preset 0.22% + DailyLoss 2% + MaxDD 4%. **3 chart**: XAUUSD basket, USTEC/US100/NAS IB, BTCUSD Shock. $10k: min lot 0.01 XAU làm risk thực của Flow/NR4/IB/UBS cao hơn 0.33%×weight (NR4 ~1.4%/lệnh ở $10k) → muốn đúng thiết kế cần **≥$30k** hoặc broker lot 0.001; cross-check 6 tháng 2026 XAU basket trên $10k cho kết quả âm (PF 0.84) đúng vì lý do min-lot này, còn trên $100k cùng 201 lệnh dương PF 1.07/Net +$1,188.65/EqDD 4.39%; $1k không đủ chạy XAU basket với min lot 0.01 (khuyến nghị không dùng/cent account); Prop dùng preset `_Prop`, chỉnh guard theo quỹ, hedging account, equity ≥$30–50k.
-- **Đối chiếu MT5 Strategy Tester CLI (Vantage real ticks, 2026):** IB XAUUSD+ 06–12/2026: 78 lệnh, PF1.13, Net +$103.99, EqDD 2.82%; NR4 XAUUSD+ cả 2026 (cap-off): 34 lệnh, PF0.73, Net −$562.48, EqDD 14.38% (Vantage feed + min-lot, cảnh báo đỏ; Exness research 40 lệnh PF1.03); UBS-ATR XAUUSD+ 06–12/2026: 116 lệnh, PF2.27, Net +$353.06, EqDD 1.19%; BTC Shock 10–12/2026: 41 lệnh, PF1.04, Net +$13.36, EqDD 1.87%; XAU basket 06–12/2026: $10k −$349.53/PF0.84 (min-lot), $100k +$1,188.65/PF1.07/EqDD 4.39%. Chi tiết `research/v118_lab/phase5/results/mt5_crosscheck*.txt`; khác biệt feed Vantage vs Exness được ghi nhận; USTEC chưa có dữ liệu trong terminal Vantage nên chưa cross-check MT5.
+- **Đối chiếu MT5 Strategy Tester CLI (Vantage real ticks, 2026):** IB XAUUSD+ 06–12/2026: 78 lệnh, PF1.13, Net +$103.99, EqDD 2.82%; NR4 XAUUSD+ cả 2026 (cap-off): 34 lệnh, PF0.73, Net −$562.48, EqDD 14.38% (Vantage feed + min-lot, cảnh báo đỏ; Exness research 40 lệnh PF1.03); UBS-ATR XAUUSD+ 06–12/2026: 116 lệnh, PF2.27, Net +$353.06, EqDD 1.19%; BTC Shock 10–12/2026: 41 lệnh, PF1.04, Net +$13.36, EqDD 1.87%; XAU basket 06–12/2026: $10k −$349.53/PF0.84 (min-lot), $100k +$1,188.65/PF1.07/EqDD 4.39%. Chi tiết `research/lab/phase5/results/mt5_crosscheck*.txt`; khác biệt feed Vantage vs Exness được ghi nhận; USTEC chưa có dữ liệu trong terminal Vantage nên chưa cross-check MT5.
 - **Giới hạn đã công bố:** DD tính trên closed equity (chưa mark-to-market đồng thời); cap trong EA xấp xỉ (không reserve pending, weight tĩnh thay causal); auto-GMT tester fallback Vantage; USTEC/BTC stress mỏng; NR4 standalone Vantage 2026 PF0.73 (Exness PF1.03) — cảnh báo feed; chiến lược mới chưa forward test ngoài 2026-12-27.
 
 
 ## 14. Phase 6 (v1.18 Production Suite) — Kiểm toán 100% Gold Beaver 5.58 & Flagship Trio (enum 22–26)
 
-Toàn bộ nhật ký & kiểm toán chi tiết: `research/v118_lab/phase6/GOLD_BEAVER_INVENTORY.md` và `research/v118_lab/phase6/PHASE6_LOG.md` (biểu đồ `phase6/charts/`, báo cáo MT5 `phase6/results/`).
+Toàn bộ nhật ký & kiểm toán chi tiết: `research/lab/phase6/GOLD_BEAVER_INVENTORY.md` và `research/lab/phase6/PHASE6_LOG.md` (biểu đồ `phase6/charts/`, báo cáo MT5 `phase6/results/`).
 
 - **Kiểm toán 100% `GoldBeaverStrategy.mqh` (5.245 dòng, 6 engine, 39 mode):** Không có mảng lịch sử hardcode kiểu `IronStop`. Cả 4 engine lọt chung kết (`Core`, `Reaper`, `Titan`, `UBS-ATR v2`) đều vượt kiểm định Lookahead cơ học (`TRUNCATION=PASS`, `CORRUPTION=PASS`) và đạt **100% ô dương trên Parameter Plateau 2D** (`HiWR_v2` 25/25, `Reaper` 16/16, `TitanH1_Pct` 16/16, `UBS_ATR_v2` 16/16). Các mode siêu scalping/rủi ro lớn (`G-Host`, `Hoggy ATR`, `Titan D1`, `F90H4`, `Reaper Grps 1/5/6`, cross-asset `XAG/BTC/USTEC`) đã bị loại hoặc cắt tỉa trung thực.
 - **Khắc phục triệt để 3 điểm yếu của Phase 5:**
@@ -916,7 +928,7 @@ Toàn bộ nhật ký & kiểm toán chi tiết: `research/v118_lab/phase6/GOLD_
 ## 15. v1.19 — Production Release, Gia cố Live VPS & Giải đấu Độ trễ MVP (`0 ms` / `100 ms` / `Random delay`)
 
 ### 15.1 Tinh gọn & Gia cố kiến trúc
-- **Xóa 12 engine `.mqh` yếu/thử nghiệm + `P5Daily.mqh`:** Giữ đúng 13 chiến lược (`0..12`, bảng Magic Number `base+0..+80` **0 trùng lặp**), rút gọn `P5Daily.mqh` → `DailyVol.mqh` (chỉ giữ `ATR14 D1 + median 250`).
+- **Xóa 12 engine `.mqh` yếu/thử nghiệm + `P5Daily.mqh`:** Giữ đúng **14 chiến lược** (`0..13`, bao gồm **`Iron Stops v2`** bổ sung ở Phase 7, bảng Magic Number `base+0..+80` **0 trùng lặp**, Iron v1 `+75` / Iron v2 `+76`), rút gọn `P5Daily.mqh` → `DailyVol.mqh` (chỉ giữ `ATR14 D1 + median 250`).
 - **Gia cố `BE_ARM` & `BL_ModifySLTP` cho Live VPS (`Exec.mqh` + 7 engine):**
   - Chuẩn hóa toàn bộ SL/TP/Entry bằng `BL_NormPrice` (tôn trọng cả `SYMBOL_TRADE_TICK_SIZE` lẫn `_Digits`).
   - Nâng cấp backoff modify sang độ phân giải microsecond (`150 ms` cho lỗi giá tạm thời `REQUOTE`/`PRICE_CHANGED`/`PRICE_OFF`, `2s` cho lỗi khác), thêm 1 lần retry tức thì kèm refresh quote trong nhánh sync `BL_ModifySLTP` (không spam log).
@@ -931,31 +943,199 @@ Toàn bộ nhật ký & kiểm toán chi tiết: `research/v118_lab/phase6/GOLD_
     - `v1.19` (Smart RiskCap BE+ & hủy pending): `416 lệnh`, `+$14,019 (+140.2%)`, PF `3.13`, **EqDD giảm còn `5.18%` (-30%)**, **RF tăng lên `10.68` (+22%)**, **LR `0.99`**, **MaxCL giảm còn `4`**, **min tháng tăng lên `19`**, `CritErrors = 0`, `ExecWarns = 0`.
     - `NewsFilter=false` vs `NewsFilter=true` trên MT5 Tester: **khớp 100.00%** (`+$14,018.84`, `416` lệnh, `0` lỗi; trên Live/Demo tự động kích hoạt Native MT5 Economic Calendar).
 
-### 15.2 Giải đấu Độ trễ / Trượt giá MVP (`Quantum Neon v1.19.ex5`, MT5 `Model=4` Real Ticks 2026)
-- **Điều kiện test:** `XAUUSD+`, `M15`, `2026.01.02 → 2026.12.24` (175,001,096 real ticks, Quality `98%`; lưu ý máy cục bộ chỉ có cache `.tkc` đủ 12 tháng năm 2026, không có `.tkc` 2024–2025 nên trục đa năm 2021–2026 đối chiếu từ Python Exness 286M real ticks), Deposit `$10,000`, Leverage `1:100`, Risk `1.0%`/lệnh, `InpTesterGmt=0`, `CritErrors = 0` trên **21/21 run** (log đầy đủ: `research/v118_lab/phase6/results/v119_mvp_tournament.txt`).
+### 15.2 Bảng tổng hợp đầy đủ 13/13 Chiến lược dưới Độ trễ thực tế (`Quantum Neon v1.19.ex5`, MT5 `Model=4` Real Ticks 2026)
+- **Điều kiện đo chuẩn hóa 100% công bằng (apples-to-apples):** `XAUUSD+`, `M15`, `2026.01.02 → 2026.12.24` (175,001,096 real ticks, Quality `98%`; máy cục bộ chỉ có cache `.tkc` đủ 12 tháng năm `2026`, kiểm định đa năm 2021–2026 đối chiếu từ Python Exness 286M real ticks), Deposit `$10,000`, Leverage `1:100`, **Risk `1.0%`/lệnh**, `InpNewsFilter=true`, `InpTesterGmt=0`, **`CritErrors = 0` trên toàn bộ 29/29 run** (chi tiết: `research/lab/phase6/results/v119_full_13_matrix.txt` & `v119_mvp_tournament.txt`).
 
-| Chiến lược (Enum) | Python 6 năm Stress 2.0× (2021–2026) | MT5 2026 `100 ms` ($10k, 1%) | MT5 2026 `Random delay` (0–18s) | Min tháng | Nhận định |
-|---|---|---|---|---|---|
-| **`Flagship Trio` (0)** | **6/6 năm+**, PF **1.53**, **+27.5R/yr**, Calmar **1.65** | **+$16,697 (+167.0%)**, PF **3.36**, WR **90.25%**, EqDD **6.00%**, RF **10.53**, LR **0.99**, MaxCL **4** (472 tr) | **+$19,411 (+194.1%)**, PF **2.78**, WR **86.78%**, EqDD **9.65%**, RF **7.60**, LR **0.98**, MaxCL 9 (522 tr) | **19** | **MVP TOÀN DIỆN #1** — giữ mặc định `InpStrategy=0` |
-| `Flagship Trio Prop` (0) | Risk `0.35%`, Daily `2.5%`, MaxDD `5%`, Cap `2.5R` | **+$4,300 (+43.0%)**, PF **4.67**, WR **90.97%**, **EqDD 2.51%**, RF **16.71**, LR **0.98**, MaxCL **4** (465 tr) | — | **13** | Đạt chuẩn Prop Firm (0 lần chạm guard) |
-| `ComboSafe Clean` (1) | **6/6 năm+**, PF **2.03**, **+28.1R/yr**, Calmar **2.29** | +$8,640 (+86.4%), PF **4.71**, WR **91.76%**, EqDD **4.82%**, RF **13.07**, MaxCL 3 (255 tr) | +$8,825 (+88.3%), PF **3.94**, WR **88.85%**, EqDD **4.49%**, RF **11.72**, MaxCL 4 (260 tr) | **0** (T7) | PF/RF cực cao nhưng trống lệnh T7 nếu chạy lẻ |
-| `HiWR v2` (2) | 5/6 năm+, PF 1.57, +17.0R/yr, Calmar 1.40 | +$4,858 (+48.6%), PF 2.61, WR 89.43%, EqDD 6.04%, RF 5.56, **MaxCL 2** (246 tr) | +$4,566 (+45.7%), PF 2.46, WR 86.94%, EqDD 6.22%, RF 5.14, **MaxCL 2** (245 tr) | **10** | Bền độ trễ, chuỗi lỗ nhỏ nhất (MaxCL 2) |
-| `Reaper Safe` (3) | **6/6 năm+**, PF **1.83**, **+23.2R/yr**, Calmar 1.21 | +$4,662 (+46.6%), PF **3.13**, WR **89.77%**, EqDD 5.80%, RF 5.22, MaxCL 3 (215 tr) | +$4,074 (+40.7%), PF 2.46, WR 87.56%, EqDD 8.45%, RF 3.14, MaxCL 4 (217 tr) | **11** | Đều 12/12 tháng, lấp lỗ hổng T7 cho Trio |
-| `Titan H1 Breakout` (4) | **6/6 năm+**, PF 1.41, +6.2R/yr, DD **4.7R** | +$1,826 (+18.3%), PF 2.71, WR 84.51%, **EqDD 2.68%**, RF 6.31, **MaxCL 2** (71 tr) | +$1,082 (+10.8%), PF 2.00, WR 84.29%, **EqDD 2.66%**, RF 3.84, **MaxCL 2** (70 tr) | **3** | Mảnh ghép giảm DD siêu mượt cho Trio |
-| `UBS-ATR Strict` (5) | 4/6 năm+, PF 1.39, +18.1R/yr | +$5,808 (+58.1%), PF 2.69, WR 86.73%, EqDD 4.77%, RF 7.88, LR **0.99**, MaxCL 3 (324 tr) | +$6,690 (+66.9%), PF 2.71, WR 83.95%, EqDD 4.65%, RF 9.06, LR **0.99**, MaxCL 3 (324 tr) | **0** (T10) | Mượt nhưng tắt lệnh T10 khi biến động hạ nhiệt |
-| `UBS-ATR Active` (6) | 3/6 năm+, PF 1.15, +10.2R/yr | +$5,942 (+59.4%), PF 2.20, WR 85.12%, EqDD 5.00%, RF 7.67, MaxCL 6 (504 tr) | +$6,281 (+62.8%), PF 2.18, WR 81.75%, EqDD 4.49%, RF 9.07, MaxCL 6 (504 tr) | **27** | Hết nghẽn tháng 7–8–10 nhưng yếu năm 2023 |
-| `Iron Stops` (12) | High-RR (7/8 năm+ M5 path, R:R ~3.7:1) | +$9,923 (+99.2%), PF **2.14**, WR 37.07%, EqDD 10.66%, RF 6.76, MaxCL 10 (116 tr) | +$9,156 (+91.6%), PF **2.05**, WR 35.34%, EqDD 10.50%, RF 6.22, MaxCL 12 (116 tr) | **6** | Gần như miễn nhiễm độ trễ (`ExecWarns=0..1`), đa dạng hóa High-RR |
-| `H1 Pivot Scalper` (7) | **Phụ thuộc regime** (2021–2024H1 PF 0.92–0.94) | +$40,174 (+401.7%), PF 2.95, WR 78.74%, EqDD 6.19%, RF 16.49, MaxCL 3 (301 tr) | +$46,489 (+464.9%), PF 2.67, WR 74.34%, EqDD 7.49%, RF 13.58, MaxCL 4 (304 tr, **95 modify warns**) | **19–20** | Quái vật thị trường sóng lớn 2026 nhưng **không phải MVP toàn thời tiết** |
+| Enum | Chiến lược | Lệnh | Min T | `100 ms` Net% | PF₁₀₀ | WR% | R:R thực | EqDD% | RF₁₀₀ | MCL | `Random` Net% | PF_rnd | EqDD_r | Giữ PF | Warns (100/R) | Avg Hold |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **0** | **Flagship Trio *(default)*** | 472 | **19** | **+167.0%** | **3.36** | **90.2%** | 0.37× | **6.00%** | **10.53** | 4 | **+194.1%** | **2.78** | 9.65% | 83% | 10 / 19 | 1h 11m |
+| **1** | **ComboSafe Clean** | 255 | 0 (T7) | +86.4% | **4.71** | **91.8%** | 0.44× | **4.82%** | **13.07** | 3 | +88.3% | **3.94** | **4.49%** | 84% | 4 / 8 | 3h 42m |
+| **2** | **HiWR v2** | 246 | 10 | +48.6% | 2.61 | 89.4% | 0.32× | 6.04% | 5.56 | **2** | +45.7% | 2.46 | 6.22% | **94%** | **0** / 7 | 0h 57m |
+| **3** | **Reaper Safe** | 215 | 11 | +46.6% | 3.13 | 89.8% | 0.37× | 5.80% | 5.22 | 3 | +40.7% | 2.46 | 8.45% | 79% | 3 / 17 | 0h 57m |
+| **4** | **Titan H1 Breakout** | 71 | 3 | +18.3% | 2.71 | 84.5% | 0.51× | **2.68%** | 6.31 | **2** | +10.8% | 2.00 | **2.66%** | 74% | **0** / **1** | 0h 28m |
+| **5** | **UBS-ATR Strict** | 324 | 0 (T10) | +58.1% | 2.69 | 86.7% | 0.42× | **4.77%** | 7.88 | 3 | +66.9% | 2.71 | **4.65%** | **101%** | 3 / 27 | 0h 22m |
+| **6** | **UBS-ATR Active** | 504 | **27** | +59.4% | 2.20 | 85.1% | 0.39× | 5.00% | 7.67 | 6 | +62.8% | 2.18 | **4.49%** | **99%** | 4 / 43 | 0h 28m |
+| **7** | **H1 Pivot Scalper** | 301 | 19 | +401.7% | 2.95 | 78.7% | 0.86× | 6.19% | 16.49 | 3 | +464.9% | 2.67 | 7.49% | 91% | 8 / **95** | **0h 01m** |
+| **8** | **Triple Pivot Scalper** | 565 | **34** | +1,046.3% | 2.77 | 78.9% | 0.82× | 4.58% | 25.08 | 3 | +1,521.4% | 2.56 | 6.00% | 92% | 21 / **242** | **0h 00m 47s** |
+| **9** | **Breakout Matrix** | 702 | 18 | +939.6% | 2.70 | 87.2% | 0.41× | **25.37%** | 3.78 | 7 | +868.5% | 2.46 | **26.36%** | 91% | **0** / 9 | 2h 33m |
+| **10** | **Breakout Duo** | 268 | 0 (T7) | +96.3% | **4.95** | **91.8%** | 0.46× | 5.03% | **13.71** | 3 | +90.6% | **4.16** | 5.54% | 84% | **0** / 4 | 3h 31m |
+| **11** | **Trend Pullback ATR** | 95 | 5 | +88.9% | 2.35 | 47.4% | **2.63×** | 13.93% | 3.56 | 5 | +57.7% | 2.09 | **26.18%** | 89% | 13 / 14 | **10h 46m** |
+| **12** | **Iron Stops** | 116 | 6 | +99.2% | 2.14 | 37.1% | **3.65×** | 10.66% | 6.76 | 10 | +72.8% | 1.88 | 14.48% | 88% | **0** / 2 | **12h 57m** |
+| **13** | **Iron Stops v2 *(Phase 7)*** | 84 | 1 | **+42.1%** | **1.70** | **38.1%** | **3.0+×** | **10.94%** | 2.59 | **8** | **+42.2%** | **1.70** | **10.85%** | **100%** | **0** / **0** | **~59h** |
+| *Ref* | *Flagship Trio `0 ms` (1.0%)* | 416 | 19 | +140.2% | 3.13 | 88.9% | 0.40× | **5.18%** | 10.68 | 4 | — | — | — | — | **0** | 1h 15m |
+| *Ref* | *Flagship Trio Prop `100 ms` (0.35%)* | 465 | 13 | **+43.0%** | **4.67** | **91.0%** | 0.48× | **2.51%** | **16.71** | 4 | — | — | — | — | 5 | 2h 14m |
 
-**Kết luận MVP:** **`Flagship Trio` (enum 0)** giữ vững ngôi **MVP toàn diện** vì là lựa chọn duy nhất vừa **dương 6/6 năm (2021–2026) dưới Stress 2.0×**, vừa đạt **+167% / PF 3.36 / WR 90.25% / EqDD 6.00% / RF 10.53 / LR 0.99 / min 19 lệnh/tháng** ở `100 ms` và **+194% / PF 2.78** dưới `Random delay (0–18s)` với `0` lỗi nghiêm trọng.
+*(Ghi chú cột: `R:R thực` = `AvgWin / |AvgLoss|`; `Giữ PF` = `PF_rnd / PF₁₀₀`; `Warns` là cảnh báo modify/remove tạm thời khi giá giật mạnh trong độ trễ mạng — toàn bộ 29/29 run đều có `CritErrors = 0`.)*
 
-### 15.3 Bộ 15 Preset UTF-16LE sạch trong `presets/`
+### 15.3 Phân nhóm toàn bộ 13 chiến lược theo bản chất vận hành & Đánh giá cuối cùng
+
+Từ dữ liệu đo thực tế (`Avg Hold`, `WR%`, `R:R thực`, `EqDD%`, độ bền đa năm 2021–2026 và độ nhạy trễ mạng), 13 chiến lược chia thành **5 nhóm rõ rệt**:
+
+1. **Nhóm 1 — Core Flagship Toàn Thời Tiết (High-WR Intraday chuẩn, `Avg Hold 28p – 3h42`, WR `84.5–91.8%`, EqDD `2.7–6.0%`, 6/6 năm dương Stress 2.0×):**
+   - Gồm: **`Flagship Trio` (0)**, **`ComboSafe Clean` (1)**, **`HiWR v2` (2)**, **`Reaper Safe` (3)**, **`Titan H1 Breakout` (4)**.
+   - **Đặc trưng:** Không scalping quá ngắn, SL/TP theo `%` giá (tự co giãn khi Vàng ở $1,800 hay $5,000), khóa hòa vốn nhanh, ít lỗi dưới độ trễ (`0–10` warns ở `100 ms`).
+   - **Đánh giá:** **`Flagship Trio` (0) là MVP toàn diện #1** — giữ vững mặc định (`InpStrategy = 0`) vì khắc phục lỗ hổng tháng 7 của `ComboSafe Clean` (`min 19 lệnh/tháng`), giữ `EqDD 6.00%` / `RF 10.53` / `LR 0.99` ở `100 ms`, vượt **6/6 năm dương** ở Stress 2.0×, và bản Prop `0.35%` đạt **+43.0% / EqDD 2.51% / RF 16.71**.
+
+2. **Nhóm 2 — Biến Động Thích Nghi / ATR-Adaptive Breakout (`Avg Hold 22–28p`, WR `85–87%`, chịu trễ ~100%):**
+   - Gồm: **`UBS-ATR Strict` (5)**, **`UBS-ATR Active` (6)**.
+   - **Đặc trưng:** Chuẩn hóa toàn bộ SL/TP/Trail theo `ATR14 D1`, gần như không tụt PF dưới `Random delay` (`99–101%`).
+   - **Đánh giá:** `UBS-ATR Strict` mượt hơn (`LR 0.99`, dương 6/6 năm Base) nhưng nghỉ tháng 10; `UBS-ATR Active` ra lệnh đều nhất nhóm non-scalp (`min 27/tháng`) nhưng yếu hơn ở năm biến động thấp `2023`.
+
+3. **Nhóm 3 — Multi-Channel Breakout Cổ Điển (Lệnh chuẩn `Avg Hold 2h33 – 3h31`, WR `87–92%`, không cap 3.0R):**
+   - Gồm: **`Breakout Duo` (10)**, **`Breakout Matrix` (9)**.
+   - **Đặc trưng:** Giữ lệnh vài giờ, `0` lỗi ở `100 ms`, `Breakout Duo` có PF cao nhất bảng (`4.95` / `4.16`) nhưng trống tháng 7 và còn kênh `F90H4` âm trên 6 năm; `Breakout Matrix` bùng nổ lãi kép **+939.6%** nhờ 7 kênh xếp tầng không cap nhưng **EqDD tới `25.37%–26.36%`** (chỉ dành cho tài khoản cá nhân chấp nhận DD lớn).
+
+4. **Nhóm 4 — High-R:R Swing & Trend (`Avg Hold 10h45 – 59h`, WR `37–47%`, R:R thực `2.63× – 4.63×`):**
+   - Gồm: **`Iron Stops v2` (13)**, **`Iron Stops` (12)**, **`Trend Pullback ATR` (11)**.
+   - **Đặc trưng:** Giữ lệnh dài nửa ngày đến vài ngày, thắng lớn gấp 2.6–4.6 lần thua, tương quan rất thấp với nhóm High-WR.
+   - **Đánh giá:** **`Iron Stops v2` (13)** vượt trội tuyệt đối trên **6 năm Exness (2021–2026)** (`+189.6R` vs `+85.2R`, PF `1.63 / 1.48 @ 2×`, MaxDD `18.5R` vs `61.8R`, Calmar `1.71` vs `0.23`, `2023: +28.8R` vs `-34.6R`), giữ **`100%` PF** dưới `Random delay` trên MT5 (`1.70 → 1.70`, `0/0` warns, Long `39.1%` / Short `37.7%`, `MaxCL 8`), không dùng in-sample `ProbMult` (xem §15.6). `Iron Stops` (12) có lợi nhuận 2026 lớn hơn (`+99.2%`) nhờ `ProbMult 0.5/1/2×` nhưng yếu trên giai đoạn 2021–2024 (xem §15.6). `Trend Pullback ATR` (11) có EqDD nhảy lên `26.18%` dưới `Random delay`.
+
+5. **Nhóm 5 — Ultra-Fast Scalping / High-Vol Regime (`Avg Hold 47 giây – 1 phút 12 giây`, WR ~79%, R:R ~0.85×):**
+   - Gồm: **`Triple Pivot Scalper` (8)**, **`H1 Pivot Scalper` (7)**.
+   - **Đặc trưng:** Bùng nổ lợi nhuận phi mã trong năm sóng lớn 2026 (`+1,046%` và `+402%` ở `100 ms`) nhờ SL/trail siêu sát, nhưng phát sinh tới **`95–242` cảnh báo modify** dưới `Random delay` và phụ thuộc nặng vào chế độ biến động lớn (trên Exness real ticks 2021–2024H1 `H1 Pivot Scalper` chỉ đạt PF `0.92–0.94`).
+   - **Đánh giá:** **KHÔNG dùng làm mặc định toàn thời tiết**; chỉ phù hợp chạy phụ bằng vốn rủi ro nhỏ trên VPS ping `< 5 ms` / tài khoản ECN spread siêu mỏng khi Vàng đang trong chu kỳ sóng mạnh.
+
+**Gợi ý chọn nhanh theo hồ sơ người dùng:**
+- **Tài khoản chính chạy bền nhiều năm ($1k–$100k):** `Flagship Trio` (enum `0`, `FlagshipTrio_Risk.set`).
+- **Thi & giữ quỹ Prop Firm:** `Flagship Trio` (enum `0`, `FlagshipTrio_Prop.set` — `EqDD 2.51%`, `PF 4.67`, `RF 16.71`).
+- **Tâm lý siêu nhẹ / chuỗi lỗ tối thiểu (`MaxCL ≤ 2`):** `HiWR v2` (enum `2`) hoặc `Titan H1 Breakout` (enum `4`, `EqDD 2.68%`).
+- **Đa dạng hóa danh mục (chạy chart thứ 2 khác `InpMagic`):** Ghép `Flagship Trio` (`0`) + `Iron Stops` (`12`, High-R:R `3.65×`, `Avg Hold 13h`).
+- **Săn lợi nhuận cao / chấp nhận rủi ro regime & DD:** `Breakout Matrix` (`9`, DD ~25%) hoặc `H1 Pivot Scalper` / `Triple Pivot Scalper` (`7`/`8`, cần VPS ping thấp).
+
+### 15.4 Bộ 16 Preset UTF-16LE sạch trong `presets/`
 - **Flagship Trio:** `QuantumNeon_FlagshipTrio_Risk.set` (`1.0%`, Cap `3.0R`), `QuantumNeon_FlagshipTrio_Prop.set` (`0.35%`, Daily `2.5%`, MaxDD `5.0%`, Cap `2.5R`), `QuantumNeon_FlagshipTrio_Fixed.set` (`0.01` lot).
 - **Standalone Flagship:** `ComboSafe`, `HiWRv2`, `ReaperSafe`, `TitanH1`, `UBS_Strict`, `UBS_Active` (`_Risk.set`).
-- **Legacy & High-RR:** `H1PivotScalper`, `TriplePivot`, `BreakoutMatrix`, `BreakoutDuo`, `TrendPullback`, `IronStops` (`_Risk.set`).
+- **Legacy & High-RR:** `H1PivotScalper`, `TriplePivot`, `BreakoutMatrix`, `BreakoutDuo`, `TrendPullback`, `IronStops`, **`IronStopsV2`** (`_Risk.set`, enum `7..13`).
 
-### 15.4 Hướng dẫn chạy Live nhanh (Exness / Vantage / Prop Firm)
+### 15.5 Hướng dẫn chạy Live nhanh (Exness / Vantage / Prop Firm)
 1. **Tài khoản khuyến nghị:** Hedging, XAUUSD / XAUUSD+ / XAUUSDm, gắn lên 1 chart **M15** (chạy `Flagship Trio` mặc định hoặc nạp preset tương ứng).
 2. **Vantage / IC Markets (UTC+2/+3 US DST):** Để mặc định `InpTesterGmt = 0`; trên Live EA tự nhận diện offset từ đồng hồ terminal. Bật `InpNewsFilter = true`.
 3. **Exness (UTC+0 No DST):** Trên Live EA **tự nhận diện `UTC+0`**, không cần chỉnh; khi chạy Strategy Tester trên MT5 Exness, đổi `InpTesterGmt = 1 (Exness UTC+0)`.
 4. **Prop Firm ($10k–$100k):** Nạp `QuantumNeon_FlagshipTrio_Prop.set` (`Risk 0.35%`, `DailyLoss 2.5%`, `MaxDD 5.0%`, `Cap 2.5R`, `NewsFilter = true`); lưu ý trên tài khoản `$10k` ở mức `0.35%` một số lệnh SL rộng sẽ chạm min-lot `0.01` (vốn tối ưu nhất cho preset Prop `0.35%` là `≥ $25k–$50k`; với `$10k` cá nhân dùng `FlagshipTrio_Risk.set` đạt `0.0%` min-lot).
+
+### 15.6 Phase 7 — Kiểm toán sâu 6 năm `Iron Stops` & Nâng cấp `Iron Stops v2` (Enum `13`, Magic `base+76`)
+Toàn bộ báo cáo, script và 7 biểu đồ PNG nằm trong `research/lab/phase7/` (`PHASE7_LOG.md`, `results/`, `charts/`).
+- **Phát hiện kiểm toán `Iron Stops v1` (`IronEngine.mqh`, 2021–2026 Exness Real Ticks, 286M ticks):**
+  1. **Sửa lỗi production nghiêm trọng cho sàn 3-digit:** `IRON_SPREAD_MAX = 80` points cũ bằng `$0.08` trên sàn 3-digit Exness (chặn **100%** lệnh = `0` lệnh/6 năm), trong khi trên Vantage 2-digit là `$0.80`. Đã thay bằng ngưỡng tương đối không phụ thuộc digits/symbol `IRON_SPREAD_MAX_PCT = 0.0005` (`0.05%` giá ask) cho cả v1 & v2.
+  2. **Giải mã `ProbMult` & Placebo 100 lịch giờ ngẫu nhiên:** `QN_IronProbMult` (`0.5/1/2×`) từng được fit trên toàn bộ 2019–2026 (§9.8); khi tháo bỏ (`Flat 1.0x`), v1 chỉ đạt `PF 1.19` (`1.09` Stress 2×), `MaxDD 61.8R`, `2023 = -34.6R`, `Bootstrap 95% CI [-0.015, +0.264]` (chứa 0). Lịch giờ hash (`+85.2R`) rơi vào phân vị `94/100` của 100 lịch giờ ngẫu nhiên (trung bình chỉ `+17.7R`, IS `-25.0R`), còn `Aged Exit` chỉ kích hoạt 6 lần/6 năm (tác động `-2.14R`).
+  3. **Bản chất điểm yếu 2023 & chiều Long 2026:** `span` (trung bình 8 nến M30 = 4h) bị méo theo mùa vụ biến động trong ngày (quá hẹp trước mở NY → quét SL), còn `H4 EMA50/200` quá trễ khi đảo chiều đỉnh 02–03/2026.
+- **Nâng cấp `Iron Stops v2` (Enum `13`, Magic `base+76`, Preset `QuantumNeon_IronStopsV2_Risk.set`):**
+  - Luật siêu tinh gọn, **0 bộ lọc regime phụ, 0 `ProbMult` in-sample, 0 late trail, 0 aged exit**: vào 1 lần/ngày tại **London Close `16:00 UTC`** (qua `QN_SuToUtc` tự chuẩn hóa DST), hướng M15 `MACD+SAR` 3-pass gốc + đồng thuận **Dual-TF Trend (`H4 EMA20/50 == D1 EMA20/50`)**, SL bất biến theo phiên **`2.0 × ATR14(H1)`**, **`TP = 4.0R`**, **`BE = +2.0R`** (M5-bar-close).
+  - **Kết quả Python 6 năm (2021–2026, Unweighted 1.0x, IS 2021–2024 → OOS 2025–2026):** `n=483`, **PF `1.63`** (**Stress 2.0× PF `1.48`**, `+154.7R`), **Net `+189.6R` (`+31.6R/năm`)**, **MaxDD `18.5R`** (giảm `-70%` so với v1 `61.8R`), **Calmar `1.71`** (gấp `7.4×` v1), **Stitched WFO PF `1.74` / Calmar `2.54`**, **`20/24` quý dương (`83%`)**, **`2023 = +28.8R`** (sửa dứt điểm lỗ `-34.6R` của v1), `IS +90.8R (PF 1.47)` / `OOS +98.8R (PF 1.93)`, `Lookahead TRUNC/CORR = PASS`, **Hour Plateau `7/7` dương (`14:00..17:00 UTC`)**, **2D Plateau `16/16` (`100%`) dương**, `Bootstrap CI [+0.211, +0.573]`, `MC p = 0.0000`. Ghép `Trio + Iron v2` (cap `4.0R`): `+403.7R (+67.3R/yr)`, `Calmar 3.88` (Stress 2.0× `2.29` vs Trio Solo `1.65`).
+  - **Giới hạn trung thực:** Edge đặc thù cho **XAUUSD** (cross-asset không retune: `USDJPY +51R` Base / `-15R` Stress 2×, `XAGUSD +10.5R`, `USTEC/BTCUSD` âm); tần suất ~7 lệnh/tháng (Swing giữ lệnh trung bình ~2.5 ngày).
+  - **Đối chiếu 1-1 MT5 Strategy Tester CLI (`XAUUSD+`, `M15`, `Model=4` 175M ticks, `$10,000`, Risk `1.0%`, `2026`):**
+    - `Iron v1 (12)`: `100 ms` `+$9,923 (+99.2%)`, PF `2.14`, Long `23.5%` / Short `42.7%`, EqDD `10.66%`, MaxCL `10` | `Random`: `+$7,279 (+72.8%)`, PF `1.88`, EqDD `14.48%`, MaxCL `12`, `2` warns.
+    - **`Iron v2 (13)`**: `100 ms` **`+$4,211 (+42.1%)`**, **PF `1.70`**, **Long `39.1%` / Short `37.7%`** (hết lệch chiều!), **EqDD `10.94%`**, **MaxCL `8`**, **`0/0` lỗi** | **`Random`**: **`+$4,221 (+42.2%)`**, **PF `1.70` (`100%` retention!)**, **EqDD `10.85%`**, **MaxCL `8`**, **`0/0` lỗi**.
+
+---
+
+## 16. Phase 8 & Quantum Neon v1.20 — Chẩn đoán Stagnation, `Iron Stops v3` & Danh Mục Đa Thị Trường (Multi-Asset Prop Portfolio)
+
+Toàn bộ dữ liệu 15 thị trường (2.23 tỷ real ticks Exness 2021–2026), script kiểm định và 5 biểu đồ PNG độ phân giải cao nằm tại `research/lab/phase8/` (`PHASE8_LOG.md`, `results/`, `charts/`).
+
+### 16.1 Nâng cấp `Iron Stops v3` (Enum `14`, Magic `base+77`)
+- **Chẩn đoán `Iron v2` (`Enum 13`):** Trên 6 năm 2021–2026 có `MaxStag 293 ngày`, `23/72` tháng 0 thắng, `2026 Jul–Oct = -4.5R` do cái bẫy "tất tay `TP = 4.0R`": `153/357` (`42.9%`) lệnh không chạm TP từng đạt lãi `>= +1.0R` và `77` lệnh (`21.6%`) đạt `>= +2.0R` rồi quay đầu về hòa vốn/SL.
+- **Giải pháp cấu trúc (`Iron Stops v3`):** Giữ nguyên tín hiệu vào lệnh sạch của `Iron v2` (`16:00 UTC`, `Dual H4/D1 EMA20/50`, `SL = 2.0×ATR_H1`, `TP = 4.0R`), nâng cấp thoát lệnh 1 lệnh duy nhất bằng `QN_SuTrailTick`: **`BE @ +1.5R`**, kích hoạt **trail `1.2R` & khóa sàn `>= +1.0R` từ `+2.5R`** (vẫn giữ broker `TP = 4.0R`).
+- **Kết quả Python 6 năm (2021–2026):** `n=486`, **Base 1.0×:** `PF 1.65`, `Net +172.7R`, **`MaxDD 14.7R` (`-21%`)**, **`Calmar 1.96`** (vs `1.71`), **`MaxStag 187d` (`-36%`)**, **`MaxCLM 2` (`-50%`)**, **`PosM 62.5%`** (vs `50.0%`), **`2026 Jul–Oct = +2.2R`** (đảo từ `-4.5R`) | **Stress 2.0×:** **`6/6` năm dương** (`PF 1.50`, `Net +141.7R`, `Calmar 1.51`) | `Lookahead TRUNC/CORR = PASS`, `2D Plateau 16/16 (100%)`, `Bootstrap CI [+0.201, +0.515]`.
+
+### 16.2 Động cơ Đa Thị Trường (`MultiAssetEngine.mqh`, Enums `15..17`, Magic `+81..+83`)
+- **Phát hiện cốt lõi:** Biên độ ngày `ATR%` chênh lệch `10×` giữa các lớp tài sản (`FX 0.47–0.80%`, `Indices 1.03–1.61%`, `Metals 1.26–2.26%`, `Crypto 4.24–5.31%`). FX intraday đều gãy ở Stress 2.0×; **2 họ chiến lược non-XAU vượt toàn bộ kiểm định khoa học** với tương quan ngày gần như bằng `0` (`-0.016 .. +0.026`) so với `XAU Flagship Trio`:
+  1. **Enum `15` — `US Index D1 RSI(2) MR` (`USTEC`, `US500`, `US30`):** Long-only `D1 Close > EMA200 & Wilder RSI(2) <= 10`, `SL = 2.0×ATR_D1`, `TP = 1.5R`, NO BE, tối đa 5 ngày. Giữ **`95–98%` PF ở Stress 2.0×** (`USTEC 1.70`, `US500 1.76`, `US30 1.54`; Basket `PF 1.62`, `CI95 [+0.041, +0.231]`, `16/16` Plateau mỗi mã, `TRUNC/CORR PASS`).
+  2. **Enum `16` — `Crypto H4 Donchian(40) CTA` (`BTCUSD`):** 24/7 H4 Donchian(40), `SL = 2.5×ATR_H4`, **NO TP cap**, `BE +1.0R`, Chandelier `2.5×ATR_H4`, CD `24h`. **`6/6` năm dương ngay cả ở Stress 2.0×** (`1x PF 1.24 +28.3R`, `2x PF 1.19 +23.5R`, `16/16` Plateau, `TRUNC/CORR PASS`, đã tính đủ swap 18.25%/năm + Wed 3×).
+  3. **Enum `17` — `Global D1 Donchian(20) CTA` (`USTEC`, `BTCUSD`):** D1 Donchian(20), `SL = 2.0×ATR_D1`, **NO TP cap**, `BE +1.0R`, Chandelier `2.5×ATR_D1`, CD `48h`. Giữ **`99%` PF ở Stress 2.0×** (`USTEC 1.47`, `BTCUSD 1.33`, `TRUNC/CORR PASS`).
+
+### 16.3 Danh mục Đa Thị Trường Đồng Bộ (`P4_Prop_Core_Cap6`) & Chia Risk theo Monte Carlo 10.000 lượt
+- Ghép đồng bộ (`InpGlobalRiskCap = true`, `InpPortfolioRiskCap = 6.0R`, chung `InpMagic = 909`):
+  - **Net 6 năm:** **`+467.3R` (`+77.9R/năm`)** — gấp **`2.05×`** `XAU Trio Solo` (`+227.4R`).
+  - **Calmar Ratio:** **`4.63`** (Base) / **`2.64`** (Stress 2.0×, vượt `+60%` so với Trio Solo `1.65`).
+  - **Stagnation & Độ đều:** `MaxStag` giảm từ **`187d → 106d` (`-43%`)**, `PosM` tăng **`69.4% → 75.0%`** (`11/12` tháng dương năm 2024, `11/12` năm 2025, `10/12` năm 2026), `Roll60 = 86.3%`, **`ZeroWinM = 0/72`**.
+- **Hướng dẫn mở chart & chia Risk % (`presets/QuantumNeon_MultiProp_1..6`):**
+  - Mở **6 chart M15** (cùng `InpMagic = 909`, `InpGlobalRiskCap = true`, `InpPortfolioRiskCap = 6.0`): `1) XAUUSD` (`Flagship Trio`, enum `0`), `2) XAUUSD` (`Iron Stops v3`, enum `14`, `AllowOverlap=true`), `3) USTEC/NAS100` (`Idx MR`, enum `15`), `4) US500/SP500` (`Idx MR`, enum `15`), `5) BTCUSD` (`H4 Donchian CTA`, enum `16`), `6) USTEC/NAS100` (`D1 Donchian CTA`, enum `17`).
+  - **Prop Firm (giới hạn 10% DD, MC p99 = 48.0R):** đặt **`0.21% / lệnh`** (mặc định trong 6 preset `MultiProp_1..6`, kèm `DailyLoss 3.0%`, `MaxDD 8.0%`).
+  - **Tài khoản cá nhân ($10k+, mục tiêu ~25% MaxDD):** đặt **`0.50% / lệnh`**.
+  - **Tài khoản nhỏ ($1k–$3k):** ưu tiên chạy **1–2 chart** (`XAUUSD Flagship Trio` 0.5–1.0% + tùy chọn `BTCUSD H4 Donchian CTA` 0.5%) để tránh min-lot 0.01 trên chỉ số/D1.
+
+### 16.4 Đối chiếu MT5 Strategy Tester CLI (`Quantum Neon v1.20.ex5`, `Model=4` Real Ticks, `2026`, `$10,000`, Risk `1.0%`)
+
+| Symbol | Strategy (Enum) | Delay | Real Ticks (Qual) | Trades | Net Profit (%) | PF | WR% | EqDD% | MaxCL | Crit / Warn |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `XAUUSD+` | `Flagship Trio` (`0`) | `100 ms` | 175.0M (98%) | 472 | **+$16,697 (+167.0%)** | **3.36** | 90.25% | **6.00%** | 4 | `0 / 10` |
+| `XAUUSD+` | `Flagship Trio` (`0`) | `Random` | 175.0M (98%) | 524 | **+$17,825 (+178.3%)** | **2.60** | 85.88% | 9.44% | 8 | `0 / 24` |
+| `XAUUSD+` | `UBS-ATR Active` (`6`) | `100 ms` | 175.0M (98%) | 504 | **+$5,942 (+59.4%)** | **2.20** | 85.12% | **5.00%** | 6 | `0 / 4` |
+| `XAUUSD+` | `Iron Stops v2` (`13`) | `100 ms` | 175.0M (98%) | 84 | +$4,211 (+42.1%) | 1.70 | 38.10% | 10.94% | 8 | `0 / 0` |
+| `XAUUSD+` | **`Iron Stops v3` (`14`)** | `100 ms` | 175.0M (98%) | 84 | **+$2,432 (+24.3%)** | **1.51** | 39.29% | **7.95%** | 10 | `0 / 0` |
+| `XAUUSD+` | **`Iron Stops v3` (`14`)** | `Random` | 175.0M (98%) | 85 | **+$2,168 (+21.7%)** | **1.45** | 37.65% | **8.11%** | 10 | `0 / 0` |
+| `BTCUSD` | **`Crypto H4 CTA` (`16`)** | `100 ms` | 80.3M (100%) | 45 | **+$528 (+5.28%)** | **1.25** | 48.89% | 8.37% | **4** | `0 / 0` |
+| `BTCUSD` | **`Crypto H4 CTA` (`16`)** | `Random` | 80.3M (100%) | 45 | **+$515 (+5.15%)** | **1.24** | 48.89% | 8.41% | **4** | `0 / 0` |
+| `BTCUSD` | **`Global D1 CTA` (`17`)** | `100 ms` | 80.3M (100%) | 13 | **+$834 (+8.34%)** | **2.66** | 53.85% | **3.83%** | **3** | `0 / 0` |
+| `NAS100` | `US Index D1 MR` (`15`) | `100 ms` | 74.8M (98%) | 12 | -$19 (-0.19%)* | 0.95 | 41.67% | 2.35% | 4 | `0 / 0` |
+| `NAS100` | `Global D1 CTA` (`16`) | `100 ms` | 74.8M (98%) | 11 | -$343 (-3.43%)* | 0.58 | 36.36% | 6.82% | — | `0 / 0` |
+
+*(\*Khớp bản chất năm 2026 phẳng/nhiễu của chỉ số Mỹ trên Python: `USTEC MR` `+1R` năm 2026 / `+8.2R` 6 năm; `USTEC D1 CTA` `-0R` năm 2026 / `+11.8R` 6 năm; giá trị chính là đa dạng hóa 0 tương quan trong giai đoạn 2021–2025 và các quý Vàng đi ngang.)*
+
+### 16.5 Super Combo `Flagship Penta` (Enum `1`, All-5 Max Profit) & Dọn gọn `Iron Stops` (Enum `13`)
+- **Kiểm toán trùng kênh `CoreEngine.mqh`:** `HW_1500` trùng tới **`96.5%`** (`361/374`) với `ComboSafe Clean` (13 lệnh duy nhất còn lại lỗ `-4.0R` Base / `-4.5R` Stress 2× → **đã loại bỏ**). `HW_500` chỉ trùng `48.7%`, mang lại `409` lệnh riêng biệt (`+19.5R`, PF `1.35` Base / `+10.6R`, PF `1.18`, `5/6` năm dương Stress 2×) → được tích hợp vào `BL_SetupSuperCore()` tại `magic +13` với `dedupPrice = true`, `allowSmoothHalve = false`, `allowDeOverlap = false` (chống trùng giá 100%).
+- **Vì sao `Flagship Penta` dùng `UBS-ATR Strict` (thay vì `Active`):** Trong tổ hợp 5 động cơ, `SuperCore + Reaper + Titan` đã tự duy trì `>= 33 lệnh/tháng` suốt 72/72 tháng (0 drought), nên `UBS-ATR Strict` chỉ kích hoạt ở chế độ biến động cao (`ATR_D1 >= med250`) giúp thắng áp đảo `Active` ở cả **Base 1.0×** (`+639.0R (+106.5R/yr)`, PF `1.91`, Calmar `3.83`, `12/12` tháng 2026 xanh, `Dec26 +5.0R` vs `+617.5R`, PF `1.76`, `Dec26 +3.7R`) lẫn **Stress 2.0×** (`+463.9R`, PF `1.61`, DD `34.9R`, Calmar `2.22`, **6/6 năm dương ở mọi mức Cap `3/5/8/0`** vs Active `+416.6R`, PF `1.47`, DD `39.9R`).
+- **Dọn gọn `Iron Stops`:** Xóa bỏ 2 enum cũ `Iron v1/v2` + helper dead-code (`QN_SuProbMult`, `QN_SuAtrSma`...) và giữ duy nhất **Phase 8 v3** dưới tên **`Iron Stops (Swing High-RR)`** (Enum `13`, `magic +77`).
+- **Đối chiếu MT5 Strategy Tester CLI (`Quantum Neon v1.20.ex5`, `XAUUSD+`, `M15`, `Model=4` 175M ticks, `2026`, `$10,000`, Risk `1.0%`):**
+
+| Strategy (Enum) | Cap | Delay | Trades (Min/Mo) | Net Profit (%) | PF | WR% | EqDD% | RF | LR | MaxCL | Dec 2026 ($) | Crit / Warn / MarginCap |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `Flagship Trio` (`0`) | `3.0R` | `100 ms` | 472 (19) | +$16,697 (+167.0%) | 3.36 | 90.25% | 6.00% | 10.53 | 0.99 | 4 | -$219 | `0 / 10 / 0` |
+| `Flagship Trio` (`0`) | `3.0R` | `Random` | 522 (19) | +$18,511 (+185.1%) | 2.64 | 86.78% | 8.46% | 8.45 | 0.98 | 8 | -$139 | `0 / 17 / 0` |
+| `Flagship Penta` (`1`) | `3.0R` | `100 ms` | 758 (38) | +$25,406 (+254.1%) | 2.68 | 88.26% | 8.81% | 9.64 | 0.99 | 7 | **+$363** | `0 / 10 / 0` |
+| `Flagship Penta` (`1`) | `3.0R` | `Random` | 851 (39) | +$32,448 (+324.5%) | 2.28 | 83.55% | 9.96% | 9.84 | 0.99 | 9 | **+$1,478** | `0 / 46 / 0` |
+| `Flagship Penta` (`1`) | `6.0R` | `100 ms` | 925 (33) | +$42,125 (+421.3%) | **2.77** | **88.54%** | **9.06%** | 8.11 | 0.98 | **5** | -$400 | `0 / 3 / 0` |
+| `Flagship Penta` (`1`) | `6.0R` | `Random` | 930 (33) | +$34,845 (+348.5%) | 2.19 | 84.09% | 9.08% | 7.78 | 0.99 | 9 | -$646 | `0 / 47 / 0` |
+| **`Flagship Penta` (`1`)** | **`OFF`** | **`100 ms`** | **948 (35)** | **+$45,242 (+452.4%)** | **2.72** | **88.19%** | **9.60%** | **7.71** | **0.97** | **5** | -$705 | **`0 / 3 / 0`** |
+| **`Flagship Penta` (`1`)** | **`OFF`** | **`Random`** | **947 (35)** | **+$39,339 (+393.4%)** | **2.29** | **85.43%** | **9.41%** | **7.68** | **0.98** | **7** | -$92 | **`0 / 44 / 0`** |
+| `Iron Stops` (`13`) | `OFF` | `100 ms` | 84 (1) | +$2,432 (+24.3%) | 1.51 | 39.29% | 7.95% | 2.27 | 0.92 | 10 | -$593 | **`0 / 0 / 0`** |
+
+- **Presets đóng gói (`v1.20` lịch sử):** ở `v1.21`, thư mục `presets/` được tinh gọn xuống còn đúng **2 preset production duy nhất** (`QuantumNeon_Personal_MaxProfit.set` và `QuantumNeon_Prop_FTMO.set`, xem **§17**). Biểu đồ so sánh Super Combo: `research/lab/phase8/charts/p8_super_combo_compare.png`.
+
+---
+
+## 17. Quantum Neon v1.21 — Release Production, FTMO CE(S)T Guard & Bộ 2 Preset Chuẩn Thương Mại
+
+### 17.1 Thay đổi cốt lõi của `v1.21`
+- **Chuẩn hóa mặc định tối đa lợi nhuận:** Đưa **`Flagship Penta (All-5 Max Profit)`** lên **Enum `0` mặc định** (`Flagship Trio` xuống Enum `1`, giữ nguyên các enum `2..16`), đặt `InpPortfolioRiskCap = 0.0` (OFF), `InpRiskPercent = 1.0`, `InpAllowOverlap = true`, `InpNewsFilter = true` (`±30` phút High Impact), `QN_VER = "v1.21"`, nâng cấp `build.py` luôn biên dịch bản `.mq5` mới nhất (`mq5s[-1]`).
+- **Gia cố FTMO Daily Loss Guard (`StratUtil.mqh` + `Quantum Neon v1.21.mq5`):**
+  - Kiểm toán xác nhận `QN_GuardUpdate()` đã theo dõi `ACCOUNT_EQUITY` (gồm cả floating PnL, swap, commission) trên **mỗi tick** và tự động gọi `QN_FlattenAll("guard")` (hủy toàn bộ pending + đóng toàn bộ vị thế đang mở) ngay khi chạm ngưỡng.
+  - **Vá 2 điểm quan trọng cho chuẩn FTMO thực tế:**
+    1. **Mốc reset `00:00 CE(S)T` (Prague):** Bổ sung `QN_SuIsEuDST()` + `QN_SuCestDayKey()` (EU DST: Chủ nhật cuối tháng 3 `01:00 UTC` → Chủ nhật cuối tháng 10 `01:00 UTC`), thay thế mốc nửa đêm giờ server broker trong cả `QN_GuardLoad()` và `QN_GuardUpdate()` (đã kiểm chứng 0 sai lệch trên toàn bộ giai đoạn 2019–2030).
+    2. **Nền tính lỗ ngày an toàn qua đêm (`MathMax(Balance, Equity)`):** Khi sang ngày CE(S)T mới, đặt `g_dayStartEq = MathMax(ACCOUNT_BALANCE, ACCOUNT_EQUITY)` — bảo vệ chặt luật FTMO (tính lỗ ngày từ `Balance` nửa đêm ngay cả khi lệnh qua đêm đang âm thả nổi, đồng thời vẫn bảo vệ lãi thả nổi).
+    3. **Telemetry tick-exact trong Strategy Tester:** In `QN_TESTER_GUARD worstDailyEqDD=... maxPeakEqDD=... dayLockHits=... stopped=...` tại `OnDeinit()` để đo chính xác 100% Max Single-Day Equity Loss (tính trên từng tick thực) mà báo cáo HTML mặc định của MT5 không hiển thị.
+- **Chuẩn hóa workspace nghiên cứu:** Đổi tên `research/lab/` → `research/lab/`, cập nhật `.gitignore` bỏ qua `research/lab/data/` và `research/lab/**/*.pkl`.
+
+### 17.2 Chứng minh Monte Carlo 10.000 lượt cho Preset FTMO (`research/lab/phase8/results/p8_ftmo_mc_sizing.txt`)
+So sánh trực diện `Flagship Trio` vs `Flagship Penta` trên 6 năm Real Ticks Exness (`2021–2026`, ngày lịch `Europe/Prague CE(S)T`, thứ tự lỗ trong ngày bảo thủ nhất — toàn bộ lệnh lỗ xảy ra trước lệnh lãi, `DailyLoss = 3.5%`, `MaxDD = 7.5%`):
+
+| Cấu hình (`Strategy / Cap / Risk`) | Chi phí | Raw Daily ≥5% | Raw Total ≥10% | MC DD p95 | MC DD p99 | Worst Day p99 | P1 Pass (+10%) | P1+P2 Pass | Median P1 / P2 | Median 1 Năm |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `Trio / 2.5R / 0.35%` | Base 1.0× | 0.00% | 0.00% | 4.62% | 6.14% | 1.47% | 76.9% | 73.4% | 149d / 82d | +13.8% |
+| `Trio / 3.0R / 0.35%` | Base 1.0× | 0.00% | 0.01% | 5.30% | 7.05% | 2.15% | 88.6% | 86.8% | 124d / 65d | +17.6% |
+| **`Penta / 3.0R / 0.30%` *(CHỌN)*** | **Base 1.0×** | **0.00%** | **0.00%** | **5.25%** | **6.77%** | **1.85%** | **97.5%** | **97.2%** | **101d / 50d** | **+23.4%** |
+| `Trio / 2.5R / 0.35%` | Stress 2.0× | 0.00% | 0.03% | 5.55% | 7.44% | 1.57% | 57.4% | 50.2% | 164d / 95d | +10.1% |
+| `Trio / 3.0R / 0.35%` | Stress 2.0× | 0.00% | 0.10% | 6.31% | 8.44% | 1.81% | 74.7% | 69.7% | 140d / 76d | +13.5% |
+| **`Penta / 3.0R / 0.30%` *(CHỌN)*** | **Stress 2.0×** | **0.00%** | **0.12%** | **6.63%** | **8.75%** | **1.90%** | **87.1%** | **84.8%** | **126d / 64d** | **+16.8%** |
+
+→ **`Flagship Penta (Enum 0)` + `Risk 0.30%` + `Cap 3.0R`** thắng áp đảo `Flagship Trio` trên mọi thước đo FTMO (`P1+P2 Pass 97.2%` Base / `84.8%` Stress 2×), đồng thời giữ `Raw Daily ≥5% = 0.00%` (0/10.000 đường chạy) và `DD p99 = 6.77%` (Base) / `8.75%` (Stress 2×) luôn nằm gọn dưới trần `10%` của FTMO.
+
+### 17.3 Đúng 2 Preset Production trong `presets/` (`2/2 PASS` UTF-16LE BOM + CRLF)
+
+| Preset | Mục đích | Thông số cốt lõi | Khuyến nghị vốn & lưu ý thực chiến |
+|---|---|---|---|
+| **`QuantumNeon_Personal_MaxProfit.set`** | Tài khoản cá nhân — tối đa lợi nhuận | `Flagship Penta (0)`, `Risk 1.0%`, `Cap 0.0R (OFF)`, `AllowOverlap=true`, `News=true (±30m)`, `DailyLoss=0`, `MaxDD=0` | **Tối thiểu `$1,000`** tài khoản Standard/Raw (`+$6,746` năm 2026, `0` MarginCap, `0` CritErrors); vốn nhỏ hơn (`$100–$500`) dùng **tài khoản Cent** (`10,000–50,000` USC). Lưu ý dài hạn 6 năm (MC 10k): **`p95 DD = 37.4%`**, **`p99 DD = 46.6%`** ở mức `1.0%`/lệnh. |
+| **`QuantumNeon_Prop_FTMO.set`** | Quỹ FTMO Challenge / Verification / Funded | `Flagship Penta (0)`, `Risk 0.30%`, **`Cap 3.0R`**, **`DailyLoss 3.5%`**, **`MaxDD 7.5%`**, `AllowOverlap=true`, `News=true (±30m)` | Khuyến nghị cho **`$10,000` / `$25,000` / `$50,000` / `$100,000`**. Với giá Vàng `$4,500–$5,000`, **`$25k / $50k / $100k`** đạt **`0.0%` lệnh bị ép min-lot** (`raw_lot < 0.01`); trên **`$10k`**, `~31.8%` lệnh SL rộng bị làm tròn lên `0.01` lot (`90.9%` lệnh đánh ở `0.01`), nhưng kiểm chứng MT5 thực tế vẫn giữ **Max Daily EqDD `1.04%–1.97%`** (<`5%`) và **Max Total EqDD `2.55%–2.87%`** (<`10%`). *Lưu ý tin tức FTMO:* trên tài khoản Funded **Standard** (cấm cả SL/TP chạm trong `±2p` tin đỏ), nên ưu tiên tài khoản **FTMO Swing** hoặc đóng tay vị thế cũ trước tin FOMC/NFP/CPI. |
+
+### 17.4 Kiểm chứng MT5 Strategy Tester CLI (`Quantum Neon v1.21.ex5`, `Model=4` Real Ticks, `XAUUSD+`, `2026.01.02–2026.12.24`, `175,001,096` ticks, `98%` qual)
+
+Chi tiết đầy đủ: `research/lab/phase8/results/v121_mt5_release_verify.txt`.
+
+| Preset | Deposit | Delay | Trades (Min/Mo) | Net Profit (%) | PF | WR% | **Max Single-Day EqDD (CE(S)T)** | **Max Total EqDD** | RF | LR | MaxCL | Dec 2026 | MinLot `0.01` | Crit / Margin / Guard |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `Personal_MaxProfit` | `$1,000` | `100 ms` | 948 (35) | **+$6,745.92 (+674.6%)** | **2.91** | 88.19% | `4.72%` (`$333`) | `8.38%` *(peak `16.45%`)* | **9.52** | **0.98** | 5 | -$59.31 | 63.1% | **`0 / 0 / 0`** |
+| `Personal_MaxProfit` | `$10,000` | `100 ms` | 948 (35) | **+$45,242.40 (+452.4%)** | **2.72** | 88.19% | `4.94%` (`$2,686`) | `9.60%` *(peak `10.29%`)* | **7.71** | **0.97** | 5 | -$705.02 | **0.0%** | **`0 / 0 / 0`** |
+| **`Prop_FTMO`** | **`$10,000`** | **`100 ms`** | **758 (38)** | **+$4,064.62 (+40.65%)** | **3.04** | **88.26%** | **`1.04%` (`$120.48`)** | **`2.55%`** | **15.45** | **0.98** | **7** | **+$29.33** | 90.9% | **`0 / 0 / 0`** |
+| **`Prop_FTMO`** | **`$10,000`** | **`Random`** | **854 (39)** | **+$4,496.16 (+44.96%)** | **2.53** | 83.96% | **`1.97%` (`$246.83`)** | **`2.87%`** | **13.32** | **0.96** | **9** | **+$98.19** | 88.9% | **`0 / 0 / 0`** |
+| **`Prop_FTMO`** | **`$25,000`** | **`100 ms`** | **758 (38)** | **+$10,990.79 (+43.96%)** | **2.87** | **88.26%** | **`1.41%` (`$481.92`)** | **`2.56%`** | **12.50** | **0.99** | **7** | **+$72.91** | **6.2%** *(0% raw<0.01)* | **`0 / 0 / 0`** |

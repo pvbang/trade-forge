@@ -1,0 +1,62 @@
+{
+  "GBPJPY": {
+    "slip_entry": 0.00449981689453125,
+    "slip_exit": 0.00449981689453125,
+    "comm_round_turn": 0.012991370239257812,
+    "swap_night": 0.018559100341796878,
+    "extra_spread": 0.0,
+    "triple_swap": 1,
+    "limit_buf": 0.0029998779296875003,
+    "stress_spread": 0.0149993896484375
+  },
+  "EURJPY": {
+    "slip_entry": 0.003900146484375,
+    "slip_exit": 0.003900146484375,
+    "comm_round_turn": 0.011087790222167968,
+    "swap_night": 0.015839700317382813,
+    "extra_spread": 0.0,
+    "triple_swap": 1,
+    "limit_buf": 0.00260009765625,
+    "stress_spread": 0.01300048828125
+  },
+  "AUDUSD": {
+    "slip_entry": 2.1010637283325195e-05,
+    "slip_exit": 2.1010637283325195e-05,
+    "comm_round_turn": 7e-05,
+    "swap_night": 6.734499931335449e-05,
+    "extra_spread": 0.0,
+    "triple_swap": 1,
+    "limit_buf": 1.4007091522216797e-05,
+    "stress_spread": 7.003545761108398e-05
+  },
+  "USDCAD": {
+    "slip_entry": 3.3009052276611325e-05,
+    "slip_exit": 3.3009052276611325e-05,
+    "comm_round_turn": 9.527909994125366e-05,
+    "swap_night": 0.00013611299991607667,
+    "extra_spread": 0.0,
+    "triple_swap": 1,
+    "limit_buf": 2.200603485107422e-05,
+    "stress_spread": 0.0001100301742553711
+  },
+  "DE30": {
+    "slip_entry": 1.05,
+    "slip_exit": 1.05,
+    "comm_round_turn": 0.0,
+    "swap_night": 1.6683450195312501,
+    "extra_spread": 0.0,
+    "triple_swap": 1,
+    "limit_buf": 0.7000000000000001,
+    "stress_spread": 3.5
+  },
+  "ETHUSD": {
+    "slip_entry": 0.381005859375,
+    "slip_exit": 0.381005859375,
+    "comm_round_turn": 0.5,
+    "swap_night": 1.1745999755859375,
+    "extra_spread": 0.0,
+    "triple_swap": 1,
+    "limit_buf": 0.25400390625,
+    "stress_spread": 1.27001953125
+  }
+}
