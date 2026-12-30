@@ -1,0 +1,6 @@
+========================================================================================================================
+QUANTUM NEON v1.23 — OnTick() MICROSECOND LATENCY BENCHMARK (XAUUSD+ Q1 2026 REAL TICKS)
+========================================================================================================================
+v123_flagship_penta      ( 54.7s) | 2026.03.31 23:59:45   QN_BENCH_TICK tag=v123_flagship_penta count=46853857 avg_us=0.307 p50_us=0 p95_us=1 p99_us=1 max_us=90444 over=2
+v123_sniper_trio         ( 33.5s) | 2026.03.31 23:57:59   QN_BENCH_TICK tag=v123_sniper_trio count=46858212 avg_us=0.199 p50_us=0 p95_us=1 p99_us=1 max_us=69462 over=2
+v123_sniper_penta        ( 40.6s) | 2026.03.31 23:57:59   QN_BENCH_TICK tag=v123_sniper_penta count=46858114 avg_us=0.303 p50_us=0 p95_us=1 p99_us=2 max_us=68404 over=2

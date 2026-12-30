@@ -9,5 +9,6 @@ coverage/
 
 # quant research workspace: heavy tick/bar data, pickles & caches
 research/lab/data/
+research/lab/phase9/data/
 research/lab/**/__pycache__/
 research/lab/**/*.pkl

@@ -535,6 +535,8 @@ double QN_ActiveRiskR()
       int clen = StringLen(cmt);
       if(clen >= 8 && StringFind(cmt, "QN|UBSA") == 0 && StringGetCharacter(cmt, clen - 1) == 'S')
          posR = 0.40;
+      else if(clen >= 6 && StringFind(cmt, "QN|SCH") == 0)
+         posR = 0.50;
       sum += posR;
    }
    return sum;
@@ -589,6 +591,7 @@ void QN_SnapBuild(datetime now, ulong nowUs)
    g_snap.reaperPosCount  = 0;
    g_snap.titanPosCount   = 0;
    g_snap.ubsaPosCount    = 0;
+   g_snap.scPosCount      = 0;
    g_snap.titanPosTk      = 0;
    g_snap.titanPosDir     = 0;
    g_snap.titanPosOpen    = 0.0;
@@ -645,6 +648,8 @@ void QN_SnapBuild(datetime now, ulong nowUs)
                g_snap.ubsaPosDir[g] = isBuy ? 1 : -1;
             }
          }
+         else if(off >= 84 && off <= 88)
+            g_snap.scPosCount++;
       }
 
       if(needRisk)
@@ -664,6 +669,12 @@ void QN_SnapBuild(datetime now, ulong nowUs)
                int clen = StringLen(cmt);
                if(clen >= 8 && StringFind(cmt, "QN|UBSA") == 0 && StringGetCharacter(cmt, clen - 1) == 'S')
                   posR = 0.40;
+            }
+            else if(off >= 84 && off <= 88)
+            {
+               string cmt = PositionGetString(POSITION_COMMENT);
+               if(StringFind(cmt, "QN|SCH") == 0)
+                  posR = 0.50;
             }
             g_snap.activeRiskR += posR;
          }

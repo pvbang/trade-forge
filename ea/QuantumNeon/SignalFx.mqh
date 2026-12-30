@@ -432,6 +432,9 @@ string FxStratName()
       case QN_STRAT_IDX_MR_RSI2:      return "US Index D1 RSI(2) MR";
       case QN_STRAT_CRYPTO_H4_CTA:    return "Crypto H4 Donchian CTA";
       case QN_STRAT_GLOBAL_D1_CTA:    return "Global D1 Donchian CTA";
+      case QN_STRAT_SNIPER_CONVEX_TRIO:  return "Sniper Convex Trio";
+      case QN_STRAT_SNIPER_CONVEX_PENTA: return "Sniper Convex Penta";
+      case QN_STRAT_APEX_HYBRID:         return "Apex Hybrid";
    }
    return "Quantum Neon";
 }
@@ -896,6 +899,25 @@ bool QN_FxRefresh(bool force = false)
       case QN_STRAT_GLOBAL_D1_CTA:
          state = (g_maSigDir > 0 ? "LONG" : (g_maSigDir < 0 ? "SHORT" : "WAIT"));
          clr = (g_maSigDir > 0 ? FX_C_UP : (g_maSigDir < 0 ? FX_C_DN : FX_C_MUTED));
+         break;
+      case QN_STRAT_SNIPER_CONVEX_TRIO:
+      case QN_STRAT_SNIPER_CONVEX_PENTA:
+      case QN_STRAT_APEX_HYBRID:
+         if(InpStrategy == QN_STRAT_APEX_HYBRID)
+            FxBuildFlagshipTrio(lp, lt, lc, ls, lw, nl, state, clr);
+         if(g_scLastBuyLvl > 0.0 && nl < FX_MAX_LEVELS)
+         {
+            lp[nl] = g_scLastBuyLvl; lt[nl] = "SC BUY"; lc[nl] = FX_C_UP; ls[nl] = STYLE_DOT; lw[nl] = 1; nl++;
+         }
+         if(g_scLastSellLvl > 0.0 && nl < FX_MAX_LEVELS)
+         {
+            lp[nl] = g_scLastSellLvl; lt[nl] = "SC SELL"; lc[nl] = FX_C_DN; ls[nl] = STYLE_DOT; lw[nl] = 1; nl++;
+         }
+         if(InpStrategy != QN_STRAT_APEX_HYBRID)
+         {
+            state = (g_scDualBias > 0 ? "BULL" : (g_scDualBias < 0 ? "BEAR" : "WAIT"));
+            clr   = (g_scDualBias > 0 ? FX_C_UP : (g_scDualBias < 0 ? FX_C_DN : FX_C_MUTED));
+         }
          break;
    }
    FxAddTradeLevels(lp, lt, lc, ls, lw, nl, false);

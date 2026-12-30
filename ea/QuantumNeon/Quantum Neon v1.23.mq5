@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
-//| Quantum Neon v1.22.mq5 - Quantum Neon EA v1.22 (Multi-Asset MT5) |
-//| Production multi-strategy EA featuring 17 curated engines:       |
+//| Quantum Neon v1.23.mq5 - Quantum Neon EA v1.23 (Multi-Asset MT5) |
+//| Production multi-strategy EA featuring 20 curated engines:       |
 //|  Group A (XAUUSD Flagship, 0..7):                                |
 //|   0: Flagship Penta (All-5 Max Profit: SuperCore+Reaper+Titan+UBS)[default]|
 //|   1: Flagship Trio (ComboSafe + Reaper Safe + Titan H1)          |
@@ -21,13 +21,17 @@
 //|  14: US Index D1 RSI(2) MR (USTEC/US500/US30, No BE)             |
 //|  15: Crypto H4 Donchian CTA (BTCUSD, Chandelier Trail)           |
 //|  16: Global D1 Donchian CTA (USTEC/BTCUSD, Chandelier Trail)     |
+//|  Group D (Phase 9 Sniper Convex High-RR Suite, 17..19):          |
+//|  17: Sniper Convex Trio (S1+S3+S5, 6/6 Yrs, Tight-SL/Ultra-TP)   |
+//|  18: Sniper Convex Penta (All-5 High-RR, 2.2/day, 1:8..16.5R)    |
+//|  19: Apex Hybrid (Flagship Penta + 0.5x Sniper Convex Trio)      |
 //| Hardened Live-VPS execution, Global BE+-aware PortfolioRiskCap,  |
 //| native MT5 news filter, CCanvas HUD (live/visual only).          |
 //+------------------------------------------------------------------+
 #property copyright "TradeForge"
-#property version   "1.22"
+#property version   "1.23"
 #property strict
-#property description "Quantum Neon v1.22 - Hardened Low-Latency Multi-Asset Production EA (17 curated strategies: Flagship Penta default, FTMO CE(S)T Guard + Weekend Close, Single-Pass OnTick, Crash/Restart Recovery)."
+#property description "Quantum Neon v1.23 - Hardened Low-Latency Multi-Asset & Sniper Convex EA (20 curated strategies: Flagship Penta default + Phase 9 Sniper Convex Trio/Penta/Apex Hybrid, FTMO CE(S)T Guard, Single-Pass OnTick, Crash/Restart Recovery)."
 
 enum ENUM_QN_STRATEGY
 {
@@ -47,7 +51,10 @@ enum ENUM_QN_STRATEGY
    QN_STRAT_IRON_STOPS       = 13, // Iron Stops (Swing High-RR)
    QN_STRAT_IDX_MR_RSI2      = 14, // US Index D1 RSI(2) MR (USTEC/US500/US30)
    QN_STRAT_CRYPTO_H4_CTA    = 15, // Crypto H4 Donchian CTA (BTCUSD)
-   QN_STRAT_GLOBAL_D1_CTA    = 16  // Global D1 Donchian CTA (USTEC/BTCUSD)
+   QN_STRAT_GLOBAL_D1_CTA    = 16, // Global D1 Donchian CTA (USTEC/BTCUSD)
+   QN_STRAT_SNIPER_CONVEX_TRIO  = 17, // Sniper Convex Trio (S1+S3+S5, 6/6 Yrs High-RR)
+   QN_STRAT_SNIPER_CONVEX_PENTA = 18, // Sniper Convex Penta (All-5 High-RR, 2.2/day)
+   QN_STRAT_APEX_HYBRID         = 19  // Apex Hybrid (Flagship Penta + 0.5x Sniper Trio)
 };
 
 enum ENUM_QN_LOT_MODE
@@ -107,6 +114,7 @@ input bool InpShowSignals = true; // Draw strategy signals on chart (live & visu
 #include "TitanEngine.mqh"
 #include "ReaperEngine.mqh"
 #include "MultiAssetEngine.mqh"
+#include "SniperConvexEngine.mqh"
 #include "Dash.mqh"
 #include "SignalFx.mqh"
 
@@ -119,6 +127,7 @@ bool     g_isUbsAtr  = false;
 bool     g_isTrend   = false;
 bool     g_isIron    = false;
 bool     g_isMa      = false;
+bool     g_isSniper  = false;
 datetime g_dayKey = 0;
 double   g_dayStartEq = 0.0;
 double   g_peakEq = 0.0;
@@ -279,6 +288,9 @@ string QN_StrategyName()
       case QN_STRAT_IDX_MR_RSI2:      return "US Index D1 RSI(2) MR";
       case QN_STRAT_CRYPTO_H4_CTA:    return "Crypto H4 Donchian CTA";
       case QN_STRAT_GLOBAL_D1_CTA:    return "Global D1 Donchian CTA";
+      case QN_STRAT_SNIPER_CONVEX_TRIO:  return "Sniper Convex Trio";
+      case QN_STRAT_SNIPER_CONVEX_PENTA: return "Sniper Convex Penta";
+      case QN_STRAT_APEX_HYBRID:         return "Apex Hybrid";
    }
    return "?";
 }
@@ -559,6 +571,7 @@ int OnInit()
    g_isTrend  = false;
    g_isIron   = false;
    g_isMa     = false;
+   g_isSniper = false;
    g_ubsaActiveMode = false;
    g_suTesterBaseOffSec = (InpTesterGmt == QN_TESTER_GMT_UTC0) ? 0 : 7200;
    g_qnRiskCapR = MathMax(0.0, InpPortfolioRiskCap);
@@ -639,6 +652,21 @@ int OnInit()
          g_isMa = true;
          if(!QN_MaInit(MA_MODE_GLOBAL_D1_CTA)) { Print("QN_INIT_FAIL global d1 cta init"); return INIT_FAILED; }
          break;
+      case QN_STRAT_SNIPER_CONVEX_TRIO:
+         g_isSniper = true;
+         if(!QN_ScInit(SC_MODE_TRIO, 1.0)) { Print("QN_INIT_FAIL sniper convex trio init"); return INIT_FAILED; }
+         break;
+      case QN_STRAT_SNIPER_CONVEX_PENTA:
+         g_isSniper = true;
+         if(!QN_ScInit(SC_MODE_PENTA, 1.0)) { Print("QN_INIT_FAIL sniper convex penta init"); return INIT_FAILED; }
+         break;
+      case QN_STRAT_APEX_HYBRID:
+         g_isTrio = true; g_isCore = true; g_isReaper = true; g_isTitan = true; g_isUbsAtr = true; g_isSniper = true;
+         g_ubsaActiveMode = false;
+         BL_SetupSuperCore();
+         if(!QN_ReaperInit() || !QN_TitanInit() || !QN_UbsaInit() || !QN_ScInit(SC_MODE_TRIO, 0.50))
+         { QN_ReaperDeinit(); QN_TitanDeinit(); QN_UbsaDeinit(); QN_ScDeinit(); Print("QN_INIT_FAIL apex hybrid init"); return INIT_FAILED; }
+         break;
    }
 
    g_dayKey = 0;
@@ -678,11 +706,11 @@ int OnInit()
    else if(g_dashAllowed || (InpShowSignals && CQNDash::AllowedNow())) EventSetTimer(QN_DASH_TIMER_SEC);
    else if(g_isCore) EventSetTimer(QN_CORE_HB_SEC);
 
-   PrintFormat("QN_INIT version=1.22 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% riskCap=%.1fR(global=%d) wkndClose=%d maxSpread=%d magic=%I64d channels=%d allowOverlap=%d hedging=%d news=%d(%d/%dm)",
+   PrintFormat("QN_INIT version=1.23 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% riskCap=%.1fR(global=%d) wkndClose=%d maxSpread=%d magic=%I64d channels=%d allowOverlap=%d hedging=%d news=%d(%d/%dm)",
                EnumToString(InpStrategy), EnumToString(InpLotMode), InpFixedLot, InpRiskPercent,
                g_qnRiskCapR, InpGlobalRiskCap ? 1 : 0, InpWeekendClose ? 1 : 0, InpMaxSpreadPoints, InpMagic, g_chCount, InpAllowOverlap ? 1 : 0,
                g_blIsHedging ? 1 : 0, InpNewsFilter ? 1 : 0, InpNewsBeforeMin, InpNewsAfterMin);
-   if(!g_blIsHedging && (BL_UseHoggy || BL_UseUbs || g_isCore || g_isTrio || g_isReaper || g_isUbsAtr))
+   if(!g_blIsHedging && (BL_UseHoggy || BL_UseUbs || g_isCore || g_isTrio || g_isReaper || g_isUbsAtr || g_isSniper))
       Print("QN WARN Netting account detected: multi-slot strategies require Hedging for independent per-slot SL/trailing; limiting to 1 active order/position per direction.");
    return INIT_SUCCEEDED;
 }
@@ -698,6 +726,7 @@ void OnDeinit(const int reason)
    if(g_isTrend)  QN_TrendDeinit();
    if(g_isIron)   QN_IronDeinit();
    if(g_isMa)     QN_MaDeinit();
+   if(g_isSniper) QN_ScDeinit();
    if(g_isUbsAtr) QN_UbsaDeinit();
    if(g_isTitan)  QN_TitanDeinit();
    if(g_isReaper) QN_ReaperDeinit();
@@ -888,6 +917,7 @@ void OnTick()
    if(g_isReaper) QN_ReaperManage(now);
    if(g_isTitan)  QN_TitanTick(now);
    if(g_isUbsAtr) QN_UbsaTick(now);
+   if(g_isSniper) QN_ScTickProtect(now);
    if(BL_UseHoggy || BL_UseUbs) BL_ScalpTick(now);
 
    // === TIER 2: Bar-Gated Scans & Non-Blocking Housekeeping (UI & NewsRefresh strictly in OnTimer) ===
@@ -895,6 +925,7 @@ void OnTick()
    if(g_isTrend)  QN_TrendOnTick(now);
    if(g_isIron)   QN_IronTick(now);
    if(g_isMa)     QN_MaTick(now);
+   if(g_isSniper) QN_ScScan(now);
 
    // Cancel resting pendings immediately whenever ActiveRiskR >= InpPortfolioRiskCap
    // (Hoggy handles riskCapBlk inside BL_HoggyTick so setups cool down cleanly).
@@ -928,6 +959,7 @@ void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest 
    else if(entry == DEAL_ENTRY_IN)
    {
       if(BL_UseHoggy) BL_HoggyOnFillDeal(trans.deal);
+      if(g_isSniper)  QN_ScOnFillDeal(trans.deal);
       if(g_fxActive) QN_FxOnDeal(trans.deal);
    }
 }

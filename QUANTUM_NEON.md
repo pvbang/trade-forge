@@ -1,7 +1,7 @@
-# Quantum Neon v1.22 — EA đa chiến lược & đa thị trường chuẩn Production (Multi-Asset MT5)
+# Quantum Neon v1.23 — EA đa chiến lược, đa thị trường & Sniper Convex chuẩn Production (Multi-Asset MT5)
 
-> EA: **Quantum Neon v1.22** — file chính `ea/QuantumNeon/Quantum Neon v1.22.mq5` (**17 chiến lược tinh hoa `0..16`**, **21 input chuẩn thương mại** gồm `InpWeekendClose`, **đúng 2 preset production UTF-16LE** trong `presets/`: `QuantumNeon_Personal_MaxProfit.set` & `QuantumNeon_Prop_FTMO.set`; các bản cũ `v1.06..v1.21` lưu trong `ea/QuantumNeon/versions/`).
-> **v1.22 Forensic Audit & Low-Latency Release** thực hiện kiểm toán pháp y toàn diện 4 vòng (kèm Subagent độc lập đạt **`0 CRITICAL, 0 HIGH, 0 MEDIUM, 0 LOW`**), vá toàn bộ ngoại lệ Live VPS / Crash Recovery / `TOO_MANY_REQUESTS` / `CLOSEONLY` / FTMO Weekend Close, tái cấu trúc đường nóng `OnTick()` theo chuẩn **Single-Pass Low-Latency** giảm độ trễ trung bình **`-37.2%` (`0.696 µs → 0.437 µs`, `p50 < 1 µs`, `p95 = 1 µs`)** và tốc độ backtest cả năm nhanh hơn **`20–26%`**, đồng thời giữ **0% regression** so với `v1.21` (xem **§18** và `research/lab/AUDIT_v122_REPORT.md`).
+> EA: **Quantum Neon v1.23** — file chính `ea/QuantumNeon/Quantum Neon v1.23.mq5` (**20 chiến lược tinh hoa `0..19`**, **21 input chuẩn thương mại** gồm `InpWeekendClose`, **6 preset production UTF-16LE** trong `presets/`; các bản cũ `v1.06..v1.22` lưu trong `ea/QuantumNeon/versions/`).
+> **v1.23 Phase 9 "Sniper Convex" Release** bổ sung động cơ High-R:R bất đối xứng hoàn toàn mới (`SniperConvexEngine.mqh`, magic `+84..+88`, gồm 5 sub-engine trực giao `S1/S3/S4/S5/S6`) qua 3 chế độ mới: **Enum 17 (`Sniper Convex Trio`)**, **Enum 18 (`Sniper Convex Penta`)**, và **Enum 19 (`Apex Hybrid`)** — đã qua toàn bộ **Convex Robustness Gate 6 năm** (`5/5 PASS` Lookahead, `5/5 16/16` 2D Plateau, `p=0.0000` Fill-TS MC 1,000×, `8/8` WFO), kiểm chứng MT5 `Model=4` Real Ticks (`0ms / 100ms / Random`, `$1k / $10k`, `BTCUSD`, `0 CritErrors`, **0% regression** đến từng cent trên `Flagship Penta` & `Iron Stops`), độ trễ `OnTick()` **`0.199–0.307 µs/tick`**, và subagent độc lập kiểm toán đạt **`0 CRITICAL, 0 HIGH, 0 MEDIUM, 0 LOW`** (xem **§19** và `research/lab/phase9/PHASE9_LOG.md`).
 
 ## 1. Cấu trúc (v1.22)
 
@@ -21,7 +21,8 @@ ea/QuantumNeon/
   TrendEngine.mqh            Trend Pullback ATR (khôi phục initial SL từ DEAL_SL, clean handle release, magic +0)
   IronEngine.mqh             Iron Stops (Swing High-RR, Phase 8 v3, magic +77)
   MultiAssetEngine.mqh       Phase 8 Multi-Asset Diversifiers (khôi phục cooldown 24h/48h lazy khi reconnect, bounded transient retry, magic +81..+83)
-  Dash.mqh                   HUD CCanvas (QN_VER v1.22, hash đủ status/lotInfo, giải phóng mảng BMP, 0 µs khi tắt)
+  SniperConvexEngine.mqh     Phase 9 Sniper Convex Suite (5 sub-engine S1/S3/S4/S5/S6: Core750 Stop, G-Host H1 Swing, Dual TrendPB 1:8, Dynamic Range Bar 0.15*ATR_D1 E3 Runner, 1-Active-Pending Limit EMA20 1:8; magic +84..+88)
+  Dash.mqh                   HUD CCanvas (QN_VER v1.23, hash đủ status/lotInfo, giải phóng mảng BMP, 0 µs khi tắt)
   SignalFx.mqh               lớp vẽ tín hiệu lên chart với slot-cached Dirty-Flag Diffing (0 µs khi tắt)
   assets/                    avatar & nút toggle HUD nhúng #resource
   versions/                  lưu trữ lịch sử .ex5 (v1.06 .. v1.22)
@@ -65,6 +66,14 @@ research/lab/                workspace nghiên cứu định lượng Phase 1–
 | **14** | **US Index D1 RSI(2) MR** | `MultiAssetEngine` | `+81` | `USTEC/NAS100`, `US500`, `US30` — Long-only `D1 Close > EMA200 & RSI(2) <= 10`, `SL 2.0×ATR_D1`, `TP 1.5R`, NO BE, tối đa 5 ngày (giữ `95–98%` PF ở Stress 2×) |
 | **15** | **Crypto H4 Donchian CTA** | `MultiAssetEngine` | `+82` | `BTCUSD` (24/7) — H4 Donchian(40) breakout, `SL 2.5×ATR_H4`, **NO TP cap**, `BE +1.0R`, Chandelier `2.5×ATR_H4`, CD 24h (**6/6 năm dương ngay cả ở Stress 2×**) |
 | **16** | **Global D1 Donchian CTA** | `MultiAssetEngine` | `+83` | `USTEC/NAS100`, `BTCUSD` — D1 Donchian(20) breakout, `SL 2.0×ATR_D1`, **NO TP cap**, `BE +1.0R`, Chandelier `2.5×ATR_D1`, CD 48h (giữ `99%` PF ở Stress 2×) |
+
+### Nhóm D — 3 Chiến lược Sniper Convex High-R:R (Phase 9, `17..19`)
+
+| Enum | Tên thương mại | Engine | Magic offset | Logic tóm tắt |
+|---|---|---|---|---|
+| **17** | **Sniper Convex Trio** | `SniperConvexEngine` (`S1+S3+S5`) | `+84, +85, +87` | 3 động cơ Tight-SL + Ultra-TP/Runner trực giao (`Core750 1:8 BE@0.8→+0.15R`, `G-Host H1 24/12 1:10 BE@1.2→+0.15R`, `Dynamic Range Bar 0.15×ATR_D1 Donchian10 E3 Ladder+Chandelier 3.5×ATR15`): **6/6 năm dương kể cả Stress 2.0×** (`+596.8R` Base / `+495.2R` S2×, `Calmar 1.69`, `Stag 206d`, `0W=0`, `WFO 8/8`) |
+| **18** | **Sniper Convex Penta** | `SniperConvexEngine` (`S1+S3+S4+S5+S6`) | `+84..+88` | Toàn bộ 5 động cơ High-R:R (thêm `S4` Dual H4+D1 Trend Pullback Pure 1:8 & `S6` 1-Active-Pending Limit @ EMA20 Pure 1:8): **`2.10–2.23` lệnh/ngày**, `RR_all 3.0× (RR_sig 5.3×)`, `MaxW 16.5R`, **`+1,307R..+1,397R`** Base / `+1,109R..+1,186R` S2×, `WFO 8/8`, `0W=0` |
+| **19** | **Apex Hybrid** | `Flagship Penta` + `0.5× Sniper Trio` | `+3..+59`, `+84,+85,+87` | Kết hợp High-WR Intraday (`84%` WR) + Right-Tail Convex (`+8R..+16.5R`, tính `0.50R` trong `PortfolioRiskCap`): giảm mạnh Stagnation (`236d → 152d`), MT5 2026 `$10k 0.5%`: **`+144.3% / PF 2.46 / EqDD 4.19%`** |
 
 ## 3. Inputs (21 — Chuẩn thương mại v1.22)
 
@@ -1182,3 +1191,45 @@ Toàn bộ báo cáo kiểm toán chi tiết (`8 CRITICAL, 9 HIGH, 8 MEDIUM, 4 L
 | `Flagship Trio` `$10k` | `XAUUSD+` `100ms` | 477 | **+$17,072.07 (+170.7%)** | **3.41** | 90.36% | 6.00% | 3.03% | 4 | **`10 → 0`** | `132s` |
 | `Iron Stops` `$10k` | `XAUUSD+` `100ms` | 84 | **+$2,431.65 (+24.32%)** *(exact)* | 1.51 | 39.29% | 7.95% | 2.16% | 14 | **`0 → 0`** | `73s` |
 | `BTCUSD H4 CTA` `$10k` | `BTCUSD` `100ms` | 45 | **+$528.26 (+5.28%)** *(exact)* | 1.25 | 48.89% | 8.37% | 1.47% | 19 | **`0 → 0`** | `39s` |
+
+---
+
+## 19. Quantum Neon v1.23 — Phase 9 "Sniper Convex" Suite (Entry Nhiều · SL Ngắn · TP Siêu Dài · Đa Năm)
+
+Báo cáo định lượng 7 trục đầy đủ (kèm 8 biểu đồ PNG đã kiểm tra trực quan) nằm tại [`research/lab/phase9/PHASE9_LOG.md`](research/lab/phase9/PHASE9_LOG.md).
+
+### 19.1 Kiến trúc 5 Sub-Engine Trực Giao (`SniperConvexEngine.mqh`, Magic `+84..+88`)
+- **`S1 (+84)` Core750 High-RR Stop:** Quét H4 trên M15 `lb=750`, `SL 0.30%`, `BE @ +0.8R → +0.15R`, `TP 8R`, `2500m` exp, `4h` CD (`6/6` năm dương, `16/16` Plateau, `PASS/PASS` Lookahead, `MC p=0.0000`).
+- **`S3 (+85)` G-Host H1 Strict Swing 24/12 Stop:** Pivot H1 nhân quả (`shift=13`), `SL 0.30%`, `BE @ +1.2R → +0.15R`, `TP 10R`, `48h` exp, `2h` CD (`16/16` Plateau, `PASS/PASS`, `MC p=0.0000`).
+- **`S4 (+86)` Dual H4+D1 Trend Pullback Reclaim:** M15 EMA20 (`12–20 UTC`), `ATR14 >= ATR50`, `hl=1`, SL cấu trúc `±0.25×ATR15` (cap `0.45%`), **Pure 1:8 TP**, `1h` CD (`16/16` Plateau, `PASS/PASS`, `MC p=0.0000`).
+- **`S5 (+87)` Dynamic Range Bar (`0.15×ATR_D1`) Donchian 10 + Dual H4+D1:** Xây Range Bar nhân quả từng tick (`O(1)` 5 phép tính/tick, warmup 1,440 nến M1 khi khởi động/restart), **E3 Ladder (`1.5R→+0.15R`, `3R→+1R`, `6R→+3R`) + Chandelier `3.5×ATR15` Open Runner** (`6/6` năm dương kể cả Stress 2.0×, `16/16` Plateau, `PASS/PASS`, `MC p=0.0000`).
+- **`S6 (+88)` Dual H4+D1 10-Bar Breakout → 1-Active-Pending Limit @ EMA20:** Tối đa 1 lệnh Limit chờ (`Keep`, `BL_SendLimit`, `180m` exp), `SL 0.25%`, **Pure 1:8 TP**, `2h` CD (`16/16` Plateau, `PASS/PASS`, `MC p=0.0000`).
+- **Tương quan ngày thấp với v1.22:** `SC_Penta` vs `Flagship Trio` `+0.37`, vs `Flagship Penta` `+0.41`, vs `Iron Stops v3` `+0.51`.
+- **Kiểm toán độc lập (Read-Only Subagent, 3 vòng):** Đã vá sạch 6 phát hiện ban đầu (`2 HIGH, 1 MED, 3 LOW`) + 1 `MED` (`isStepUpgrade` tách BE/Ladder khỏi Chandelier throttle) → **`0 CRITICAL, 0 HIGH, 0 MEDIUM, 0 LOW` — PASS**.
+
+### 19.2 Benchmark Độ Trễ `OnTick()` (`v1.23`, 46.85M Real Ticks Q1/2026, `XAUUSD+`)
+| Mode | Ticks | `Avg µs` | `p50 µs` | `p95 µs` | `p99 µs` |
+|---|---:|---:|---:|---:|---:|
+| `Flagship Penta (0)` | 46,853,857 | **`0.307 µs`** | `0` | `1` | `1` |
+| `Sniper Convex Trio (17)` | 46,858,212 | **`0.199 µs`** | `0` | `1` | `1` |
+| `Sniper Convex Penta (18)` | 46,858,114 | **`0.303 µs`** | `0` | `1` | `2` |
+
+### 19.3 Kiểm Chứng MT5 Strategy Tester CLI (`Quantum Neon v1.23.ex5`, `Model=4` Real Ticks `2026.01.02–12.24`, `0 CritErrors`)
+| Kịch bản | Symbol / Delay | Trades | WR% | Realized R:R | MaxWin `$` | PF | Net Profit (%) | EqDD% | MaxCL | `0.01` Lot% | Wknd |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `Sniper Trio (17)` `$1k 1.0%` | `XAUUSD+` `100ms` | 235 | 56.6% | `1.42×` | `$151.5` | **1.83** | **+$1,302.12 (+130.2%)** | 13.80% | 8 | 88.9% | 6 |
+| `Sniper Trio (17)` `$10k 1.0%` | `XAUUSD+` `0ms` | 235 | 56.6% | `1.31×` | `$1,958.9` | **1.69** | **+$12,013.32 (+120.1%)** | 18.86% | 8 | **0.0%** | 6 |
+| `Sniper Trio (17)` `$10k 1.0%` | `XAUUSD+` `100ms` | 235 | 56.6% | `1.32×` | `$2,081.4` | **1.70** | **+$12,278.22 (+122.8%)** | 18.82% | 8 | **0.0%** | 6 |
+| `Sniper Trio (17)` `$10k 1.0%` | `XAUUSD+` `Random` | 235 | 56.6% | `1.30×` | `$1,958.9` | **1.68** | **+$11,760.63 (+117.6%)** | 18.96% | 8 | **0.0%** | 6 |
+| `Sniper FTMO (17)` `$10k 0.25%` | `XAUUSD+` `100ms` | 235 | 56.6% | `1.30×` | `$257.2` | **1.67** | **+$1,450.01 (+14.5%)** | **4.86%** | 8 | 48.9% | 1 |
+| `Sniper FTMO (17)` `$10k 0.25%` | `XAUUSD+` `Random` | 234 | 56.4% | `1.31×` | `$257.2` | **1.68** | **+$1,461.71 (+14.6%)** | **4.84%** | 8 | 49.6% | 1 |
+| `Sniper Penta (18)` `$1k 0.5%` | `XAUUSD+` `100ms` | 589 | 32.9% | **`3.57×`** | `$181.6` | **1.74** | **+$4,051.50 (+405.1%)** | 17.34% | 24 | 89.5% | 21 |
+| `Sniper Penta (18)` `$10k 0.5%` | `XAUUSD+` `0ms` | 589 | 32.9% | **`3.15×`** | `$1,178.3` | **1.53** | **+$19,747.79 (+197.5%)** | 23.44% | 24 | **0.0%** | 21 |
+| `Sniper Penta (18)` `$10k 0.5%` | `XAUUSD+` `100ms` | 589 | 32.9% | **`3.15×`** | `$1,178.3` | **1.54** | **+$19,849.25 (+198.5%)** | 23.47% | 24 | **0.0%** | 21 |
+| `Sniper Penta (18)` `$10k 0.5%` | `XAUUSD+` `Random` | 584 | 33.2% | **`3.13×`** | `$1,178.3` | **1.55** | **+$20,175.29 (+201.8%)** | 23.37% | 23 | **0.0%** | 21 |
+| `Sniper Penta (18)` `$10k 1.0%` | `XAUUSD+` `100ms` | 589 | 32.9% | **`3.01×`** | **`$6,186.1`** | **1.47** | **+$68,125.10 (+681.3%)** | 42.30% | 24 | **0.0%** | 21 |
+| **`Apex Hybrid (19)` `$10k 0.5%`** | `XAUUSD+` `100ms` | **1,130** | **82.0%** | `0.55×` | `$526.0` | **2.46** | **+$14,431.06 (+144.3%)** | **4.19%** | 8 | 11.8% | 11 |
+| `Apex Hybrid (19)` `$10k 0.5%` | `XAUUSD+` `Random` | 1,141 | 78.0% | `0.60×` | `$526.0` | **2.07** | **+$12,699.33 (+127.0%)** | **5.75%** | 12 | 11.7% | 8 |
+| *Non-Reg* `Flagship Penta (0)` `$10k` | `XAUUSD+` `100ms` | **948** | 88.2% | `0.37×` | `$2,367.2` | **2.72** | **+$45,242.40 (+452.4%)** *(exact)* | 9.60% | 5 | **0.0%** | 7 |
+| *Non-Reg* `Iron Stops (13)` `$10k` | `XAUUSD+` `100ms` | **84** | 39.3% | `2.34×` | `$478.4` | **1.51** | **+$2,431.65 (+24.3%)** *(exact)* | 7.95% | 10 | 6.0% | 14 |
+| *Multi-Asset* `Sniper Trio (17)` `$10k` | `BTCUSD` `100ms` | **348** | 52.9% | `1.01×` | `$614.0` | **1.13** | **+$1,296.14 (+13.0%)** | 23.53% | 7 | **0.0%** | 2 |

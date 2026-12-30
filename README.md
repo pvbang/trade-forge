@@ -252,7 +252,7 @@ AurumQuant is released as open-source software for **educational, quantitative r
 
 ## Quantum Neon EA (Multi-Asset · MetaTrader 5)
 
-This repository also hosts the **Quantum Neon** EA (**v1.22**) — a forensically audited (`0 CRITICAL / 0 HIGH / 0 MEDIUM / 0 LOW`), low-latency multi-strategy, multi-asset MT5 Expert Advisor featuring **17 curated strategies (`ENUM_QN_STRATEGY 0..16`)** across XAUUSD, US Equity Indices (`USTEC`/`US500`/`US30`), and Crypto (`BTCUSD`), with **Prague `00:00 CE(S)T` FTMO Daily Loss Guard + Weekend Close (`InpWeekendClose`)**, **Global BE+-aware `PortfolioRiskCap`**, **Single-Pass `OnTick()` (`0.436 µs` avg, `−37.2%` vs `v1.21`, `0 µs` UI overhead when disabled)**, and **2 clean production presets** — all verified on MT5 `Model=4` real ticks (`175M` ticks, `100 ms` & `Random delay`, `0` critical errors):
+This repository also hosts the **Quantum Neon** EA (**v1.23**) — a forensically audited (`0 CRITICAL / 0 HIGH / 0 MEDIUM / 0 LOW`), low-latency multi-strategy, multi-asset & **Sniper Convex** MT5 Expert Advisor featuring **20 curated strategies (`ENUM_QN_STRATEGY 0..19`)** across XAUUSD, US Equity Indices (`USTEC`/`US500`/`US30`), and Crypto (`BTCUSD`), with **Prague `00:00 CE(S)T` FTMO Daily Loss Guard + Weekend Close (`InpWeekendClose`)**, **Global BE+-aware `PortfolioRiskCap`**, **Single-Pass `OnTick()` (`0.199–0.307 µs` avg, `0 µs` UI overhead when disabled)**, and **6 audited production UTF-16LE presets** — all verified on MT5 `Model=4` real ticks (`175M` ticks, `0 ms / 100 ms / Random delay`, `0` critical errors):
 
 - **1. Core Flagship All-Weather (XAUUSD High-WR Intraday, `AvgHold 28m–3h42`, 6/6 yrs+ Stress 2.0×):**
   - `0` — **Flagship Penta *(All-5 Max Profit, default)*** (`SuperCore + Reaper + Titan + UBS-ATR Strict`):
@@ -270,11 +270,15 @@ This repository also hosts the **Quantum Neon** EA (**v1.22**) — a forensicall
   - `14` — **US Index D1 RSI(2) MR** (`USTEC`/`US500`/`US30`) · `15` — **Crypto H4 Donchian(40) CTA** (`BTCUSD`: `6/6` pos yrs at 2× stress) · `16` — **Global D1 Donchian(20) CTA** (`USTEC`/`BTCUSD`).
 - **6. Ultra-Fast Scalping / High-Vol Regime (`AvgHold 47s–72s`, latency/regime-sensitive):**
   - `8` — **H1 Pivot Scalper** · `9` — **Triple Pivot Scalper**.
-- **Source & build:** `ea/QuantumNeon/` (`Quantum Neon v1.22.mq5`, `Exec.mqh`, `StratUtil.mqh`, `DailyVol.mqh`, `NewsFilter.mqh`, `CoreEngine.mqh`, `ScalpEngine.mqh`, `TrendEngine.mqh`, `IronEngine.mqh`, `UbsAtrEngine.mqh`, `TitanEngine.mqh`, `ReaperEngine.mqh`, `MultiAssetEngine.mqh`, `Dash.mqh`, `SignalFx.mqh`, `build.py`; historical binaries in `versions/`).
-- **Presets (`presets/` — 2 production UTF-16LE presets, `2/2 PASS`, 21 inputs):**
-  - `QuantumNeon_Personal_MaxProfit.set` — Personal account (`$1,000+` Standard/Raw, or Cent for `$100–$500`), `Flagship Penta`, `Risk 1.0%`, `Cap OFF`, `WeekendClose=false`, `News ±30m`.
-  - `QuantumNeon_Prop_FTMO.set` — FTMO Standard & Swing Challenge/Verification/Funded (`$10k / $25k / $50k / $100k`), `Flagship Penta`, `Risk 0.30%`, `Cap 3.0R`, `DailyLoss 3.5%` (CE(S)T Prague), `MaxDD 7.5%`, `WeekendClose=true` (`0` weekends held), `News ±30m`.
-- **Documentation & validation results:** [`QUANTUM_NEON.md`](QUANTUM_NEON.md) (§15–§17 · **§18 v1.22 Forensic Audit, Low-Latency Benchmark & MT5 Verification**) & [`research/lab/AUDIT_v122_REPORT.md`](research/lab/AUDIT_v122_REPORT.md).
+- **7. Phase 9 Sniper Convex Suite (High Frequency · Tight SL · Ultra-Long TP / Runner, `SniperConvexEngine.mqh`, magic `+84..+88`):**
+  - `17` — **Sniper Convex Trio** (`S1 Core750 1:8 + S3 G-Host H1 1:10 + S5 Dynamic Range Bar E3 Runner`: **6/6 pos yrs even @ Stress 2.0×**, `1.20/day`, `Calmar 1.69`; MT5 2026 `$10k 1%`: **`+122.8% / PF 1.70 / EqDD 18.8%`**; FTMO `0.25%`: **`+14.5% / EqDD 4.86%`**; `BTCUSD`: **`+13.0% / PF 1.13`**).
+  - `18` — **Sniper Convex Penta** (`All-5 High-RR` adding `S4 Dual TrendPB 1:8` & `S6 1-Active-Pending Limit EMA20 1:8`: **`2.10–2.23/day`**, `RR_all 3.0× / RR_sig 5.3×`, `MaxW 16.5R`, 6-yr `+1,307R..+1,397R`, `WFO 8/8`; MT5 2026 `$10k 0.5%`: **`+198.5% / RR 3.15× / PF 1.54 / EqDD 23.5%`**, `$10k 1.0%`: **`+681.3% / MaxW $6,186`**).
+  - `19` — **Apex Hybrid** (`Flagship Penta + 0.5× Sniper Convex Trio`: MT5 2026 `$10k 0.5%`: **`1,130` trades, `+144.3% / PF 2.46 / EqDD 4.19%`**).
+- **Source & build:** `ea/QuantumNeon/` (`Quantum Neon v1.23.mq5`, `SniperConvexEngine.mqh`, `Exec.mqh`, `StratUtil.mqh`, `DailyVol.mqh`, `NewsFilter.mqh`, `CoreEngine.mqh`, `ScalpEngine.mqh`, `TrendEngine.mqh`, `IronEngine.mqh`, `UbsAtrEngine.mqh`, `TitanEngine.mqh`, `ReaperEngine.mqh`, `MultiAssetEngine.mqh`, `Dash.mqh`, `SignalFx.mqh`, `build.py`; historical binaries in `versions/`).
+- **Presets (`presets/` — 6 production UTF-16LE presets, `6/6 PASS`, 21 inputs):**
+  - `QuantumNeon_Personal_MaxProfit.set` & `QuantumNeon_Prop_FTMO.set` (Enum `0` Flagship Penta — 100% v1.22 parity).
+  - `QuantumNeon_SniperConvex_Trio_Personal.set` (Enum `17`, Risk `1.0%`, Cap `4.0R`) · `QuantumNeon_SniperConvex_Penta_Personal.set` (Enum `18`, Risk `0.50%`, Cap `6.0R`) · `QuantumNeon_SniperConvex_Prop_FTMO.set` (Enum `17`, Risk `0.25%`, Daily `3.5%`, MaxDD `7.5%`, Cap `3.0R`, `WeekendClose=true`) · `QuantumNeon_ApexHybrid_Personal.set` (Enum `19`, Risk `0.50%`, Cap `6.0R`).
+- **Documentation & validation results:** [`QUANTUM_NEON.md`](QUANTUM_NEON.md) (**§19 v1.23 Phase 9 Sniper Convex Suite** · §18 v1.22 Audit) & [`research/lab/phase9/PHASE9_LOG.md`](research/lab/phase9/PHASE9_LOG.md).
 
 Build (Windows + MT5 installed): `python ea/QuantumNeon/build.py`
 

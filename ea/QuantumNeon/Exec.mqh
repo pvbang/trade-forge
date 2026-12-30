@@ -101,6 +101,7 @@ struct SQnTickSnap
    int      reaperPosCount;
    int      titanPosCount;
    int      ubsaPosCount;
+   int      scPosCount;
 
    ulong    titanPosTk;
    int      titanPosDir;
@@ -1130,6 +1131,15 @@ bool BL_PendingStopPriceOk(bool isBuy, double price, const MqlTick &tk)
    return (price < tk.bid - d - 1e-9);
 }
 
+// Pending limit price must sit strictly on the passive side of the market by the stops level.
+bool BL_PendingLimitPriceOk(bool isBuy, double price, const MqlTick &tk)
+{
+   if(tk.ask <= 0.0 || tk.bid <= 0.0) return false;
+   double d = BL_MinStopDistance();
+   if(isBuy)  return (price < tk.ask - d - 1e-9 && price < tk.bid);
+   return (price > tk.bid + d + 1e-9 && price > tk.ask);
+}
+
 // SL/TP sanity relative to an entry price (pending order price or current market).
 bool BL_ProtectionOk(bool isBuy, double entry, double sl, double tp, double minDist)
 {
@@ -1500,6 +1510,125 @@ bool BL_SendStopAsync(bool isBuy, double lots, double price, double sl, double t
    g_blLastRetcode = res.retcode;
    BL_NoteRetcode(res.retcode);
    BL_LogFail("stop_async", res.retcode);
+   return false;
+}
+
+//--- validate & build pending limit request (mirrors BL_PrepareStopRequest with passive-side price check)
+bool BL_PrepareLimitRequest(bool isBuy, double lots, double price, double sl, double tp, long magic,
+                            string comment, int expMinutes, double overlapTol, bool prechecked,
+                            MqlTradeRequest &req)
+{
+   ZeroMemory(req);
+   if(lots <= 0.0) return false;
+   if(!g_blAllowEntries)
+   {
+      g_blLastRetcode = TRADE_RETCODE_TRADE_DISABLED;
+      return false;
+   }
+   if(!BL_TradePermissionsOk(true)) return false;
+   datetime now = TimeCurrent();
+   if(!BL_ReqBudgetOk(now, false)) return false;
+   if(BL_NewsBlocked(now))
+   {
+      g_blLastRetcode = TRADE_RETCODE_TRADE_DISABLED;
+      return false;
+   }
+   if(!prechecked && !BL_TotalPosAllows(isBuy ? 1 : -1))
+   {
+      g_blLastRetcode = TRADE_RETCODE_LIMIT_POSITIONS;
+      return false;
+   }
+   if(!g_blIsHedging && (BL_AllPosCount(isBuy ? 1 : -1) > 0 || BL_AllPendingCount(isBuy ? 1 : -1) > 0))
+   {
+      g_blLastRetcode = TRADE_RETCODE_LIMIT_POSITIONS;
+      return false;
+   }
+   MqlTick tk;
+   if(!SymbolInfoTick(_Symbol, tk)) return false;
+   double normPx = BL_NormPrice(price);
+   if(!prechecked && !g_blAllowOverlap)
+   {
+      double oTol = (overlapTol > 0.0) ? overlapTol : BL_DefaultOverlapTol(normPx);
+      if(BL_CountSameSideNearPrice(isBuy, normPx, oTol) >= 1)
+      {
+         g_blLastRetcode = TRADE_RETCODE_REJECT;
+         return false;
+      }
+   }
+   double normSl = (sl > 0.0) ? BL_NormPrice(sl) : 0.0;
+   double normTp = (tp > 0.0) ? BL_NormPrice(tp) : 0.0;
+   if(!BL_PendingLimitPriceOk(isBuy, normPx, tk))
+   {
+      g_blLastRetcode = TRADE_RETCODE_INVALID_STOPS;
+      return false;
+   }
+   if(!BL_ProtectionOk(isBuy, normPx, normSl, normTp, BL_MinStopDistance()))
+   {
+      g_blLastRetcode = BL_RC_LOCAL_INVALID_STOPS;
+      return false;
+   }
+   int maxOrd = (int)AccountInfoInteger(ACCOUNT_LIMIT_ORDERS);
+   if(maxOrd > 0 && (OrdersTotal() + PositionsTotal()) >= maxOrd)
+   {
+      g_blLastRetcode = TRADE_RETCODE_LIMIT_ORDERS;
+      return false;
+   }
+   req.action       = TRADE_ACTION_PENDING;
+   req.symbol       = _Symbol;
+   req.volume       = lots;
+   req.type         = isBuy ? ORDER_TYPE_BUY_LIMIT : ORDER_TYPE_SELL_LIMIT;
+   req.price        = normPx;
+   req.sl           = normSl;
+   req.tp           = normTp;
+   req.magic        = magic;
+   req.comment      = comment;
+   req.deviation    = (uint)MathMax(0, g_blSlippage);
+   req.type_filling = (ENUM_ORDER_TYPE_FILLING)g_blFilling;
+   if(expMinutes > 0 && g_blExpSpecified)
+   {
+      req.type_time  = ORDER_TIME_SPECIFIED;
+      req.expiration = (datetime)((long)TimeCurrent() + (long)MathMax(expMinutes, 15) * 60);
+   }
+   else
+      req.type_time  = ORDER_TIME_GTC;
+   return true;
+}
+
+//--- place pending limit order (synchronous)
+bool BL_SendLimit(bool isBuy, double lots, double price, double sl, double tp, long magic,
+                  string comment, int expMinutes, ulong &orderOut, double overlapTol = 0.0,
+                  bool prechecked = false)
+{
+   orderOut = 0;
+   MqlTradeRequest req;
+   MqlTradeResult  res;
+   ZeroMemory(res);
+   if(!BL_PrepareLimitRequest(isBuy, lots, price, sl, tp, magic, comment, expMinutes, overlapTol, prechecked, req))
+      return false;
+   g_blLastOrderActUs = GetMicrosecondCount();
+   BL_CountRequest(TimeCurrent());
+   bool ok = OrderSend(req, res);
+   if(!ok && res.retcode == TRADE_RETCODE_INVALID_FILL)
+   {
+      uint fillTry = (uint)req.type_filling;
+      if(BL_RotateFillingMode(fillTry))
+      {
+         req.type_filling = (ENUM_ORDER_TYPE_FILLING)fillTry;
+         ZeroMemory(res);
+         BL_CountRequest(TimeCurrent());
+         ok = OrderSend(req, res);
+      }
+   }
+   if(ok && (res.retcode == TRADE_RETCODE_DONE || res.retcode == TRADE_RETCODE_PLACED || res.retcode == TRADE_RETCODE_DONE_PARTIAL))
+   {
+      g_blLastRetcode = res.retcode;
+      orderOut = res.order;
+      BL_SnapInvalidate();
+      return true;
+   }
+   g_blLastRetcode = res.retcode;
+   BL_NoteRetcode(res.retcode);
+   BL_LogFail("limit", res.retcode);
    return false;
 }
 

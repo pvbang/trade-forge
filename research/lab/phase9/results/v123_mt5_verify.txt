@@ -1,0 +1,35 @@
+=================================================================================================================================================
+QUANTUM NEON v1.23 — MT5 STRATEGY TESTER (Model=4 REAL TICKS) VERIFICATION
+=================================================================================================================================================
+  v123_sc_trio_1k_d100         | rc=0   0.0s | Tr= 235 WR=56.6% RR=1.42x MaxW=$  151.5 PF=1.83 Net=$  +1302.12 (+130.2%) EqDD=13.80% CL= 8 0.01=88.9% Wknd= 6 Crit=0
+    -> 2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=6.31% ($1287.83) maxPeakEqDD=23.63% dayLockHits=0 stopped=0
+  v123_sc_trio_10k_d0          | rc=0   0.0s | Tr= 235 WR=56.6% RR=1.31x MaxW=$ 1958.9 PF=1.69 Net=$ +12013.32 (+120.1%) EqDD=18.86% CL= 8 0.01= 0.0% Wknd= 6 Crit=0
+    -> 2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=6.31% ($1287.83) maxPeakEqDD=23.63% dayLockHits=0 stopped=0
+  v123_sc_trio_10k_d100        | rc=0   0.0s | Tr= 235 WR=56.6% RR=1.32x MaxW=$ 2081.4 PF=1.70 Net=$ +12278.22 (+122.8%) EqDD=18.82% CL= 8 0.01= 0.0% Wknd= 6 Crit=0
+    -> 2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=6.31% ($1287.83) maxPeakEqDD=23.63% dayLockHits=0 stopped=0
+  v123_sc_trio_10k_drnd        | rc=0   0.0s | Tr= 235 WR=56.6% RR=1.30x MaxW=$ 1958.9 PF=1.68 Net=$ +11760.63 (+117.6%) EqDD=18.96% CL= 8 0.01= 0.0% Wknd= 6 Crit=0
+    -> 2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=6.31% ($1287.83) maxPeakEqDD=23.63% dayLockHits=0 stopped=0
+  v123_sc_ftmo_10k_d100        | rc=0   0.0s | Tr= 235 WR=56.6% RR=1.30x MaxW=$  257.2 PF=1.67 Net=$  +1450.01 ( +14.5%) EqDD= 4.86% CL= 8 0.01=48.9% Wknd= 1 Crit=0
+    -> 2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=6.31% ($1287.83) maxPeakEqDD=23.63% dayLockHits=0 stopped=0
+  v123_sc_ftmo_10k_drnd        | rc=0   0.0s | Tr= 234 WR=56.4% RR=1.31x MaxW=$  257.2 PF=1.68 Net=$  +1461.71 ( +14.6%) EqDD= 4.84% CL= 8 0.01=49.6% Wknd= 1 Crit=0
+    -> 2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=6.31% ($1287.83) maxPeakEqDD=23.63% dayLockHits=0 stopped=0
+  v123_sc_penta_1k_d100        | rc=0   0.0s | Tr= 589 WR=32.9% RR=3.57x MaxW=$  181.6 PF=1.74 Net=$  +4051.50 (+405.1%) EqDD=17.34% CL=24 0.01=89.5% Wknd=21 Crit=0
+    -> 2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=6.31% ($1287.83) maxPeakEqDD=23.63% dayLockHits=0 stopped=0
+  v123_sc_penta_10k_d0         | rc=0   0.0s | Tr= 589 WR=32.9% RR=3.15x MaxW=$ 1178.3 PF=1.53 Net=$ +19747.79 (+197.5%) EqDD=23.44% CL=24 0.01= 0.0% Wknd=21 Crit=0
+    -> 2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=6.31% ($1287.83) maxPeakEqDD=23.63% dayLockHits=0 stopped=0
+  v123_sc_penta_10k_d100       | rc=0   0.0s | Tr= 589 WR=32.9% RR=3.15x MaxW=$ 1178.3 PF=1.54 Net=$ +19845.21 (+198.5%) EqDD=23.47% CL=24 0.01= 0.0% Wknd=21 Crit=0
+    -> 2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=6.31% ($1287.83) maxPeakEqDD=23.63% dayLockHits=0 stopped=0
+  v123_sc_penta_10k_drnd       | rc=0   0.0s | Tr= 584 WR=33.2% RR=3.13x MaxW=$ 1178.3 PF=1.55 Net=$ +20175.29 (+201.8%) EqDD=23.37% CL=23 0.01= 0.0% Wknd=21 Crit=0
+    -> 2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=6.31% ($1287.83) maxPeakEqDD=23.63% dayLockHits=0 stopped=0
+  v123_sc_penta_10k_1pct       | rc=0   0.0s | Tr= 589 WR=32.9% RR=3.01x MaxW=$ 6186.1 PF=1.47 Net=$ +68125.10 (+681.3%) EqDD=42.30% CL=24 0.01= 0.0% Wknd=21 Crit=0
+    -> 2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=6.31% ($1287.83) maxPeakEqDD=23.63% dayLockHits=0 stopped=0
+  v123_apex_10k_d100           | rc=0   0.0s | Tr=1130 WR=82.0% RR=0.55x MaxW=$  526.0 PF=2.46 Net=$ +14431.06 (+144.3%) EqDD= 4.19% CL= 8 0.01=11.8% Wknd=11 Crit=0
+    -> 2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=6.31% ($1287.83) maxPeakEqDD=23.63% dayLockHits=0 stopped=0
+  v123_apex_10k_drnd           | rc=0   0.0s | Tr=1141 WR=78.0% RR=0.60x MaxW=$  526.0 PF=2.07 Net=$ +12699.33 (+127.0%) EqDD= 5.75% CL=12 0.01=11.7% Wknd= 8 Crit=0
+    -> 2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=6.31% ($1287.83) maxPeakEqDD=23.63% dayLockHits=0 stopped=0
+  v123_nonreg_penta_10k_d100   | rc=0   0.0s | Tr= 948 WR=88.2% RR=0.37x MaxW=$ 2367.2 PF=2.72 Net=$ +45242.40 (+452.4%) EqDD= 9.60% CL= 5 0.01= 0.0% Wknd= 7 Crit=0
+    -> 2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=6.31% ($1287.83) maxPeakEqDD=23.63% dayLockHits=0 stopped=0
+  v123_nonreg_iron_10k_d100    | rc=0   0.0s | Tr=  84 WR=39.3% RR=2.34x MaxW=$  478.4 PF=1.51 Net=$  +2431.65 ( +24.3%) EqDD= 7.95% CL=10 0.01= 6.0% Wknd=14 Crit=0
+    -> 2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=6.31% ($1287.83) maxPeakEqDD=23.63% dayLockHits=0 stopped=0
+  v123_btc_sc_trio_10k_d100    | rc=0   0.0s | Tr= 348 WR=52.9% RR=1.01x MaxW=$  614.0 PF=1.13 Net=$  +1296.14 ( +13.0%) EqDD=23.53% CL= 7 0.01= 0.0% Wknd= 2 Crit=0
+    -> 2026.12.23 23:57:59   QN_TESTER_GUARD worstDailyEqDD=6.31% ($1287.83) maxPeakEqDD=23.63% dayLockHits=0 stopped=0
