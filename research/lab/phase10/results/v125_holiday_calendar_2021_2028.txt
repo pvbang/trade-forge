@@ -1,0 +1,156 @@
+================================================================================================================
+QUANTUM NEON v1.25 — ALGORITHMIC HOLIDAYGUARD CALENDAR (2021..2028) [100% PYTHON + MQL5 PARITY VERIFIED 2021..2035]
+================================================================================================================
+
+--- YEAR 2021 ---
+  Date       Day | Holiday / Event          | L2 Pause UTC  | AlgoClose | L1 Flatten (-25m) | FullClosed
+  ------------------------------------------------------------------------------------------------
+  2021-01-01 Fri | New Year's Day           | 00:00..24:00  | -         | ALL DAY           | YES
+  2021-01-18 Mon | MLK Day                  | 17:00..24:00  | 19:30     | No                | no
+  2021-02-15 Mon | Presidents' Day          | 17:00..24:00  | 19:30     | No                | no
+  2021-04-01 Thu | Pre-Good Friday          | None (Normal) | 21:00     | 20:35 UTC         | no
+  2021-04-02 Fri | Good Friday              | 00:00..24:00  | -         | ALL DAY           | YES
+  2021-05-31 Mon | Memorial Day             | 16:00..24:00  | 18:30     | No                | no
+  2021-06-18 Fri | Juneteenth               | 16:00..24:00  | 16:45     | 16:20 UTC         | no
+  2021-07-05 Mon | Independence Day         | 16:00..24:00  | 18:30     | No                | no
+  2021-09-06 Mon | Labor Day                | 16:00..24:00  | 18:30     | No                | no
+  2021-11-25 Thu | Thanksgiving             | 14:00..24:00  | 19:30     | No                | no
+  2021-11-26 Fri | Black Friday             | 00:00..24:00  | 18:30     | 18:05 UTC         | no
+  2021-12-23 Thu | Pre-Christmas Observed   | None (Normal) | 21:30     | 21:05 UTC         | no
+  2021-12-24 Fri | Christmas Day            | 00:00..24:00  | -         | ALL DAY           | YES
+  2021-12-25 Sat | Christmas Day            | 00:00..24:00  | -         | ALL DAY           | YES
+  2021-12-26 Sun | Boxing Day               | 00:00..24:00  | -         | No                | no
+  2021-12-31 Fri | New Year's Eve           | 14:00..24:00  | 18:30     | 18:05 UTC         | no
+
+--- YEAR 2022 ---
+  Date       Day | Holiday / Event          | L2 Pause UTC  | AlgoClose | L1 Flatten (-25m) | FullClosed
+  ------------------------------------------------------------------------------------------------
+  2022-01-01 Sat | New Year's Day           | 00:00..24:00  | -         | ALL DAY           | YES
+  2022-01-17 Mon | MLK Day                  | 17:00..24:00  | 19:30     | No                | no
+  2022-02-21 Mon | Presidents' Day          | 17:00..24:00  | 19:30     | No                | no
+  2022-04-14 Thu | Pre-Good Friday          | None (Normal) | 21:00     | 20:35 UTC         | no
+  2022-04-15 Fri | Good Friday              | 00:00..24:00  | -         | ALL DAY           | YES
+  2022-05-30 Mon | Memorial Day             | 16:00..24:00  | 18:30     | No                | no
+  2022-06-20 Mon | Juneteenth               | 16:00..24:00  | 18:30     | No                | no
+  2022-07-04 Mon | Independence Day         | 16:00..24:00  | 18:30     | No                | no
+  2022-09-05 Mon | Labor Day                | 16:00..24:00  | 18:30     | No                | no
+  2022-11-24 Thu | Thanksgiving             | 14:00..24:00  | 19:30     | No                | no
+  2022-11-25 Fri | Black Friday             | 00:00..24:00  | 18:30     | 18:05 UTC         | no
+  2022-12-25 Sun | Christmas Day            | 00:00..24:00  | -         | ALL DAY           | YES
+  2022-12-26 Mon | Christmas Day            | 00:00..24:00  | -         | ALL DAY           | YES
+
+--- YEAR 2023 ---
+  Date       Day | Holiday / Event          | L2 Pause UTC  | AlgoClose | L1 Flatten (-25m) | FullClosed
+  ------------------------------------------------------------------------------------------------
+  2023-01-01 Sun | New Year's Day           | 00:00..24:00  | -         | ALL DAY           | YES
+  2023-01-02 Mon | New Year's Day           | 00:00..24:00  | -         | ALL DAY           | YES
+  2023-01-16 Mon | MLK Day                  | 17:00..24:00  | 19:30     | No                | no
+  2023-02-20 Mon | Presidents' Day          | 17:00..24:00  | 19:30     | No                | no
+  2023-04-06 Thu | Pre-Good Friday          | None (Normal) | 21:00     | 20:35 UTC         | no
+  2023-04-07 Fri | Good Friday              | 00:00..24:00  | -         | ALL DAY           | YES
+  2023-05-29 Mon | Memorial Day             | 16:00..24:00  | 18:30     | No                | no
+  2023-06-19 Mon | Juneteenth               | 16:00..24:00  | 18:30     | No                | no
+  2023-07-03 Mon | Independence Day Eve     | 16:30..24:00  | 17:00     | No                | no
+  2023-07-04 Tue | Independence Day         | 16:00..24:00  | 18:30     | No                | no
+  2023-09-04 Mon | Labor Day                | 16:00..24:00  | 18:30     | No                | no
+  2023-11-23 Thu | Thanksgiving             | 14:00..24:00  | 19:30     | No                | no
+  2023-11-24 Fri | Black Friday             | 00:00..24:00  | 18:30     | 18:05 UTC         | no
+  2023-12-25 Mon | Christmas Day            | 00:00..24:00  | -         | ALL DAY           | YES
+  2023-12-26 Tue | Boxing Day               | 00:00..24:00  | -         | No                | no
+
+--- YEAR 2024 ---
+  Date       Day | Holiday / Event          | L2 Pause UTC  | AlgoClose | L1 Flatten (-25m) | FullClosed
+  ------------------------------------------------------------------------------------------------
+  2024-01-01 Mon | New Year's Day           | 00:00..24:00  | -         | ALL DAY           | YES
+  2024-01-15 Mon | MLK Day                  | 17:00..24:00  | 19:30     | No                | no
+  2024-02-19 Mon | Presidents' Day          | 17:00..24:00  | 19:30     | No                | no
+  2024-03-28 Thu | Pre-Good Friday          | None (Normal) | 21:00     | 20:35 UTC         | no
+  2024-03-29 Fri | Good Friday              | 00:00..24:00  | -         | ALL DAY           | YES
+  2024-05-27 Mon | Memorial Day             | 16:00..24:00  | 18:30     | No                | no
+  2024-06-19 Wed | Juneteenth               | 16:00..24:00  | 18:30     | No                | no
+  2024-07-03 Wed | Independence Day Eve     | 16:30..24:00  | 17:00     | No                | no
+  2024-07-04 Thu | Independence Day         | 16:00..24:00  | 18:30     | No                | no
+  2024-09-02 Mon | Labor Day                | 16:00..24:00  | 18:30     | No                | no
+  2024-11-28 Thu | Thanksgiving             | 14:00..24:00  | 19:30     | No                | no
+  2024-11-29 Fri | Black Friday             | 00:00..24:00  | 18:30     | 18:05 UTC         | no
+  2024-12-24 Tue | Christmas Eve            | 14:00..24:00  | 18:30     | 18:05 UTC         | no
+  2024-12-25 Wed | Christmas Day            | 00:00..24:00  | -         | ALL DAY           | YES
+  2024-12-26 Thu | Boxing Day               | 00:00..24:00  | -         | No                | no
+  2024-12-31 Tue | New Year's Eve           | 14:00..24:00  | 21:30     | 21:05 UTC         | no
+
+--- YEAR 2025 ---
+  Date       Day | Holiday / Event          | L2 Pause UTC  | AlgoClose | L1 Flatten (-25m) | FullClosed
+  ------------------------------------------------------------------------------------------------
+  2025-01-01 Wed | New Year's Day           | 00:00..24:00  | -         | ALL DAY           | YES
+  2025-01-20 Mon | MLK Day                  | 17:00..24:00  | 19:30     | No                | no
+  2025-02-17 Mon | Presidents' Day          | 17:00..24:00  | 19:30     | No                | no
+  2025-04-17 Thu | Pre-Good Friday          | None (Normal) | 21:00     | 20:35 UTC         | no
+  2025-04-18 Fri | Good Friday              | 00:00..24:00  | -         | ALL DAY           | YES
+  2025-05-26 Mon | Memorial Day             | 16:00..24:00  | 18:30     | No                | no
+  2025-06-19 Thu | Juneteenth               | 16:00..24:00  | 18:30     | No                | no
+  2025-07-03 Thu | Independence Day Eve     | 16:30..24:00  | 17:00     | No                | no
+  2025-07-04 Fri | Independence Day         | 16:00..24:00  | 16:40     | 16:15 UTC         | no
+  2025-09-01 Mon | Labor Day                | 16:00..24:00  | 18:30     | No                | no
+  2025-11-27 Thu | Thanksgiving             | 14:00..24:00  | 19:30     | No                | no
+  2025-11-28 Fri | Black Friday             | 00:00..24:00  | 18:30     | 18:05 UTC         | no
+  2025-12-24 Wed | Christmas Eve            | 14:00..24:00  | 18:30     | 18:05 UTC         | no
+  2025-12-25 Thu | Christmas Day            | 00:00..24:00  | -         | ALL DAY           | YES
+  2025-12-26 Fri | Boxing Day               | 00:00..24:00  | -         | Fri -20m          | no
+  2025-12-31 Wed | New Year's Eve           | 14:00..24:00  | 21:30     | 21:05 UTC         | no
+
+--- YEAR 2026 ---
+  Date       Day | Holiday / Event          | L2 Pause UTC  | AlgoClose | L1 Flatten (-25m) | FullClosed
+  ------------------------------------------------------------------------------------------------
+  2026-01-01 Thu | New Year's Day           | 00:00..24:00  | -         | ALL DAY           | YES
+  2026-01-19 Mon | MLK Day                  | 17:00..24:00  | 19:30     | No                | no
+  2026-02-16 Mon | Presidents' Day          | 17:00..24:00  | 19:30     | No                | no
+  2026-04-02 Thu | Pre-Good Friday          | None (Normal) | 21:00     | 20:35 UTC         | no
+  2026-04-03 Fri | Good Friday              | 00:00..24:00  | -         | ALL DAY           | YES
+  2026-05-25 Mon | Memorial Day             | 16:00..24:00  | 18:30     | No                | no
+  2026-06-19 Fri | Juneteenth               | 16:00..24:00  | 16:45     | 16:20 UTC         | no
+  2026-07-03 Fri | Independence Day         | 16:00..24:00  | 16:40     | 16:15 UTC         | no
+  2026-09-07 Mon | Labor Day                | 16:00..24:00  | 18:30     | No                | no
+  2026-11-26 Thu | Thanksgiving             | 14:00..24:00  | 19:30     | No                | no
+  2026-11-27 Fri | Black Friday             | 00:00..24:00  | 18:30     | 18:05 UTC         | no
+  2026-12-24 Thu | Christmas Eve            | 14:00..24:00  | 18:30     | 18:05 UTC         | no
+  2026-12-25 Fri | Christmas Day            | 00:00..24:00  | -         | ALL DAY           | YES
+  2026-12-26 Sat | Boxing Day               | 00:00..24:00  | -         | No                | no
+  2026-12-31 Thu | New Year's Eve           | 14:00..24:00  | 21:30     | 21:05 UTC         | no
+
+--- YEAR 2027 ---
+  Date       Day | Holiday / Event          | L2 Pause UTC  | AlgoClose | L1 Flatten (-25m) | FullClosed
+  ------------------------------------------------------------------------------------------------
+  2027-01-01 Fri | New Year's Day           | 00:00..24:00  | -         | ALL DAY           | YES
+  2027-01-18 Mon | MLK Day                  | 17:00..24:00  | 19:30     | No                | no
+  2027-02-15 Mon | Presidents' Day          | 17:00..24:00  | 19:30     | No                | no
+  2027-03-25 Thu | Pre-Good Friday          | None (Normal) | 21:00     | 20:35 UTC         | no
+  2027-03-26 Fri | Good Friday              | 00:00..24:00  | -         | ALL DAY           | YES
+  2027-05-31 Mon | Memorial Day             | 16:00..24:00  | 18:30     | No                | no
+  2027-06-18 Fri | Juneteenth               | 16:00..24:00  | 16:45     | 16:20 UTC         | no
+  2027-07-05 Mon | Independence Day         | 16:00..24:00  | 18:30     | No                | no
+  2027-09-06 Mon | Labor Day                | 16:00..24:00  | 18:30     | No                | no
+  2027-11-25 Thu | Thanksgiving             | 14:00..24:00  | 19:30     | No                | no
+  2027-11-26 Fri | Black Friday             | 00:00..24:00  | 18:30     | 18:05 UTC         | no
+  2027-12-23 Thu | Pre-Christmas Observed   | None (Normal) | 21:30     | 21:05 UTC         | no
+  2027-12-24 Fri | Christmas Day            | 00:00..24:00  | -         | ALL DAY           | YES
+  2027-12-25 Sat | Christmas Day            | 00:00..24:00  | -         | ALL DAY           | YES
+  2027-12-26 Sun | Boxing Day               | 00:00..24:00  | -         | No                | no
+  2027-12-31 Fri | New Year's Eve           | 14:00..24:00  | 18:30     | 18:05 UTC         | no
+
+--- YEAR 2028 ---
+  Date       Day | Holiday / Event          | L2 Pause UTC  | AlgoClose | L1 Flatten (-25m) | FullClosed
+  ------------------------------------------------------------------------------------------------
+  2028-01-01 Sat | New Year's Day           | 00:00..24:00  | -         | ALL DAY           | YES
+  2028-01-17 Mon | MLK Day                  | 17:00..24:00  | 19:30     | No                | no
+  2028-02-21 Mon | Presidents' Day          | 17:00..24:00  | 19:30     | No                | no
+  2028-04-13 Thu | Pre-Good Friday          | None (Normal) | 21:00     | 20:35 UTC         | no
+  2028-04-14 Fri | Good Friday              | 00:00..24:00  | -         | ALL DAY           | YES
+  2028-05-29 Mon | Memorial Day             | 16:00..24:00  | 18:30     | No                | no
+  2028-06-19 Mon | Juneteenth               | 16:00..24:00  | 18:30     | No                | no
+  2028-07-03 Mon | Independence Day Eve     | 16:30..24:00  | 17:00     | No                | no
+  2028-07-04 Tue | Independence Day         | 16:00..24:00  | 18:30     | No                | no
+  2028-09-04 Mon | Labor Day                | 16:00..24:00  | 18:30     | No                | no
+  2028-11-23 Thu | Thanksgiving             | 14:00..24:00  | 19:30     | No                | no
+  2028-11-24 Fri | Black Friday             | 00:00..24:00  | 18:30     | 18:05 UTC         | no
+  2028-12-25 Mon | Christmas Day            | 00:00..24:00  | -         | ALL DAY           | YES
+  2028-12-26 Tue | Boxing Day               | 00:00..24:00  | -         | No                | no

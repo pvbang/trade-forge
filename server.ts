@@ -259,6 +259,7 @@ interface PresetInfo {
   riskCap: number;
   dailyLossPct: number;
   maxDrawdownPct: number;
+  holidayGuard: boolean;
   weekendClose: boolean;
   defaultSymbol: string;
   sizeBytes: number;
@@ -276,10 +277,9 @@ function decodeSetFile(buf: Buffer): { text: string; encoding: string } {
 function inferPresetProfile(filename: string): { title: string; profile: string } {
   const base = filename.replace(/\.set$/i, '').replace(/^QuantumNeon_/, '');
   const title = base.replace(/_/g, ' ');
-  if (/FTMO/i.test(base)) return { title, profile: 'Prop Firm (FTMO)' };
-  if (/ApexHybrid/i.test(base)) return { title, profile: 'Hybrid Portfolio' };
-  if (/SniperConvex/i.test(base)) return { title, profile: 'Sniper Convex High-R:R' };
-  return { title, profile: 'Personal MaxProfit' };
+  if (/FTMO/i.test(base)) return { title, profile: 'Prop Firm (FTMO $100K)' };
+  if (/Personal/i.test(base)) return { title, profile: 'Personal MaxProfit (Apex Hybrid)' };
+  return { title, profile: 'Production Preset' };
 }
 
 function readAllPresets(catalog: Array<Record<string, unknown>>): PresetInfo[] {
@@ -321,6 +321,7 @@ function readAllPresets(catalog: Array<Record<string, unknown>>): PresetInfo[] {
       riskCap: Number(map.get('InpPortfolioRiskCap') ?? 0),
       dailyLossPct: Number(map.get('InpDailyLossPct') ?? 0),
       maxDrawdownPct: Number(map.get('InpMaxDrawdownPct') ?? 0),
+      holidayGuard: String(map.get('InpHolidayGuard') ?? 'true').toLowerCase() === 'true',
       weekendClose: String(map.get('InpWeekendClose') ?? 'false').toLowerCase() === 'true',
       defaultSymbol: String(strat?.defaultSym || 'XAUUSD'),
       sizeBytes: buf.length,
@@ -403,7 +404,7 @@ async function startServer() {
       const ping = await bridge.call<{ pong: boolean; markets: number; strategies: number }>('ping');
       res.json({
         status: 'ok',
-        engine: 'Quantum Neon v1.24',
+        engine: 'Quantum Neon v1.25',
         markets: ping.markets,
         strategies: ping.strategies,
         workerReady: bridge.isReady(),
@@ -411,7 +412,7 @@ async function startServer() {
     } catch (err) {
       res.status(503).json({
         status: 'degraded',
-        engine: 'Quantum Neon v1.24',
+        engine: 'Quantum Neon v1.25',
         workerReady: false,
         error: err instanceof Error ? err.message : 'Worker unavailable',
       });
@@ -466,7 +467,7 @@ async function startServer() {
     try {
       const strategies = await bridge.call<Array<Record<string, unknown>>>('catalog');
       res.json({
-        version: 'v1.24',
+        version: 'v1.25',
         total: strategies.length,
         dataSource: 'Exness Real-Tick Engine (2021–2026) + MT5 Model=4 2026 Benchmarks',
         strategies,
@@ -602,7 +603,7 @@ async function startServer() {
   }
 
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Quantum Neon v1.24 Command Center running on http://0.0.0.0:${PORT}`);
+    console.log(`Quantum Neon v1.25 Command Center running on http://0.0.0.0:${PORT}`);
   });
 
   const cleanup = () => {

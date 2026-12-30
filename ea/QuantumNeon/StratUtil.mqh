@@ -60,12 +60,15 @@ datetime        g_bcTime[QN_BAR_CACHE_N];
 datetime        g_bcNext[QN_BAR_CACHE_N];
 long            g_bcHourChk[QN_BAR_CACHE_N];
 
+void QN_HolResetCache();
+
 void QN_SuResetClockCaches()
 {
    g_suOffHourBkt = -1;
    g_suCestHourBkt = -1;
    g_suCestCachedDk = 0;
    for(int i = 0; i < QN_BAR_CACHE_N; i++) { g_bcTime[i] = 0; g_bcNext[i] = 0; g_bcHourChk[i] = -1; }
+   QN_HolResetCache();
 }
 
 datetime QN_BarTimeCached(ENUM_TIMEFRAMES tf, datetime now)
@@ -172,6 +175,8 @@ int QN_SuUtcHour(datetime serverTime)
    TimeToStruct(QN_SuToUtc(serverTime), dt);
    return dt.hour;
 }
+
+#include "HolidayGuard.mqh"
 
 //--- EU DST (Central European Summer Time: last Sunday March 01:00 UTC -> last Sunday October 01:00 UTC)
 bool QN_SuIsEuDST(datetime utcTime)

@@ -1,0 +1,5 @@
+=============================================================================================================================
+QUANTUM NEON v1.25 — OnTick() MICROSECOND LATENCY BENCHMARK (XAUUSD+ Q1 2026 REAL TICKS, HolidayGuard=ON)
+=============================================================================================================================
+v125_apex_hol_wknd           (171.5s) | 2026.03.31 23:59:45   QN_BENCH_TICK tag=v125_apex_hol_wknd count=46854148 avg_us=0.377 p50_us=0 p95_us=1 p99_us=2 max_us=90579 over=2
+v125_penta_ftmo_hol          (105.1s) | 2026.03.31 23:59:45   QN_BENCH_TICK tag=v125_penta_ftmo_hol count=46854070 avg_us=0.286 p50_us=0 p95_us=1 p99_us=1 max_us=90699 over=2

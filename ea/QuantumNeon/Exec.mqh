@@ -999,6 +999,16 @@ bool BL_TradeSessionOpen(datetime now)
    return (g_blTradeMode == SYMBOL_TRADE_MODE_FULL);
 }
 
+// Returns broker's latest trade-session end (server seconds-of-day) for today's server day (O(1) cached).
+int BL_TodaySessionCloseSec(datetime now)
+{
+   BL_TradeSessionActive(now);
+   int maxTo = 0;
+   for(int i = 0; i < g_blSessCount; i++)
+      if(g_blSessTo[i] > maxTo) maxTo = g_blSessTo[i];
+   return maxTo;
+}
+
 // Allows exits, pending cancellation & SL/TP protection even when broker sets CLOSEONLY mode.
 bool BL_TradeCanManage(datetime now)
 {

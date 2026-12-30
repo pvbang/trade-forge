@@ -17,9 +17,9 @@ const YEARS = ['2021', '2022', '2023', '2024', '2025', '2026'];
 
 const GROUP_PILLS: Array<{ code: 'ALL' | StrategyGroupCode; label: string }> = [
   { code: 'ALL', label: 'All 20' },
-  { code: 'FLAGSHIP', label: '[FLAGSHIP] 0–5' },
-  { code: 'SNIPER', label: '[SNIPER] 6–7' },
-  { code: 'HYBRID', label: '[HYBRID] 8' },
+  { code: 'HYBRID', label: '[HYBRID] 0' },
+  { code: 'FLAGSHIP', label: '[FLAGSHIP] 1–6' },
+  { code: 'SNIPER', label: '[SNIPER] 7–8' },
   { code: 'ATR_ADAPT', label: '[ATR-ADAPT] 9–10' },
   { code: 'SWING_MULTI', label: '[SWING / MULTI] 11–15' },
   { code: 'LEGACY_SCALP', label: '[LEGACY / SCALP!] 16–19' },
@@ -131,7 +131,7 @@ export default function StrategyMatrixView({
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#DCE3ED] pb-4 dark:border-[#1D2636]">
         <div className="max-w-2xl">
           <h2 className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-[#E6ECF5]">
-            Quantum Neon v1.24 — 20-Strategy Fair Benchmark &amp; 6-Year Matrix (6 Groups · Enum 0–19)
+            Quantum Neon v1.25 — 20-Strategy Fair Benchmark &amp; 6-Year Matrix (6 Groups · Enum 0–19)
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-[#8A99B0]">
             Apples-to-apples MT5 Strategy Tester Model=4 (2026, $10k, AllowOverlap=true, News=false, Fixed Lot vs Risk 1.0%, Cap OFF vs 6.0R, 10ms / 100ms / Random delay) alongside 6-year Exness Real-Tick Base 1.0× &amp; Stress 2.0× (2021–2026).

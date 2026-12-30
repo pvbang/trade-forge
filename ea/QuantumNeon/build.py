@@ -84,20 +84,29 @@ def main():
     print("ex5 ->", out_data)
 
     # Sync production UTF-16LE .set presets into MT5 Presets & Strategy Tester folders
+    # Also prune stale QuantumNeon_*.set files no longer present in ea/QuantumNeon/presets/
     presets_src = os.path.join(SRC, "presets")
     if os.path.isdir(presets_src):
         mt5_presets = os.path.join(DATA, "MQL5", "Presets")
         mt5_tester = os.path.join(DATA, "MQL5", "Profiles", "Tester")
         os.makedirs(mt5_presets, exist_ok=True)
         os.makedirs(mt5_tester, exist_ok=True)
+        active_sets = sorted(fn for fn in os.listdir(presets_src) if fn.lower().endswith(".set"))
+        active_lower = {fn.lower() for fn in active_sets}
+        pruned = 0
+        for dst_dir in (mt5_presets, mt5_tester):
+            for existing in os.listdir(dst_dir):
+                if existing.startswith("QuantumNeon_") and existing.lower().endswith(".set"):
+                    if existing.lower() not in active_lower:
+                        os.remove(os.path.join(dst_dir, existing))
+                        pruned += 1
         synced = 0
-        for fn in sorted(os.listdir(presets_src)):
-            if fn.lower().endswith(".set"):
-                src_p = os.path.join(presets_src, fn)
-                shutil.copy2(src_p, os.path.join(mt5_presets, fn))
-                shutil.copy2(src_p, os.path.join(mt5_tester, fn))
-                synced += 1
-        print("presets (%d) -> %s & %s" % (synced, mt5_presets, mt5_tester))
+        for fn in active_sets:
+            src_p = os.path.join(presets_src, fn)
+            shutil.copy2(src_p, os.path.join(mt5_presets, fn))
+            shutil.copy2(src_p, os.path.join(mt5_tester, fn))
+            synced += 1
+        print("presets (%d synced, %d stale pruned) -> %s & %s" % (synced, pruned, mt5_presets, mt5_tester))
     return 0
 
 

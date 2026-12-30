@@ -22,7 +22,7 @@ export default function App() {
   const [bootError, setBootError] = useState<string | null>(null);
 
   const [symbol, setSymbol] = useState<string>('XAUUSD');
-  const [strategyId, setStrategyId] = useState<number>(8);
+  const [strategyId, setStrategyId] = useState<number>(0);
   const [riskPct, setRiskPct] = useState<number>(1.0);
 
   useEffect(() => {
@@ -88,7 +88,7 @@ export default function App() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-display text-sm font-bold tracking-tight text-slate-900 dark:text-[#E6ECF5]">
-                  Quantum Neon v1.24
+                  Quantum Neon v1.25
                 </span>
                 <span className="hidden rounded border border-[#DCE3ED] px-1.5 py-0.5 font-mono text-[10px] text-slate-500 sm:inline dark:border-[#1D2636] dark:text-[#8A99B0]">
                   EA Command Center

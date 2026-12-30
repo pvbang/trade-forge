@@ -29,10 +29,10 @@ export default function PresetsManagerView({ onSimulatePreset }: PresetsManagerV
     <div className="flex flex-col gap-6">
       <div className="border-b border-[#DCE3ED] pb-4 dark:border-[#1D2636]">
         <h2 className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-[#E6ECF5]">
-          Quantum Neon v1.24 Production Presets &amp; MT5 Deployment
+          Quantum Neon v1.25 Production Presets &amp; MT5 Deployment
         </h2>
         <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600 dark:text-[#8A99B0]">
-          All 6 audited UTF-16LE (BOM + CRLF) presets read live from <code className="font-mono text-slate-800 dark:text-slate-200">ea/QuantumNeon/presets/*.set</code>. Download exact MT5-ready files or launch any preset directly in the Real-Tick Simulator.
+          2 streamlined audited UTF-16LE (BOM + CRLF) presets (Personal MaxProfit + FTMO $100K) read live from <code className="font-mono text-slate-800 dark:text-slate-200">ea/QuantumNeon/presets/*.set</code>. Download exact MT5-ready files or launch any preset directly in the Real-Tick Simulator.
         </p>
       </div>
 
@@ -68,7 +68,7 @@ export default function PresetsManagerView({ onSimulatePreset }: PresetsManagerV
                     </span>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-4 gap-2 border-t border-[#DCE3ED] pt-2.5 font-mono text-[11px] tabular-nums dark:border-[#1D2636]">
+                  <div className="mt-3 grid grid-cols-5 gap-2 border-t border-[#DCE3ED] pt-2.5 font-mono text-[11px] tabular-nums dark:border-[#1D2636]">
                     <div>
                       <div className="font-sans text-[10px] text-slate-500 dark:text-[#8A99B0]">Strategy</div>
                       <div className="font-semibold text-slate-900 dark:text-[#E6ECF5]">Enum {p.strategyId}</div>
@@ -80,6 +80,10 @@ export default function PresetsManagerView({ onSimulatePreset }: PresetsManagerV
                     <div>
                       <div className="font-sans text-[10px] text-slate-500 dark:text-[#8A99B0]">RiskCap</div>
                       <div>{p.riskCap > 0 ? `${p.riskCap}R` : 'OFF'}</div>
+                    </div>
+                    <div>
+                      <div className="font-sans text-[10px] text-slate-500 dark:text-[#8A99B0]">Holiday</div>
+                      <div className="text-emerald-600 dark:text-emerald-400">{p.holidayGuard !== false ? 'Guard ON' : 'OFF'}</div>
                     </div>
                     <div>
                       <div className="font-sans text-[10px] text-slate-500 dark:text-[#8A99B0]">Weekend</div>
@@ -113,7 +117,7 @@ export default function PresetsManagerView({ onSimulatePreset }: PresetsManagerV
             })}
           </div>
 
-          {/* Right: 21-Input Parameter Table + MT5 Verification Guide */}
+          {/* Right: 22-Input Parameter Table + MT5 Verification Guide */}
           <div className="flex flex-col gap-5 lg:col-span-7">
             {active && (
               <div className="overflow-hidden rounded-lg border border-[#DCE3ED] bg-white dark:border-[#1D2636] dark:bg-[#11161F]">
@@ -157,14 +161,14 @@ export default function PresetsManagerView({ onSimulatePreset }: PresetsManagerV
                 MT5 Model=4 Authoritative Production Checklist
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-[#8A99B0]">
-                This web simulator visualizes Quantum Neon v1.24 trade execution on 2021–2026 Exness real ticks, but it does <strong>not</strong> replace MetaTrader 5. Always validate final lot sizing, broker margin, and commission structure inside MT5 Strategy Tester before live deployment:
+                This web simulator visualizes Quantum Neon v1.25 trade execution on 2021–2026 Exness real ticks, but it does <strong>not</strong> replace MetaTrader 5. Always validate final lot sizing, broker margin, and commission structure inside MT5 Strategy Tester before live deployment:
               </p>
               <ul className="mt-3 space-y-2 text-xs text-slate-700 dark:text-slate-300">
                 {[
-                  'Copy ea/QuantumNeon/Quantum Neon v1.24.ex5 into <MT5 Data Folder>/MQL5/Experts/ and load any UTF-16LE preset from ea/QuantumNeon/presets/.',
+                  'Copy ea/QuantumNeon/Quantum Neon v1.25.ex5 into <MT5 Data Folder>/MQL5/Experts/ and load either UTF-16LE preset (Personal MaxProfit or Prop FTMO $100K) from ea/QuantumNeon/presets/.',
                   'Run Strategy Tester strictly with Model = Every tick based on real ticks (Model=4) and test both 100 ms and Random execution delay.',
                   'Verify broker filling mode (Exec.mqh automatically handles IOC / FOK / RETURN; e.g. Vantage XAUUSD+ uses IOC).',
-                  'For Prop FTMO accounts, keep InpDailyLossPct=3.5, InpMaxDrawdownPct=7.5, InpWeekendClose=true, and InpNewsFilter=true (Native MT5 Calendar, 0 WebRequest).',
+                  'For Prop FTMO $100,000 accounts, keep InpDailyLossPct=3.5, InpMaxDrawdownPct=7.5, InpWeekendClose=true, InpHolidayGuard=true (0 weekends/holidays held), and InpNewsFilter=true (Native MT5 Calendar, 0 WebRequest).',
                 ].map((item, i) => (
                   <li key={i} className="flex items-start gap-2">
                     <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />

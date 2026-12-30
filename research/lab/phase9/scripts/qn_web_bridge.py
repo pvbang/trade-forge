@@ -1,4 +1,4 @@
-"""Quantum Neon v1.24 — Persistent Real-Tick Python Bridge Worker (`qn_web_bridge.py`).
+"""Quantum Neon v1.25 — Persistent Real-Tick Python Bridge Worker (`qn_web_bridge.py`).
 
 Single-source quantitative backend for the Quantum Neon Web Command Center (`server.ts`).
 Serves:
@@ -108,7 +108,7 @@ _SUMMARIES_CACHE = None
 def _load_catalog():
     global _CATALOG
     if _CATALOG is None:
-        path = os.path.join(P9_DATA, "v124_web_catalog.json")
+        path = os.path.join(P9_DATA, "v125_web_catalog.json")
         with open(path, "r", encoding="utf-8") as f:
             _CATALOG = json.load(f)
     return _CATALOG
@@ -117,7 +117,7 @@ def _load_catalog():
 def _load_trades_cache():
     global _TRADES_CACHE
     if _TRADES_CACHE is None:
-        path = os.path.join(P9_DATA, "v124_trades_cache.pkl")
+        path = os.path.join(P9_DATA, "v125_trades_cache.pkl")
         with open(path, "rb") as f:
             _TRADES_CACHE = pickle.load(f)
     return _TRADES_CACHE
@@ -1003,19 +1003,19 @@ def run_worker():
 
 
 def run_selftest():
-    print("=== qn_web_bridge.py v1.24 SELFTEST ===", flush=True)
+    print("=== qn_web_bridge.py v1.25 SELFTEST ===", flush=True)
     cat = dispatch("catalog", {})
     assert len(cat) == 20, f"Expected 20 strategies, got {len(cat)}"
 
-    # Contract check against Quantum Neon v1.24.mq5
-    mq5_p = os.path.join(os.path.dirname(os.path.dirname(_LAB)), "ea", "QuantumNeon", "Quantum Neon v1.24.mq5")
+    # Contract check against Quantum Neon v1.25.mq5
+    mq5_p = os.path.join(os.path.dirname(os.path.dirname(_LAB)), "ea", "QuantumNeon", "Quantum Neon v1.25.mq5")
     src = open(mq5_p, "r", encoding="utf-8").read()
     m = re.search(r"enum\s+ENUM_QN_STRATEGY\s*\{(.*?)\};", src, re.S)
-    assert m, "ENUM_QN_STRATEGY missing in v1.24.mq5"
+    assert m, "ENUM_QN_STRATEGY missing in v1.25.mq5"
     mq5_enums = {int(em.group(2)): em.group(1) for em in re.finditer(r"(QN_STRAT_\w+)\s*=\s*(\d+)", m.group(1))}
     for c in cat:
         assert mq5_enums[c["id"]] == c["enum"], f"Contract drift at {c['id']}: {c['enum']} != {mq5_enums[c['id']]}"
-    print(f"[PASS] catalog: {len(cat)} strategies loaded & 100% matched against Quantum Neon v1.24.mq5", flush=True)
+    print(f"[PASS] catalog: {len(cat)} strategies loaded & 100% matched against Quantum Neon v1.25.mq5", flush=True)
 
     sums = dispatch("summaries", {})
     assert len(sums) == 16, f"Expected 16 market summaries, got {len(sums)}"
@@ -1030,23 +1030,27 @@ def run_selftest():
             assert bars[i]["time"] > bars[i - 1]["time"], "Non-monotonic bar time"
         print(f"[PASS] ohlcv {sym} {tf}: {len(bars)} bars (range {bars[0]['time']}..{bars[-1]['time']})", flush=True)
 
-    # New v1.24 enum IDs: 0=Flagship Penta, 6=Sniper Penta, 7=Sniper Trio, 8=Apex Hybrid, 13=Index MR, 14=Crypto H4 CTA
-    for sid, sym, cm in [(0, "XAUUSD", 1.0), (6, "XAUUSD", 1.0), (7, "XAUUSD", 2.0), (8, "XAUUSD", 1.0), (13, "USTEC", 1.0), (14, "BTCUSD", 1.0)]:
+    # New v1.25 enum IDs: 0=Apex Hybrid, 1=Flagship Penta, 7=Sniper Penta, 8=Sniper Trio, 13=Index MR, 14=Crypto H4 CTA
+    for sid, sym, cm in [(0, "XAUUSD", 1.0), (1, "XAUUSD", 1.0), (7, "XAUUSD", 1.0), (8, "XAUUSD", 2.0), (13, "USTEC", 1.0), (14, "BTCUSD", 1.0)]:
         r = dispatch("backtest", {"strategyId": sid, "symbol": sym, "costMult": cm, "fromYear": 2021, "toYear": 2026})
         assert not r["unsupportedOnSymbol"]
         assert r["metrics"]["trades"] > 0
         assert r["trades"][0]["entryTime"] < 2_000_000_000
+        if sid == 0:
+            assert r["metrics"]["trades"] == 7976, f"Enum 0 Apex Hybrid trade count drift: {r['metrics']['trades']}"
+        if sid == 1:
+            assert r["metrics"]["trades"] == 5254, f"Enum 1 Flagship Penta trade count drift: {r['metrics']['trades']}"
         print(f"[PASS] cached backtest Enum {sid:2d} ({cat[sid]['name']:22s}) {sym:6s} {cm:.1f}x: n={r['metrics']['trades']} NetR={r['metrics']['netR']:+.1f} PF={r['metrics']['profitFactor']:.2f}", flush=True)
 
-    # Test 1.5x interpolated (Enum 7 = Sniper Convex Trio)
-    r15 = dispatch("backtest", {"strategyId": 7, "symbol": "XAUUSD", "costMult": 1.5, "fromYear": 2021, "toYear": 2026})
+    # Test 1.5x interpolated (Enum 8 = Sniper Convex Trio)
+    r15 = dispatch("backtest", {"strategyId": 8, "symbol": "XAUUSD", "costMult": 1.5, "fromYear": 2021, "toYear": 2026})
     assert r15["simMode"] == "cached_interp_15x" and r15["metrics"]["trades"] > 0
-    print(f"[PASS] interp 1.5x Enum 7 (Sniper Trio) XAUUSD: NetR={r15['metrics']['netR']:+.1f}", flush=True)
+    print(f"[PASS] interp 1.5x Enum 8 (Sniper Trio) XAUUSD: NetR={r15['metrics']['netR']:+.1f}", flush=True)
 
-    # Test on-demand cross-asset real-tick simulation (Enum 7 Sniper Trio on BTCUSD, Enum 11 Iron Stops on EURUSD)
-    r_btc7 = dispatch("backtest", {"strategyId": 7, "symbol": "BTCUSD", "costMult": 1.0, "fromYear": 2021, "toYear": 2026})
-    assert r_btc7["simMode"] == "ondemand_realtick" and r_btc7["metrics"]["trades"] > 50
-    print(f"[PASS] on-demand real-tick Enum 7 BTCUSD: n={r_btc7['metrics']['trades']} NetR={r_btc7['metrics']['netR']:+.1f} PF={r_btc7['metrics']['profitFactor']:.2f}", flush=True)
+    # Test on-demand cross-asset real-tick simulation (Enum 8 Sniper Trio on BTCUSD, Enum 11 Iron Stops on EURUSD)
+    r_btc8 = dispatch("backtest", {"strategyId": 8, "symbol": "BTCUSD", "costMult": 1.0, "fromYear": 2021, "toYear": 2026})
+    assert r_btc8["simMode"] == "ondemand_realtick" and r_btc8["metrics"]["trades"] > 50
+    print(f"[PASS] on-demand real-tick Enum 8 BTCUSD: n={r_btc8['metrics']['trades']} NetR={r_btc8['metrics']['netR']:+.1f} PF={r_btc8['metrics']['profitFactor']:.2f}", flush=True)
 
     r_eu11 = dispatch("backtest", {"strategyId": 11, "symbol": "EURUSD", "costMult": 1.0, "fromYear": 2021, "toYear": 2026})
     assert r_eu11["simMode"] == "ondemand_realtick" and r_eu11["metrics"]["trades"] > 20
@@ -1055,11 +1059,11 @@ def run_selftest():
     # Test unsupported XAUUSD-only on EURUSD
     r_unsup = dispatch("backtest", {"strategyId": 0, "symbol": "EURUSD", "costMult": 1.0})
     assert r_unsup["unsupportedOnSymbol"] is True
-    assert r_unsup["portableSuggestions"] == [7, 6, 11, 14], f"Unexpected suggestions: {r_unsup['portableSuggestions']}"
-    print("[PASS] unsupportedOnSymbol guard for Enum 0 on EURUSD (suggestions=[7, 6, 11, 14])", flush=True)
+    assert r_unsup["portableSuggestions"] == [8, 7, 11, 14], f"Unexpected suggestions: {r_unsup['portableSuggestions']}"
+    print("[PASS] unsupportedOnSymbol guard for Enum 0 on EURUSD (suggestions=[8, 7, 11, 14])", flush=True)
 
     # Verify strict JSON serialization (no NaN/Inf)
-    json.dumps(r_btc7, allow_nan=False)
+    json.dumps(r_btc8, allow_nan=False)
     print("=== ALL SELFTESTS PASSED ===", flush=True)
 
 

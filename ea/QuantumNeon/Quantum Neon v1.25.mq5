@@ -1,19 +1,19 @@
 //+------------------------------------------------------------------+
-//| Quantum Neon v1.24.mq5 - Quantum Neon EA v1.24 (Multi-Asset MT5) |
+//| Quantum Neon v1.25.mq5 - Quantum Neon EA v1.25 (Multi-Asset MT5) |
 //| Production multi-strategy EA featuring 20 curated engines        |
 //| organized into 6 transparent operating groups (Enum 0..19):      |
-//|  Group 1 — [FLAGSHIP] Intraday High-WR (0..5):                   |
-//|   0: [FLAGSHIP] Penta — All-5 High-WR Core                       |
-//|   1: [FLAGSHIP] Trio — Core 3-Engine Balanced                    |
-//|   2: [FLAGSHIP] ComboSafe Clean (Core 3ch)                       |
-//|   3: [FLAGSHIP] HiWR v2 (Core 2ch, Low DD)                       |
-//|   4: [FLAGSHIP] Reaper Safe (Multi-Pivot H1)                     |
-//|   5: [FLAGSHIP] Titan H1 Breakout (% Price)                      |
-//|  Group 2 — [SNIPER] High-R:R Convex (6..7):                      |
-//|   6: [SNIPER] Convex Penta (5-Engine High-RR)                    |
-//|   7: [SNIPER] Convex Trio (3-Engine Balanced)                    |
-//|  Group 3 — [HYBRID] High-WR + High-RR (8):                       |
-//|   8: [HYBRID] Apex Hybrid (Penta + 0.5x Sniper Trio) (default)   |
+//|  Group 1 — [HYBRID] High-WR + High-RR (0, default):              |
+//|   0: [HYBRID] Apex Hybrid (Penta + 0.5x Sniper Trio) (default)   |
+//|  Group 2 — [FLAGSHIP] Intraday High-WR (1..6):                   |
+//|   1: [FLAGSHIP] Penta - All-5 High-WR Core                       |
+//|   2: [FLAGSHIP] Trio - Core 3-Engine Balanced                    |
+//|   3: [FLAGSHIP] ComboSafe Clean (Core 3ch)                       |
+//|   4: [FLAGSHIP] HiWR v2 (Core 2ch, Low DD)                       |
+//|   5: [FLAGSHIP] Reaper Safe (Multi-Pivot H1)                     |
+//|   6: [FLAGSHIP] Titan H1 Breakout (% Price)                      |
+//|  Group 3 — [SNIPER] High-R:R Convex (7..8):                      |
+//|   7: [SNIPER] Convex Penta (5-Engine High-RR)                    |
+//|   8: [SNIPER] Convex Trio (3-Engine Balanced)                    |
 //|  Group 4 — [ATR-ADAPT] Volatility-Adaptive (9..10):              |
 //|   9: [ATR-ADAPT] UBS-ATR Strict (6/6 Yrs, Low DD)                |
 //|  10: [ATR-ADAPT] UBS-ATR Active (Soft250, Zero Drought)          |
@@ -28,25 +28,25 @@
 //|  17: [LEGACY] Breakout Matrix (6ch+F90, High DD)                 |
 //|  18: [SCALP!] H1 Pivot Scalper (Avg 1m, Ping <5ms)               |
 //|  19: [SCALP!] Triple Pivot Scalper (Avg 47s, Ping <5ms)          |
-//| Hardened Live-VPS execution, Global BE+-aware PortfolioRiskCap,  |
-//| native MT5 news filter, CCanvas HUD (live/visual only).          |
+//| Hardened Live-VPS execution, Algorithmic All-Year HolidayGuard,  |
+//| Global BE+-aware PortfolioRiskCap, native MT5 news filter, HUD.  |
 //+------------------------------------------------------------------+
 #property copyright "TradeForge"
-#property version   "1.24"
+#property version   "1.25"
 #property strict
-#property description "Quantum Neon v1.24 - Hardened Low-Latency Multi-Asset & Sniper Convex EA (20 curated strategies in 6 groups: [FLAGSHIP], [SNIPER], [HYBRID], [ATR-ADAPT], [SWING/MULTI], [LEGACY/SCALP!], FTMO CE(S)T Guard, Single-Pass OnTick, Crash/Restart Recovery)."
+#property description "Quantum Neon v1.25 - Hardened Low-Latency Multi-Asset & Sniper Convex EA (Enum 0 = Apex Hybrid default, 20 curated strategies in 6 groups, Algorithmic All-Year HolidayGuard & Early-Close Protection, FTMO CE(S)T Guard, Single-Pass OnTick)."
 
 enum ENUM_QN_STRATEGY
 {
-   QN_STRAT_FLAGSHIP_PENTA      = 0,  // [FLAGSHIP] Penta — All-5 High-WR Core
-   QN_STRAT_FLAGSHIP_TRIO       = 1,  // [FLAGSHIP] Trio — Core 3-Engine Balanced
-   QN_STRAT_COMBO_SAFE          = 2,  // [FLAGSHIP] ComboSafe Clean (Core 3ch)
-   QN_STRAT_HIWR_V2             = 3,  // [FLAGSHIP] HiWR v2 (Core 2ch, Low DD)
-   QN_STRAT_REAPER_SAFE         = 4,  // [FLAGSHIP] Reaper Safe (Multi-Pivot H1)
-   QN_STRAT_TITAN_H1            = 5,  // [FLAGSHIP] Titan H1 Breakout (% Price)
-   QN_STRAT_SNIPER_CONVEX_PENTA = 6,  // [SNIPER] Convex Penta (5-Engine High-RR)
-   QN_STRAT_SNIPER_CONVEX_TRIO  = 7,  // [SNIPER] Convex Trio (3-Engine Balanced)
-   QN_STRAT_APEX_HYBRID         = 8,  // [HYBRID] Apex Hybrid (Penta + 0.5x Sniper Trio) (default)
+   QN_STRAT_APEX_HYBRID         = 0,  // [HYBRID] Apex Hybrid (Penta + 0.5x Sniper Trio) (default)
+   QN_STRAT_FLAGSHIP_PENTA      = 1,  // [FLAGSHIP] Penta - All-5 High-WR Core
+   QN_STRAT_FLAGSHIP_TRIO       = 2,  // [FLAGSHIP] Trio - Core 3-Engine Balanced
+   QN_STRAT_COMBO_SAFE          = 3,  // [FLAGSHIP] ComboSafe Clean (Core 3ch)
+   QN_STRAT_HIWR_V2             = 4,  // [FLAGSHIP] HiWR v2 (Core 2ch, Low DD)
+   QN_STRAT_REAPER_SAFE         = 5,  // [FLAGSHIP] Reaper Safe (Multi-Pivot H1)
+   QN_STRAT_TITAN_H1            = 6,  // [FLAGSHIP] Titan H1 Breakout (% Price)
+   QN_STRAT_SNIPER_CONVEX_PENTA = 7,  // [SNIPER] Convex Penta (5-Engine High-RR)
+   QN_STRAT_SNIPER_CONVEX_TRIO  = 8,  // [SNIPER] Convex Trio (3-Engine Balanced)
    QN_STRAT_UBS_STRICT          = 9,  // [ATR-ADAPT] UBS-ATR Strict (6/6 Yrs, Low DD)
    QN_STRAT_UBS_ACTIVE          = 10, // [ATR-ADAPT] UBS-ATR Active (Soft250, Zero Drought)
    QN_STRAT_IRON_STOPS          = 11, // [SWING] Iron Stops (XAU London Close, High-RR)
@@ -88,6 +88,7 @@ input group "=== PROP FIRM GUARD ==="
 input double InpDailyLossPct = 0.0; // Daily loss % (0 = off) - close all & lock until next day
 input double InpMaxDrawdownPct = 0.0; // Max loss % from peak equity (0 = off) - close all & stop
 input bool InpWeekendClose = false; // Close all & pause entries before weekend (FTMO Standard)
+input bool InpHolidayGuard = true; // Algorithmic annual US/CME holiday & early-close guard (0 hardcode)
 input group "=== POSITION LIMIT ==="
 input int InpMaxTotalPos = 0; // Max total open positions of whole EA at once (0 = unlimited)
 input bool InpAllowOverlap = true; // Allow overlapping / same-price stacked orders (false = block stacking)
@@ -138,6 +139,8 @@ bool     g_lockedDay = false;
 bool     g_stopped = false;
 bool     g_weekendBlock = false;
 bool     g_weekendFlatten = false;
+bool     g_holidayBlock = false;
+bool     g_holidayFlatten = false;
 bool     g_guardLoaded = false;
 bool     g_guardDirty = false;
 int      g_tradesToday = 0;
@@ -274,18 +277,18 @@ string QN_StrategyName()
 {
    switch(InpStrategy)
    {
-      // Group 1 — [FLAGSHIP] Intraday High-WR (0..5)
+      // Group 1 — [HYBRID] High-WR + High-RR (0, default)
+      case QN_STRAT_APEX_HYBRID:         return "Apex Hybrid";
+      // Group 2 — [FLAGSHIP] Intraday High-WR (1..6)
       case QN_STRAT_FLAGSHIP_PENTA:      return "Flagship Penta";
       case QN_STRAT_FLAGSHIP_TRIO:       return "Flagship Trio";
       case QN_STRAT_COMBO_SAFE:          return "ComboSafe Clean";
       case QN_STRAT_HIWR_V2:             return "HiWR v2";
       case QN_STRAT_REAPER_SAFE:         return "Reaper Safe";
       case QN_STRAT_TITAN_H1:            return "Titan H1 Breakout";
-      // Group 2 — [SNIPER] High-R:R Convex (6..7)
+      // Group 3 — [SNIPER] High-R:R Convex (7..8)
       case QN_STRAT_SNIPER_CONVEX_PENTA: return "Sniper Convex Penta";
       case QN_STRAT_SNIPER_CONVEX_TRIO:  return "Sniper Convex Trio";
-      // Group 3 — [HYBRID] High-WR + High-RR (8)
-      case QN_STRAT_APEX_HYBRID:         return "Apex Hybrid";
       // Group 4 — [ATR-ADAPT] Volatility-Adaptive (9..10)
       case QN_STRAT_UBS_STRICT:          return "UBS-ATR Strict";
       case QN_STRAT_UBS_ACTIVE:          return "UBS-ATR Active";
@@ -344,6 +347,24 @@ void QN_FlattenAll(string reason)
       if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
       if(!BL_IsOwnMagic(PositionGetInteger(POSITION_MAGIC))) continue;
       BL_ClosePosition(tk, "QN|" + reason, true, true);
+   }
+}
+
+void QN_CancelAllPendings(string reason)
+{
+   if(OrdersTotal() <= 0) return;
+   datetime now = (g_snap.valid && !g_snap.dirty) ? g_snap.now : TimeCurrent();
+   if(!BL_TradeCanManage(now) || BL_InMarketClosedCooldown(now)) return;
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+   {
+      ulong tk = OrderGetTicket(i);
+      if(tk == 0) continue;
+      if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
+      if(!BL_IsOwnMagic(OrderGetInteger(ORDER_MAGIC))) continue;
+      ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
+      if(ot != ORDER_TYPE_BUY_STOP && ot != ORDER_TYPE_SELL_STOP &&
+         ot != ORDER_TYPE_BUY_LIMIT && ot != ORDER_TYPE_SELL_LIMIT) continue;
+      BL_DeleteOrder(tk, true);
    }
 }
 
@@ -431,7 +452,7 @@ void QN_GuardLoad(datetime now, double equity)
       if(GlobalVariableCheck(kLk) && GlobalVariableGet(kLk) >= 0.5)
          g_lockedDay = true;
    }
-   g_blAllowEntries = !(g_lockedDay || g_stopped || g_weekendBlock);
+   g_blAllowEntries = !(g_lockedDay || g_stopped || g_weekendBlock || g_holidayBlock);
 }
 
 void QN_GuardUpdate(datetime now, double equity)
@@ -485,14 +506,16 @@ void QN_GuardUpdate(datetime now, double equity)
    }
    if(urgentSave) { QN_GuardSave(true); g_guardDirty = false; }
 
-   g_weekendBlock = false;
+   g_weekendBlock   = false;
    g_weekendFlatten = false;
-   if(InpWeekendClose)
-      BL_WeekendStatus(now, g_weekendBlock, g_weekendFlatten);
+   g_holidayBlock   = false;
+   g_holidayFlatten = false;
+   QN_HolEvaluate(now, InpHolidayGuard, InpWeekendClose, g_holidayBlock, g_holidayFlatten, g_weekendBlock, g_weekendFlatten);
 
-   g_blAllowEntries = !(g_lockedDay || g_stopped || g_weekendBlock);
+   g_blAllowEntries = !(g_lockedDay || g_stopped || g_weekendBlock || g_holidayBlock);
    if((g_lockedDay || g_stopped) && QN_HasExposure()) QN_FlattenAll("guard");
-   else if(g_weekendFlatten && QN_HasExposure()) QN_FlattenAll("weekend");
+   else if((g_weekendFlatten || g_holidayFlatten) && QN_HasExposure()) QN_FlattenAll(g_holidayFlatten ? "holiday" : "weekend");
+   else if((g_weekendBlock || g_holidayBlock) && OrdersTotal() > 0) QN_CancelAllPendings(g_holidayBlock ? "holiday" : "weekend");
 }
 
 void QN_UpdateDash(datetime now, double equity)
@@ -551,6 +574,7 @@ void QN_UpdateDash(datetime now, double equity)
    if(g_stopped) { st.status = "STOPPED"; st.statusKind = 2; }
    else if(g_lockedDay) { st.status = "LOCKED"; st.statusKind = 1; }
    else if(g_weekendBlock) { st.status = "WKND"; st.statusKind = 1; }
+   else if(g_holidayBlock) { st.status = "HOLIDAY"; st.statusKind = 1; }
    else if(BL_NewsBlocked(now)) { st.status = "NEWS"; st.statusKind = 1; }
    g_dash.SetState(st);
    g_dash.PushEquity(equity);
@@ -590,7 +614,16 @@ int OnInit()
 
    switch(InpStrategy)
    {
-      //--- Group 1: [FLAGSHIP] Intraday High-WR (0..5)
+      //--- Group 1: [HYBRID] High-WR + High-RR (0, default)
+      case QN_STRAT_APEX_HYBRID:
+         g_isTrio = true; g_isCore = true; g_isReaper = true; g_isTitan = true; g_isUbsAtr = true; g_isSniper = true;
+         g_ubsaActiveMode = false;
+         BL_SetupSuperCore();
+         if(!QN_ReaperInit() || !QN_TitanInit() || !QN_UbsaInit() || !QN_ScInit(SC_MODE_TRIO, 0.50))
+         { QN_ReaperDeinit(); QN_TitanDeinit(); QN_UbsaDeinit(); QN_ScDeinit(); Print("QN_INIT_FAIL apex hybrid init"); return INIT_FAILED; }
+         break;
+
+      //--- Group 2: [FLAGSHIP] Intraday High-WR (1..6)
       case QN_STRAT_FLAGSHIP_PENTA:
          g_isTrio = true; g_isCore = true; g_isReaper = true; g_isTitan = true; g_isUbsAtr = true;
          g_ubsaActiveMode = false; // UBS-ATR Strict inside Penta: 6/6 yrs pos even @ Stress 2x, 0 drought via Core+Reaper+Titan
@@ -621,7 +654,7 @@ int OnInit()
          if(!QN_TitanInit()) { Print("QN_INIT_FAIL titan init"); return INIT_FAILED; }
          break;
 
-      //--- Group 2: [SNIPER] High-R:R Convex (6..7)
+      //--- Group 3: [SNIPER] High-R:R Convex (7..8)
       case QN_STRAT_SNIPER_CONVEX_PENTA:
          g_isSniper = true;
          if(!QN_ScInit(SC_MODE_PENTA, 1.0)) { Print("QN_INIT_FAIL sniper convex penta init"); return INIT_FAILED; }
@@ -629,15 +662,6 @@ int OnInit()
       case QN_STRAT_SNIPER_CONVEX_TRIO:
          g_isSniper = true;
          if(!QN_ScInit(SC_MODE_TRIO, 1.0)) { Print("QN_INIT_FAIL sniper convex trio init"); return INIT_FAILED; }
-         break;
-
-      //--- Group 3: [HYBRID] High-WR + High-RR (8)
-      case QN_STRAT_APEX_HYBRID:
-         g_isTrio = true; g_isCore = true; g_isReaper = true; g_isTitan = true; g_isUbsAtr = true; g_isSniper = true;
-         g_ubsaActiveMode = false;
-         BL_SetupSuperCore();
-         if(!QN_ReaperInit() || !QN_TitanInit() || !QN_UbsaInit() || !QN_ScInit(SC_MODE_TRIO, 0.50))
-         { QN_ReaperDeinit(); QN_TitanDeinit(); QN_UbsaDeinit(); QN_ScDeinit(); Print("QN_INIT_FAIL apex hybrid init"); return INIT_FAILED; }
          break;
 
       //--- Group 4: [ATR-ADAPT] Volatility-Adaptive (9..10)
@@ -697,6 +721,8 @@ int OnInit()
    g_stopped = false;
    g_weekendBlock = false;
    g_weekendFlatten = false;
+   g_holidayBlock = false;
+   g_holidayFlatten = false;
    g_guardLoaded = false;
    g_guardDirty = false;
    g_dashForceRender = false;
@@ -724,11 +750,11 @@ int OnInit()
 
    if(!g_blIsTester) EventSetTimer(QN_DASH_TIMER_SEC);
    else if(g_dashAllowed || (InpShowSignals && CQNDash::AllowedNow())) EventSetTimer(QN_DASH_TIMER_SEC);
-   else if(g_isCore) EventSetTimer(QN_CORE_HB_SEC);
+   else if(g_isCore || InpWeekendClose || InpHolidayGuard) EventSetTimer(QN_CORE_HB_SEC);
 
-   PrintFormat("QN_INIT version=1.24 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% riskCap=%.1fR(global=%d) wkndClose=%d maxSpread=%d magic=%I64d channels=%d allowOverlap=%d hedging=%d news=%d(%d/%dm)",
+   PrintFormat("QN_INIT version=1.25 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% riskCap=%.1fR(global=%d) wkndClose=%d holGuard=%d maxSpread=%d magic=%I64d channels=%d allowOverlap=%d hedging=%d news=%d(%d/%dm)",
                EnumToString(InpStrategy), EnumToString(InpLotMode), InpFixedLot, InpRiskPercent,
-               g_qnRiskCapR, InpGlobalRiskCap ? 1 : 0, InpWeekendClose ? 1 : 0, InpMaxSpreadPoints, InpMagic, g_chCount, InpAllowOverlap ? 1 : 0,
+               g_qnRiskCapR, InpGlobalRiskCap ? 1 : 0, InpWeekendClose ? 1 : 0, InpHolidayGuard ? 1 : 0, InpMaxSpreadPoints, InpMagic, g_chCount, InpAllowOverlap ? 1 : 0,
                g_blIsHedging ? 1 : 0, InpNewsFilter ? 1 : 0, InpNewsBeforeMin, InpNewsAfterMin);
    if(!g_blIsHedging && (BL_UseHoggy || BL_UseUbs || g_isCore || g_isTrio || g_isReaper || g_isUbsAtr || g_isSniper))
       Print("QN WARN Netting account detected: multi-slot strategies require Hedging for independent per-slot SL/trailing; limiting to 1 active order/position per direction.");
@@ -738,8 +764,8 @@ int OnInit()
 void OnDeinit(const int reason)
 {
    if(g_blIsTester)
-      PrintFormat("QN_TESTER_GUARD worstDailyEqDD=%.2f%% ($%.2f) maxPeakEqDD=%.2f%% dayLockHits=%d stopped=%d",
-                  g_worstDailyDdPct, g_worstDailyDdUsd, g_maxPeakDdPct, g_dailyLockHits, g_stopped ? 1 : 0);
+      PrintFormat("QN_TESTER_GUARD worstDailyEqDD=%.2f%% ($%.2f) maxPeakEqDD=%.2f%% dayLockHits=%d stopped=%d holBlkDays=%d holFlats=%d",
+                  g_worstDailyDdPct, g_worstDailyDdUsd, g_maxPeakDdPct, g_dailyLockHits, g_stopped ? 1 : 0, g_holBlockDays, g_holFlattenHits);
    EventKillTimer();
    BL_VirtFlushPersist();
    if(g_guardDirty) { QN_GuardSave(true); g_guardDirty = false; }
@@ -820,9 +846,10 @@ void OnTimer()
          BL_CoreHeartbeat();
       }
    }
-   // Ensure Guard / Weekend flatten completes even during quiet-tick seconds
+   // Ensure Guard / Holiday / Weekend flatten & pending cancellation complete even during quiet-tick seconds
    if((g_lockedDay || g_stopped) && QN_HasExposure()) QN_FlattenAll("guard");
-   else if(g_weekendFlatten && QN_HasExposure()) QN_FlattenAll("weekend");
+   else if((g_weekendFlatten || g_holidayFlatten) && QN_HasExposure()) QN_FlattenAll(g_holidayFlatten ? "holiday" : "weekend");
+   else if((g_weekendBlock || g_holidayBlock) && OrdersTotal() > 0) QN_CancelAllPendings(g_holidayBlock ? "holiday" : "weekend");
 
    ulong nowUs = GetMicrosecondCount();
    QN_TickRateUpdate(nowUs, false);

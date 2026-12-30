@@ -1,0 +1,89 @@
+Duration: 9m39s
+Command exited with code 1.
+
+Command output:
+================================================================================================================================================================
+PHASE 10 — DRILL 3: MULTI-ASSET SNIPER SIDE MINE (ETHUSD / BTCUSD / USTEC / XAGUSD) + MULTI-CHART PORTFOLIO + MT5 AUDIT
+================================================================================================================================================================
+  Reference XAUUSD Apex Hybrid (H0): Base=+930.5R (Cal 4.88, Stag 130d) | S2x=+712.3R (Cal 3.31, Stag 276d)
+
+=== 1. ETHUSD (Crypto, min_sl=15.24, rb15_bars=66811) ===
+  ETHUSD_S1_ATR                    n=1017 tpd=0.46 m>= 4 WR=54.6% RR=1.03(7.17) MaxW= 8.0 PF=1.23 Net= +105.8 DD= 26.2 Cal=0.67 CL= 7 Stag=502d 0W= 0 SL90=32.1 | IS= +51.7(1.16) OOS= +54.1(1.44) | 6/6 21:+5 22:+10 23:+30 24:+6 25:+34 26:+21 | S2x= +28.1(PF1.06,PosY3/6,IS2x=-2) | rho=+0.01/-0.05
+  ETHUSD_S1_PCT                    n=1086 tpd=0.50 m>= 7 WR=55.2% RR=1.02(7.22) MaxW= 8.0 PF=1.25 Net= +124.1 DD= 47.6 Cal=0.43 CL=10 Stag=609d 0W= 0 SL90=15.2 | IS= +34.3(1.09) OOS= +89.7(1.72) | 4/6 21:+36 22:-11 23:+29 24:-20 25:+55 26:+35 | S2x= -59.2(PF0.90,PosY3/6,IS2x=-90) | rho=+0.03/+0.10
+  ETHUSD_S3_ATR                    n= 992 tpd=0.45 m>= 5 WR=43.2% RR=2.22(8.63) MaxW=10.0 PF=1.69 Net= +378.6 DD= 25.0 Cal=2.52 CL=21 Stag=286d 0W= 1 SL90=32.6 | IS=+342.2(1.97) OOS= +36.4(1.19) | 6/6 21:+79 22:+72 23:+73 24:+119 25:+11 26:+26 | S2x=+311.2(PF1.52,PosY6/6,IS2x=+300) | rho=+0.03/+0.05
+  ETHUSD_S3_PCT                    n=1012 tpd=0.46 m>= 9 WR=45.4% RR=1.78(9.02) MaxW=10.0 PF=1.48 Net= +265.1 DD= 53.5 Cal=0.83 CL=21 Stag=631d 0W= 1 SL90=15.2 | IS=+200.9(1.53) OOS= +64.2(1.37) | 5/6 21:+127 22:+32 23:+75 24:-33 25:+58 26:+6 | S2x=+122.8(PF1.19,PosY4/6,IS2x=+100) | rho=+0.02/+0.13
+  ETHUSD_S4_TPB                    n=1897 tpd=0.87 m>= 0 WR=13.1% RR=6.51(6.63) MaxW= 8.0 PF=0.98 Net=  -38.1 DD=195.6 Cal=-0.03 CL=63 Stag=1657d 0W=12 SL90=30.8 | IS= -35.6(0.97) OOS=  -2.5(1.00) | 3/6 21:+35 22:-35 23:-51 24:+15 25:-32 26:+29 | S2x=-223.8(PF0.88,PosY1/6,IS2x=-159) | rho=+0.01/-0.02
+  ETHUSD_S5_RB15                   n=1456 tpd=0.66 m>= 0 WR=32.1% RR=1.88(2.34) MaxW= 8.1 PF=0.89 Net= -100.2 DD=135.6 Cal=-0.12 CL=17 Stag=2063d 0W=10 SL90=51.0 | IS= -90.7(0.85) OOS=  -9.5(0.97) | 1/6 21:-19 22:-32 23:-38 24:-2 25:-24 26:+14 | S2x=-171.4(PF0.82,PosY0/6,IS2x=-135) | rho=+0.01/+0.10
+  ETHUSD_S6_ATR                    n=1433 tpd=0.65 m>= 0 WR=12.9% RR=6.56(6.56) MaxW= 8.0 PF=0.97 Net=  -37.1 DD=140.1 Cal=-0.04 CL=57 Stag=1657d 0W=14 SL90=30.9 | IS= -91.5(0.90) OOS= +54.4(1.13) | 1/6 21:-16 22:-54 23:-21 24:-1 25:-13 26:+68 | S2x=-151.5(PF0.89,PosY1/6,IS2x=-170) | rho=+0.06/+0.08
+  ETHUSD_S6_PCT                    n=1956 tpd=0.89 m>= 0 WR=10.6% RR=7.10(7.12) MaxW= 8.0 PF=0.84 Net= -302.8 DD=359.5 Cal=-0.14 CL=64 Stag=2190d 0W=13 SL90=15.2 | IS=-256.2(0.79) OOS= -46.6(0.93) | 1/6 21:-78 22:-92 23:-32 24:-55 25:-84 26:+37 | S2x=-573.9(PF0.73,PosY0/6,IS2x=-432) | rho=+0.01/+0.04
+  ETHUSD_Trio_ATR                  n=3465 tpd=1.58 m>= 9 WR=41.9% RR=1.66(4.21) MaxW=10.0 PF=1.20 Net= +384.2 DD= 56.6 Cal=1.13 CL=25 Stag=282d 0W= 0 SL90=46.5 | IS=+303.1(1.23) OOS= +81.0(1.13) | 6/6 21:+65 22:+50 23:+65 24:+123 25:+20 26:+61 | S2x=+167.9(PF1.08,PosY5/6,IS2x=+164) | rho=+0.03/+0.04
+  ETHUSD_Trio_PCT                  n=3554 tpd=1.62 m>=16 WR=42.9% RR=1.52(4.17) MaxW=10.0 PF=1.15 Net= +289.0 DD=114.2 Cal=0.42 CL=15 Stag=840d 0W= 0 SL90=44.2 | IS=+144.5(1.11) OOS=+144.4(1.23) | 4/6 21:+144 22:-11 23:+66 24:-54 25:+89 26:+55 | S2x=-107.8(PF0.95,PosY3/6,IS2x=-125) | rho=+0.03/+0.15
+  ETHUSD_Penta_ATR                 n=6795 tpd=3.10 m>= 9 WR=27.7% RR=2.76(5.29) MaxW=10.0 PF=1.06 Net= +309.0 DD=253.8 Cal=0.20 CL=56 Stag=998d 0W= 0 SL90=41.9 | IS=+176.1(1.05) OOS=+132.8(1.08) | 3/6 21:+84 22:-38 23:-8 24:+138 25:-25 26:+157 | S2x=-207.4(PF0.96,PosY3/6,IS2x=-165) | rho=+0.04/+0.04
+    [AUDIT ETHUSD_S3_ATR] Lookahead TRUNC=True CORRUPT=True | 4x4 2D Plateau S2x=16/16 (100%)
+
+=== 1. BTCUSD (Crypto, min_sl=188.4, rb15_bars=78470) ===
+  BTCUSD_S1_ATR                    n=1014 tpd=0.46 m>= 4 WR=50.2% RR=1.13(7.35) MaxW= 8.0 PF=1.14 Net=  +71.3 DD= 52.1 Cal=0.23 CL=11 Stag=835d 0W= 0 SL90=783.6 | IS= +44.1(1.13) OOS= +27.3(1.18) | 3/6 21:-4 22:-37 23:+43 24:+43 25:+28 26:-1 | S2x=  +2.8(PF1.01,PosY3/6,IS2x=-15) | rho=-0.02/+0.00
+  BTCUSD_S1_PCT                    n=1082 tpd=0.49 m>= 4 WR=47.3% RR=0.97(7.36) MaxW= 8.0 PF=0.87 Net=  -76.6 DD=125.3 Cal=-0.10 CL=10 Stag=2162d 0W= 0 SL90=250.9 | IS= -89.5(0.79) OOS= +12.9(1.08) | 2/6 21:-58 22:-25 23:+25 24:-31 25:-11 26:+23 | S2x=-238.9(PF0.65,PosY0/6,IS2x=-201) | rho=+0.02/+0.03
+  BTCUSD_S3_ATR                    n=1011 tpd=0.46 m>= 7 WR=40.7% RR=1.70(7.93) MaxW=10.0 PF=1.16 Net=  +96.6 DD= 62.1 Cal=0.26 CL=10 Stag=601d 0W= 0 SL90=901.6 | IS=+110.8(1.28) OOS= -14.2(0.93) | 3/6 21:+29 22:-57 23:+113 24:+27 25:-11 26:-3 | S2x= +25.4(PF1.04,PosY3/6,IS2x=+55) | rho=+0.00/+0.03
+  BTCUSD_S3_PCT                    n=1030 tpd=0.47 m>= 8 WR=44.3% RR=1.65(8.80) MaxW=10.0 PF=1.31 Net= +174.1 DD= 43.8 Cal=0.66 CL= 9 Stag=517d 0W= 0 SL90=249.7 | IS=+107.4(1.28) OOS= +66.6(1.38) | 5/6 21:+23 22:-28 23:+90 24:+22 25:+33 26:+34 | S2x= +28.3(PF1.04,PosY3/6,IS2x=+3) | rho=+0.08/+0.18
+  BTCUSD_S4_TPB                    n=1922 tpd=0.88 m>= 0 WR=12.9% RR=6.47(6.46) MaxW= 8.0 PF=0.96 Net=  -75.1 DD=267.6 Cal=-0.05 CL=44 Stag=1990d 0W=11 SL90=867.4 | IS=-141.7(0.88) OOS= +66.7(1.11) | 3/6 21:-58 22:-47 23:-88 24:+52 25:+10 26:+57 | S2x=-230.6(PF0.88,PosY2/6,IS2x=-247) | rho=+0.00/-0.11
+  BTCUSD_S5_RB15                   n=1567 tpd=0.72 m>= 0 WR=33.4% RR=1.86(2.47) MaxW=10.6 PF=0.94 Net=  -63.5 DD=116.2 Cal=-0.09 CL=19 Stag=2114d 0W= 6 SL90=1224.0 | IS= -68.8(0.89) OOS=  +5.2(1.01) | 2/6 21:-41 22:-36 23:-4 24:+11 25:-28 26:+34 | S2x=-130.9(PF0.87,PosY1/6,IS2x=-114) | rho=+0.02/+0.03
+  BTCUSD_S6_ATR                    n=1466 tpd=0.67 m>= 0 WR=12.8% RR=6.17(6.29) MaxW= 8.0 PF=0.91 Net= -126.7 DD=217.6 Cal=-0.10 CL=45 Stag=2018d 0W=11 SL90=814.6 | IS=-140.0(0.85) OOS= +13.3(1.03) | 1/6 21:-53 22:-50 23:-36 24:-1 25:-51 26:+64 | S2x=-221.7(PF0.85,PosY1/6,IS2x=-213) | rho=+0.04/+0.12
+  BTCUSD_S6_PCT                    n=2139 tpd=0.98 m>= 0 WR=10.0% RR=7.07(7.13) MaxW= 8.0 PF=0.78 Net= -455.4 DD=508.5 Cal=-0.15 CL=71 Stag=2119d 0W=11 SL90=210.2 | IS=-473.8(0.65) OOS= +18.4(1.03) | 1/6 21:-235 22:-61 23:-80 24:-97 25:+40 26:-22 | S2x=-747.4(PF0.68,PosY1/6,IS2x=-671) | rho=+0.03/+0.22
+  BTCUSD_Trio_ATR                  n=3592 tpd=1.64 m>=11 WR=40.2% RR=1.56(3.96) MaxW=10.6 PF=1.05 Net= +104.4 DD=167.6 Cal=0.10 CL=18 Stag=1094d 0W= 0 SL90=1117.1 | IS= +86.1(1.06) OOS= +18.3(1.03) | 3/6 21:-16 22:-130 23:+152 24:+80 25:-12 26:+30 | S2x=-102.7(PF0.95,PosY2/6,IS2x=-74) | rho=+0.00/+0.03
+  BTCUSD_Trio_PCT                  n=3679 tpd=1.68 m>=14 WR=40.6% RR=1.49(4.00) MaxW=10.6 PF=1.02 Net=  +33.9 DD=174.8 Cal=0.03 CL=18 Stag=1139d 0W= 0 SL90=1071.0 | IS= -50.9(0.96) OOS= +84.8(1.12) | 3/6 21:-76 22:-88 23:+111 24:+2 25:-6 26:+91 | S2x=-341.5(PF0.86,PosY2/6,IS2x=-311) | rho=+0.06/+0.12
+  BTCUSD_Penta_ATR                 n=6980 tpd=3.19 m>=11 WR=26.9% RR=2.66(5.07) MaxW=10.6 PF=0.98 Net=  -97.4 DD=520.0 Cal=-0.03 CL=35 Stag=2119d 0W= 0 SL90=1007.2 | IS=-195.6(0.94) OOS= +98.3(1.06) | 3/6 21:-127 22:-227 23:+27 24:+131 25:-53 26:+151 | S2x=-555.0(PF0.90,PosY2/6,IS2x=-533) | rho=+0.01/+0.00
+
+=== 1. USTEC (Indices, min_sl=31.2, rb15_bars=67657) ===
+  USTEC_S1_ATR                     n= 869 tpd=0.40 m>= 4 WR=57.3% RR=0.94(7.01) MaxW= 8.0 PF=1.26 Net=  +98.2 DD= 51.6 Cal=0.32 CL= 6 Stag=599d 0W= 0 SL90=161.1 | IS=+103.1(1.42) OOS=  -4.9(0.96) | 4/6 21:+27 22:-3 23:+31 24:+48 25:-27 26:+22 | S2x= +48.2(PF1.12,PosY4/6,IS2x=+66) | rho=-0.01/-0.18
+  USTEC_S1_PCT                     n= 935 tpd=0.43 m>= 4 WR=55.0% RR=1.02(7.43) MaxW= 8.0 PF=1.24 Net= +103.5 DD= 60.4 Cal=0.29 CL=10 Stag=814d 0W= 0 SL90=91.5 | IS= +99.7(1.36) OOS=  +3.8(1.03) | 4/6 21:+40 22:-19 23:+22 24:+56 25:-34 26:+38 | S2x= +29.3(PF1.06,PosY4/6,IS2x=+41) | rho=+0.05/-0.14
+  USTEC_S3_ATR                     n= 655 tpd=0.30 m>= 3 WR=47.8% RR=1.42(7.86) MaxW=10.0 PF=1.30 Net= +104.5 DD= 38.1 Cal=0.46 CL= 9 Stag=762d 0W= 2 SL90=175.8 | IS= +81.3(1.34) OOS= +23.2(1.22) | 5/6 21:+15 22:+17 23:+26 24:+24 25:-1 26:+24 | S2x= +57.6(PF1.16,PosY5/6,IS2x=+49) | rho=-0.01/-0.13
+  USTEC_S3_PCT                     n= 666 tpd=0.30 m>= 4 WR=47.1% RR=1.62(8.91) MaxW=10.0 PF=1.44 Net= +158.0 DD= 27.2 Cal=0.97 CL= 9 Stag=555d 0W= 1 SL90=90.6 | IS=+103.9(1.43) OOS= +54.1(1.48) | 6/6 21:+25 22:+12 23:+38 24:+29 25:+4 26:+50 | S2x= +97.2(PF1.26,PosY5/6,IS2x=+52) | rho=+0.01/-0.06
+  USTEC_S4_TPB                     n=1178 tpd=0.54 m>= 0 WR=12.8% RR=6.09(6.15) MaxW= 8.0 PF=0.90 Net= -108.2 DD=172.4 Cal=-0.10 CL=59 Stag=1868d 0W=22 SL90=187.8 | IS= -87.3(0.87) OOS= -20.9(0.95) | 1/6 21:+14 22:-82 23:-11 24:-9 25:-3 26:-18 | S2x=-169.6(PF0.84,PosY1/6,IS2x=-130) | rho=+0.02/-0.06
+  USTEC_S5_RB15                    n=1410 tpd=0.64 m>= 0 WR=39.6% RR=1.69(2.64) MaxW= 9.1 PF=1.11 Net=  +90.4 DD= 47.7 Cal=0.32 CL=18 Stag=860d 0W= 4 SL90=234.7 | IS= +42.0(1.08) OOS= +48.4(1.16) | 5/6 21:+8 22:-17 23:+22 24:+30 25:+33 26:+15 | S2x= +35.2(PF1.04,PosY5/6,IS2x=+1) | rho=+0.06/-0.04
+  USTEC_S6_ATR                     n=1216 tpd=0.55 m>= 0 WR=12.3% RR=6.74(6.82) MaxW= 8.0 PF=0.94 Net=  -63.8 DD=123.6 Cal=-0.09 CL=61 Stag=1659d 0W=14 SL90=169.3 | IS= -50.2(0.93) OOS= -13.6(0.96) | 1/6 21:-12 22:+8 23:-19 24:-27 25:-5 26:-9 | S2x=-128.8(PF0.89,PosY0/6,IS2x=-99) | rho=+0.04/-0.09
+  USTEC_S6_PCT                     n=1351 tpd=0.62 m>= 0 WR=10.7% RR=7.37(7.37) MaxW= 8.0 PF=0.88 Net= -147.0 DD=177.3 Cal=-0.14 CL=72 Stag=2088d 0W=18 SL90=75.9 | IS=-123.2(0.85) OOS= -23.8(0.94) | 1/6 21:-15 22:-33 23:-7 24:-68 25:+21 26:-45 | S2x=-242.8(PF0.81,PosY1/6,IS2x=-195) | rho=+0.00/-0.12
+  USTEC_Trio_ATR                   n=2934 tpd=1.34 m>= 9 WR=46.7% RR=1.36(3.77) MaxW=10.0 PF=1.19 Net= +293.1 DD= 95.8 Cal=0.51 CL=14 Stag=548d 0W= 0 SL90=214.2 | IS=+226.4(1.22) OOS= +66.7(1.12) | 5/6 21:+49 22:-3 23:+78 24:+103 25:+5 26:+62 | S2x=+140.9(PF1.09,PosY4/6,IS2x=+115) | rho=+0.02/-0.15
+  USTEC_Trio_PCT                   n=3011 tpd=1.37 m>=14 WR=46.0% RR=1.42(3.99) MaxW=10.0 PF=1.21 Net= +351.8 DD= 92.3 Cal=0.64 CL=14 Stag=548d 0W= 0 SL90=204.7 | IS=+245.6(1.23) OOS=+106.3(1.19) | 5/6 21:+72 22:-24 23:+82 24:+115 25:+3 26:+103 | S2x=+161.7(PF1.09,PosY4/6,IS2x=+94) | rho=+0.06/-0.11
+  USTEC_Penta_ATR                  n=5328 tpd=2.43 m>= 9 WR=31.3% RR=2.26(4.83) MaxW=10.0 PF=1.03 Net= +121.1 DD=278.7 Cal=0.07 CL=32 Stag=1207d 0W= 0 SL90=197.3 | IS= +88.9(1.04) OOS= +32.2(1.02) | 4/6 21:+51 22:-77 23:+48 24:+67 25:-3 26:+36 | S2x=-157.5(PF0.96,PosY3/6,IS2x=-114) | rho=+0.04/-0.13
+    [AUDIT USTEC_S3_ATR] Lookahead TRUNC=True CORRUPT=True | 4x4 2D Plateau S2x=14/16 (88%)
+    [AUDIT USTEC_S3_PCT] Lookahead TRUNC=True CORRUPT=True | 4x4 2D Plateau S2x=10/16 (62%)
+
+=== 1. XAGUSD (Metals, min_sl=0.306, rb15_bars=19610) ===
+  XAGUSD_S1_ATR                    n= 733 tpd=0.33 m>= 4 WR=50.9% RR=0.83(4.20) MaxW= 8.0 PF=0.86 Net=  -53.9 DD=101.2 Cal=-0.09 CL=11 Stag=2190d 0W= 0 SL90= 1.3 | IS= -84.2(0.64) OOS= +30.3(1.22) | 2/6 21:-33 22:-30 23:-7 24:-14 25:+17 26:+13 | S2x=-149.7(PF0.66,PosY1/6,IS2x=-162) | rho=+0.05/+0.43
+  XAGUSD_S1_PCT                    n= 752 tpd=0.34 m>= 5 WR=52.0% RR=0.94(4.69) MaxW= 8.0 PF=1.02 Net=   +7.8 DD= 97.3 Cal=0.01 CL=11 Stag=1930d 0W= 0 SL90= 0.3 | IS= -80.3(0.66) OOS= +88.2(1.64) | 2/6 21:-35 22:-28 23:-8 24:-9 25:+53 26:+35 | S2x=-124.4(PF0.72,PosY2/6,IS2x=-158) | rho=+0.04/+0.39
+  XAGUSD_S3_ATR                    n= 596 tpd=0.27 m>= 3 WR=46.1% RR=1.43(4.35) MaxW=10.0 PF=1.22 Net=  +74.2 DD= 50.4 Cal=0.25 CL=11 Stag=1681d 0W= 0 SL90= 1.4 | IS= -12.8(0.95) OOS= +87.0(1.93) | 4/6 21:-30 22:-12 23:+20 24:+9 25:+41 26:+46 | S2x= -15.0(PF0.96,PosY3/6,IS2x=-78) | rho=+0.10/+0.41
+  XAGUSD_S3_PCT                    n= 602 tpd=0.27 m>= 3 WR=45.0% RR=1.22(4.01) MaxW=10.0 PF=1.00 Net=   -0.8 DD= 50.4 Cal=-0.00 CL=11 Stag=1765d 0W= 0 SL90= 0.3 | IS= -13.5(0.94) OOS= +12.8(1.12) | 4/6 21:-31 22:-12 23:+20 24:+10 25:+12 26:+1 | S2x=-108.6(PF0.73,PosY1/6,IS2x=-79) | rho=+0.08/+0.17
+  XAGUSD_S4_TPB                    n= 627 tpd=0.29 m>= 0 WR=18.5% RR=4.74(4.94) MaxW= 8.0 PF=1.08 Net=  +40.0 DD= 92.7 Cal=0.07 CL=43 Stag=1683d 0W=32 SL90= 1.1 | IS= -53.0(0.74) OOS= +93.1(1.29) | 2/6 21:-5 22:-9 23:-33 24:-5 25:+61 26:+32 | S2x= -21.3(PF0.96,PosY2/6,IS2x=-84) | rho=+0.12/+0.32
+  XAGUSD_S5_RB15                   n= 340 tpd=0.16 m>= 0 WR=39.7% RR=1.84(2.80) MaxW= 9.5 PF=1.21 Net=  +44.5 DD= 38.6 Cal=0.19 CL=10 Stag=1030d 0W=54 SL90= 2.0 | IS=  -1.9(0.54) OOS= +46.4(1.23) | 2/6 21:+0 22:+2 23:+0 24:-4 25:+47 26:-1 | S2x= +28.5(PF1.13,PosY2/6,IS2x=-2) | rho=+0.07/+0.37
+  XAGUSD_S6_ATR                    n= 837 tpd=0.38 m>= 0 WR=17.6% RR=4.15(4.32) MaxW= 8.0 PF=0.88 Net=  -82.8 DD=178.4 Cal=-0.08 CL=59 Stag=2102d 0W=20 SL90= 1.2 | IS=-134.5(0.66) OOS= +51.6(1.16) | 2/6 21:-27 22:-4 23:-60 24:-44 25:+43 26:+8 | S2x=-169.4(PF0.78,PosY1/6,IS2x=-190) | rho=+0.13/+0.33
+  XAGUSD_S6_PCT                    n= 895 tpd=0.41 m>= 0 WR=16.4% RR=4.29(4.46) MaxW= 8.0 PF=0.84 Net= -122.7 DD=178.4 Cal=-0.11 CL=59 Stag=2102d 0W=20 SL90= 0.3 | IS=-134.5(0.66) OOS= +11.8(1.03) | 1/6 21:-27 22:-4 23:-60 24:-44 25:+44 26:-32 | S2x=-228.9(PF0.74,PosY1/6,IS2x=-190) | rho=+0.10/+0.22
+  XAGUSD_Trio_ATR                  n=1669 tpd=0.76 m>= 8 WR=46.9% RR=1.21(3.74) MaxW=10.0 PF=1.07 Net=  +64.8 DD=126.3 Cal=0.09 CL=16 Stag=1823d 0W= 0 SL90= 1.7 | IS= -98.9(0.79) OOS=+163.7(1.38) | 3/6 21:-63 22:-40 23:+13 24:-9 25:+106 26:+58 | S2x=-136.2(PF0.87,PosY2/6,IS2x=-242) | rho=+0.11/+0.49
+  XAGUSD_Trio_PCT                  n=1694 tpd=0.77 m>=11 WR=47.0% RR=1.19(3.76) MaxW=10.0 PF=1.06 Net=  +51.5 DD=128.1 Cal=0.07 CL=16 Stag=1815d 0W= 0 SL90= 1.6 | IS= -95.8(0.80) OOS=+147.3(1.33) | 3/6 21:-66 22:-38 23:+12 24:-4 25:+112 26:+36 | S2x=-204.5(PF0.81,PosY1/6,IS2x=-240) | rho=+0.10/+0.43
+  XAGUSD_Penta_ATR                 n=3133 tpd=1.43 m>= 8 WR=33.4% RR=2.02(4.17) MaxW=10.0 PF=1.01 Net=  +22.0 DD=383.6 Cal=0.01 CL=26 Stag=1851d 0W= 0 SL90= 1.4 | IS=-286.4(0.73) OOS=+308.4(1.29) | 2/6 21:-95 22:-53 23:-80 24:-58 25:+210 26:+98 | S2x=-326.9(PF0.86,PosY2/6,IS2x=-516) | rho=+0.16/+0.45
+
+=== 2. MULTI-CHART PORTFOLIO SIMULATION (XAUUSD APEX HYBRID + UNCORRELATED MULTI-ASSET SNIPER) ===
+  Survivors with IS>0, IS S2x PF>=1.15, Full S2x >=5/6 yrs: [('ETHUSD', 'S3_ATR'), ('USTEC', 'S3_ATR'), ('USTEC', 'S3_PCT')]
+  SOLO XAUUSD Apex H0 (S2x) : Net= +712.3R DD= 35.9R Cal=3.31 Stag=276d PosM=63.9% | MC_Blk5 DD p95=73.1R Cal_p50=2.65
+  XAU+0.25*ETHUSD_S3_ATR           | 1x: +1025.2R Cal=5.15 Stag=127d | 2x:  +790.1R DD= 35.4R Cal=3.72 Stag=187d PosM=62.5% (IS2xCal=2.13 OOS2xCal=6.56) | MC_Blk5 p95=68.9R Cal_p50=3.01
+  XAU+0.50*ETHUSD_S3_ATR           | 1x: +1119.8R Cal=5.39 Stag= 99d | 2x:  +867.9R DD= 38.9R Cal=3.71 Stag=187d PosM=65.3% (IS2xCal=2.66 OOS2xCal=6.28) | MC_Blk5 p95=70.5R Cal_p50=3.20
+  XAU+0.25*USTEC_S3_ATR            | 1x:  +956.7R Cal=4.93 Stag=130d | 2x:  +726.7R DD= 39.3R Cal=3.08 Stag=188d PosM=61.1% (IS2xCal=1.53 OOS2xCal=6.67) | MC_Blk5 p95=73.1R Cal_p50=2.65
+  XAU+0.50*USTEC_S3_ATR            | 1x:  +982.8R Cal=4.98 Stag=172d | 2x:  +741.1R DD= 45.0R Cal=2.74 Stag=188d PosM=62.5% (IS2xCal=1.37 OOS2xCal=6.54) | MC_Blk5 p95=74.9R Cal_p50=2.63
+  XAU+0.25*USTEC_S3_PCT            | 1x:  +970.0R Cal=4.96 Stag=169d | 2x:  +736.6R DD= 39.2R Cal=3.13 Stag=273d PosM=65.3% (IS2xCal=1.51 OOS2xCal=6.74) | MC_Blk5 p95=72.9R Cal_p50=2.69
+  XAU+0.50*USTEC_S3_PCT            | 1x: +1009.5R Cal=5.04 Stag=169d | 2x:  +760.9R DD= 43.4R Cal=2.92 Stag=268d PosM=65.3% (IS2xCal=1.51 OOS2xCal=6.67) | MC_Blk5 p95=74.7R Cal_p50=2.70
+
+=== 4. MT5 VANTAGEMARKETS-LIVE 19 MULTI-ASSET REAL-TICKS AUDIT (Model=4, 2026) ===
+  Symbol Probe ETHUSD  : has_htm=True trades=0 rc=0 (12.4s)
+  Symbol Probe ETHUSD+ : has_htm=False trades=0 rc=3294954938 (6.5s)
+  Symbol Probe XAGUSD  : has_htm=True trades=22 rc=0 (11.4s)
+  Symbol Probe XAGUSD+ : has_htm=False trades=0 rc=3294954938 (6.4s)
+  p10_btc_trio_r05_d100    | BTCUSD  E=7 R=0.5% D=100 | Tr= 348 WR=52.9% RR=1.01x PF=1.13 Net=$ +1296.14 ( +13.0%) EqDD=23.53% Cal= 0.55 Crit=0 (51.5s)
+  p10_btc_trio_r10_d100    | BTCUSD  E=7 R=1.0% D=100 | Tr= 348 WR=52.9% RR=0.97x PF=1.09 Net=$ +2191.41 ( +21.9%) EqDD=42.30% Cal= 0.52 Crit=0 (50.6s)
+  p10_btc_trio_r10_drnd    | BTCUSD  E=7 R=1.0% D= -1 | Tr= 348 WR=52.3% RR=0.99x PF=1.09 Net=$ +2054.67 ( +20.6%) EqDD=42.55% Cal= 0.48 Crit=0 (51.7s)
+  p10_btc_penta_r05_d100   | BTCUSD  E=6 R=0.5% D=100 | Tr= 775 WR=29.7% RR=2.32x PF=0.98 Net=$  -653.15 (  -6.5%) EqDD=56.34% Cal=-0.12 Crit=0 (58.7s)
+  p10_btc_penta_r10_d100   | BTCUSD  E=6 R=1.0% D=100 | Tr= 775 WR=29.7% RR=2.29x PF=0.97 Net=$ -2523.41 ( -25.2%) EqDD=82.04% Cal=-0.31 Crit=0 (56.7s)
+  p10_nas_trio_r10_d100    | NAS100  E=7 R=1.0% D=100 | Tr= 329 WR=49.9% RR=1.56x PF=1.55 Net=$+10447.54 (+104.5%) EqDD=22.13% Cal= 3.83 Crit=0 (55.6s)
+  p10_nas_trio_r10_drnd    | NAS100  E=7 R=1.0% D= -1 | Tr= 331 WR=49.2% RR=1.57x PF=1.52 Net=$+10096.16 (+101.0%) EqDD=24.57% Cal= 3.71 Crit=0 (53.6s)
+  p10_nas_penta_r05_d100   | NAS100  E=6 R=0.5% D=100 | Tr= 700 WR=28.7% RR=2.52x PF=1.01 Net=$  +304.78 (  +3.0%) EqDD=35.19% Cal= 0.09 Crit=0 (64.7s)
+
+[Drill 3 MT5-only completed in 480.8s]

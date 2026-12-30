@@ -427,12 +427,12 @@ export default function EaTerminalView({
   const pageCount = Math.max(1, Math.ceil(filteredLedger.length / PAGE_SIZE));
   const pagedTrades = filteredLedger.slice(ledgerPage * PAGE_SIZE, (ledgerPage + 1) * PAGE_SIZE);
 
-  // Grouped strategy options across the 6 v1.24 operating groups
+  // Grouped strategy options across the 6 v1.25 operating groups
   const groupedStrategies = useMemo(() => {
     const groups: Record<string, { label: string; items: EaStrategyMeta[] }> = {
-      FLAGSHIP: { label: '1 · [FLAGSHIP] Intraday High-WR (0–5)', items: [] },
-      SNIPER: { label: '2 · [SNIPER] High-R:R Convex (6–7)', items: [] },
-      HYBRID: { label: '3 · [HYBRID] High-WR + High-RR (8)', items: [] },
+      HYBRID: { label: '1 · [HYBRID] Apex Hybrid Default (0)', items: [] },
+      FLAGSHIP: { label: '2 · [FLAGSHIP] Intraday High-WR (1–6)', items: [] },
+      SNIPER: { label: '3 · [SNIPER] High-R:R Convex (7–8)', items: [] },
       ATR_ADAPT: { label: '4 · [ATR-ADAPT] Volatility-Adaptive (9–10)', items: [] },
       SWING_MULTI: { label: '5 · [SWING / MULTI] Long-Hold & Multi-Asset (11–15)', items: [] },
       LEGACY_SCALP: { label: '6 · [LEGACY / SCALP!] Ping-Sensitive / High DD (16–19)', items: [] },
@@ -476,7 +476,7 @@ export default function EaTerminalView({
           <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
         </button>
 
-        {/* Strategy Selector (v1.24 6-Group Enum 0..19) */}
+        {/* Strategy Selector (v1.25 6-Group Enum 0..19) */}
         <div className="relative min-w-[260px] flex-1 sm:max-w-[360px]">
           <select
             aria-label="Select Quantum Neon Strategy"

@@ -289,6 +289,7 @@ export interface EaPreset {
   riskCap: number;
   dailyLossPct: number;
   maxDrawdownPct: number;
+  holidayGuard?: boolean;
   weekendClose: boolean;
   defaultSymbol: string;
   sizeBytes: number;

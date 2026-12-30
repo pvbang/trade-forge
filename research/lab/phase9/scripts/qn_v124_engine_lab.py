@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Quantum Neon v1.24 — Single-Source 20-Strategy (6 Groups, Enum 0..19) 6-Year Real-Tick Lab & Catalog Builder.
+"""Quantum Neon v1.25 — Single-Source 20-Strategy (6 Groups, Enum 0..19) 6-Year Real-Tick Lab & Catalog Builder.
 
 Owning layer shared by:
   1. QUANTUM_NEON.md & v124_fair_benchmark.md (6-year 2021-2026 Base 1.0x & Stress 2.0x tables,
@@ -37,10 +37,12 @@ from p9_axis7_tournament_charts import build_limit_ema20_events
 from p9_axis7_gap_checks import sim_limit_1pend
 
 LAB_DATA = os.path.join(_LAB, "data")
-MQ5_PATH = os.path.join(_ROOT, "ea", "QuantumNeon", "Quantum Neon v1.24.mq5")
-CATALOG_PATH = os.path.join(P9_DATA, "v124_web_catalog.json")
-TRADES_CACHE_PATH = os.path.join(P9_DATA, "v124_trades_cache.pkl")
-MATRIX_TXT_PATH = os.path.join(P9_RES, "v124_all20_6yr_matrix.txt")
+MQ5_PATH = os.path.join(_ROOT, "ea", "QuantumNeon", "Quantum Neon v1.25.mq5")
+CATALOG_PATH = os.path.join(P9_DATA, "v125_web_catalog.json")
+TRADES_CACHE_PATH = os.path.join(P9_DATA, "v125_trades_cache.pkl")
+MATRIX_TXT_PATH = os.path.join(P9_RES, "v125_all20_6yr_matrix.txt")
+V124_CATALOG_PATH = os.path.join(P9_DATA, "v124_web_catalog.json")
+V124_TRADES_CACHE_PATH = os.path.join(P9_DATA, "v124_trades_cache.pkl")
 
 PORTABLE_ENUMS = {
     "QN_STRAT_SNIPER_CONVEX_PENTA",
@@ -60,78 +62,78 @@ MULTI_ENGINE_ENUMS = {
     "QN_STRAT_APEX_HYBRID",
 }
 
-# Authoritative Metadata for All 20 Quantum Neon v1.24 Strategies (6 Groups, Enum 0..19)
+# Authoritative Metadata for All 20 Quantum Neon v1.25 Strategies (6 Groups, Enum 0..19)
 STRATEGY_META = [
-    # --- Group 1: [FLAGSHIP] Intraday High-WR (0..5) ---
-    dict(id=0, enum="QN_STRAT_FLAGSHIP_PENTA", name="Flagship Penta",
-         dropdownLabel="[FLAGSHIP] Penta — All-5 High-WR Core",
-         group="FLAGSHIP", groupBadge="[FLAGSHIP]", groupOrder=1, groupName="Intraday High-WR Flagship",
+    # --- Group 1: [HYBRID] High-WR + High-RR (0, default) ---
+    dict(id=0, enum="QN_STRAT_APEX_HYBRID", name="Apex Hybrid",
+         dropdownLabel="[HYBRID] Apex Hybrid (Penta + 0.5x Sniper Trio) (default)",
+         group="HYBRID", groupBadge="[HYBRID]", groupOrder=1, groupName="High-WR + High-RR Hybrid",
+         engine="Flagship Penta + 0.5x Sniper Trio", magic="+3..+59,+84,+85,+87",
+         defaultSym="XAUUSD", mt5Sym="XAUUSD+", supportedSyms=["XAUUSD"], portable=False, isMultiEngine=True,
+         style="High-WR + Convex Hybrid (v1.25 Default)",
+         summary="v1.25 Overall Champion (Enum 0 default): Flagship Penta + 0.5x Sniper Trio. Beats Penta on MT5 Fixed (+$61k), Risk 1% (+705%, Calmar 59.4, PF Ret 89%), and 6Y Stress 2x (Calmar 3.31, Stag 130d)."),
+
+    # --- Group 2: [FLAGSHIP] Intraday High-WR (1..6) ---
+    dict(id=1, enum="QN_STRAT_FLAGSHIP_PENTA", name="Flagship Penta",
+         dropdownLabel="[FLAGSHIP] Penta - All-5 High-WR Core",
+         group="FLAGSHIP", groupBadge="[FLAGSHIP]", groupOrder=2, groupName="Intraday High-WR Flagship",
          engine="SuperCore+Reaper+Titan+UBS", magic="+3,+4,+10,+13,+30..+32,+51,+52..+59",
          defaultSym="XAUUSD", mt5Sym="XAUUSD+", supportedSyms=["XAUUSD"], portable=False, isMultiEngine=True,
          style="High-WR Intraday Portfolio",
-         summary="Conservative High-WR Core & Prop FTMO Champion: 5 non-scalp orthogonal engines, 6/6 yrs pos @ Stress 2.0x, lowest EqDD (9.60% @ 1% / 2.55% @ FTMO)."),
-    dict(id=1, enum="QN_STRAT_FLAGSHIP_TRIO", name="Flagship Trio",
-         dropdownLabel="[FLAGSHIP] Trio — Core 3-Engine Balanced",
-         group="FLAGSHIP", groupBadge="[FLAGSHIP]", groupOrder=1, groupName="Intraday High-WR Flagship",
+         summary="Conservative High-WR Core: 5 non-scalp orthogonal engines, 6/6 yrs pos @ Stress 2.0x, lowest EqDD (9.60% @ 1% / 2.55% @ FTMO)."),
+    dict(id=2, enum="QN_STRAT_FLAGSHIP_TRIO", name="Flagship Trio",
+         dropdownLabel="[FLAGSHIP] Trio - Core 3-Engine Balanced",
+         group="FLAGSHIP", groupBadge="[FLAGSHIP]", groupOrder=2, groupName="Intraday High-WR Flagship",
          engine="Core+Reaper+Titan", magic="+3,+4,+10,+51,+52..+59",
          defaultSym="XAUUSD", mt5Sym="XAUUSD+", supportedSyms=["XAUUSD"], portable=False, isMultiEngine=True,
          style="Low-DD High-WR Portfolio",
          summary="3 non-scalp engines (ComboSafe Clean + Reaper Safe + Titan H1), ultra-low DD & balanced risk profile."),
-    dict(id=2, enum="QN_STRAT_COMBO_SAFE", name="ComboSafe Clean",
+    dict(id=3, enum="QN_STRAT_COMBO_SAFE", name="ComboSafe Clean",
          dropdownLabel="[FLAGSHIP] ComboSafe Clean (Core 3ch)",
-         group="FLAGSHIP", groupBadge="[FLAGSHIP]", groupOrder=1, groupName="Intraday High-WR Flagship",
+         group="FLAGSHIP", groupBadge="[FLAGSHIP]", groupOrder=2, groupName="Intraday High-WR Flagship",
          engine="CoreEngine", magic="+3,+4,+10",
          defaultSym="XAUUSD", mt5Sym="XAUUSD+", supportedSyms=["XAUUSD"], portable=False, isMultiEngine=False,
          style="M15 Breakout % Price",
          summary="3 non-scalp M15 % price channels + F90 M15 with fast +0.15% BE lock."),
-    dict(id=3, enum="QN_STRAT_HIWR_V2", name="HiWR v2",
+    dict(id=4, enum="QN_STRAT_HIWR_V2", name="HiWR v2",
          dropdownLabel="[FLAGSHIP] HiWR v2 (Core 2ch, Low DD)",
-         group="FLAGSHIP", groupBadge="[FLAGSHIP]", groupOrder=1, groupName="Intraday High-WR Flagship",
+         group="FLAGSHIP", groupBadge="[FLAGSHIP]", groupOrder=2, groupName="Intraday High-WR Flagship",
          engine="CoreEngine", magic="+12,+13",
          defaultSym="XAUUSD", mt5Sym="XAUUSD+", supportedSyms=["XAUUSD"], portable=False, isMultiEngine=False,
          style="High-WR Breakout",
          summary="2 M15 channels (N=1500/500), tight SL90 $24.8, ultra-low consecutive losses."),
-    dict(id=4, enum="QN_STRAT_REAPER_SAFE", name="Reaper Safe",
+    dict(id=5, enum="QN_STRAT_REAPER_SAFE", name="Reaper Safe",
          dropdownLabel="[FLAGSHIP] Reaper Safe (Multi-Pivot H1)",
-         group="FLAGSHIP", groupBadge="[FLAGSHIP]", groupOrder=1, groupName="Intraday High-WR Flagship",
+         group="FLAGSHIP", groupBadge="[FLAGSHIP]", groupOrder=2, groupName="Intraday High-WR Flagship",
          engine="ReaperEngine", magic="+52..+59",
          defaultSym="XAUUSD", mt5Sym="XAUUSD+", supportedSyms=["XAUUSD"], portable=False, isMultiEngine=False,
          style="Multi-Pivot H1",
          summary="4 safe H1 pivot groups (2/3/4/7), hourly scan, 2-stage BE/trail."),
-    dict(id=5, enum="QN_STRAT_TITAN_H1", name="Titan H1 Breakout",
+    dict(id=6, enum="QN_STRAT_TITAN_H1", name="Titan H1 Breakout",
          dropdownLabel="[FLAGSHIP] Titan H1 Breakout (% Price)",
-         group="FLAGSHIP", groupBadge="[FLAGSHIP]", groupOrder=1, groupName="Intraday High-WR Flagship",
+         group="FLAGSHIP", groupBadge="[FLAGSHIP]", groupOrder=2, groupName="Intraday High-WR Flagship",
          engine="TitanEngine", magic="+51",
          defaultSym="XAUUSD", mt5Sym="XAUUSD+", supportedSyms=["XAUUSD"], portable=False, isMultiEngine=False,
          style="H1 Pivot % Price",
          summary="Causal H1 24/26 pivot breakout, SL 0.50% / TP 0.33%, M1 profit lock, US-DST Friday flatten."),
 
-    # --- Group 2: [SNIPER] High-R:R Convex (6..7) ---
-    dict(id=6, enum="QN_STRAT_SNIPER_CONVEX_PENTA", name="Sniper Convex Penta",
+    # --- Group 3: [SNIPER] High-R:R Convex (7..8) ---
+    dict(id=7, enum="QN_STRAT_SNIPER_CONVEX_PENTA", name="Sniper Convex Penta",
          dropdownLabel="[SNIPER] Convex Penta (5-Engine High-RR)",
-         group="SNIPER", groupBadge="[SNIPER]", groupOrder=2, groupName="High-R:R Convex Suite",
+         group="SNIPER", groupBadge="[SNIPER]", groupOrder=3, groupName="High-R:R Convex Suite",
          engine="SniperConvexEngine (All-5)", magic="+84..+88",
          defaultSym="XAUUSD", mt5Sym="XAUUSD+", supportedSyms=["XAUUSD", "BTCUSD", "ETHUSD", "USTEC", "USDJPY", "EURUSD"],
          portable=True, isMultiEngine=True,
          style="High-Freq 1:8..16.5R Convex",
          summary="All 5 Sniper Convex engines (S1 Core750 + S3 G-Host + S4 TrendPB 1:8 + S5 RangeBar E3 Runner + S6 Limit EMA20 1:8): 2.1/day, latency-resilient."),
-    dict(id=7, enum="QN_STRAT_SNIPER_CONVEX_TRIO", name="Sniper Convex Trio",
+    dict(id=8, enum="QN_STRAT_SNIPER_CONVEX_TRIO", name="Sniper Convex Trio",
          dropdownLabel="[SNIPER] Convex Trio (3-Engine Balanced)",
-         group="SNIPER", groupBadge="[SNIPER]", groupOrder=2, groupName="High-R:R Convex Suite",
+         group="SNIPER", groupBadge="[SNIPER]", groupOrder=3, groupName="High-R:R Convex Suite",
          engine="SniperConvexEngine (S1+S3+S5)", magic="+84,+85,+87",
          defaultSym="XAUUSD", mt5Sym="XAUUSD+", supportedSyms=["XAUUSD", "BTCUSD", "ETHUSD", "USTEC", "USDJPY", "EURUSD"],
          portable=True, isMultiEngine=True,
          style="6/6 Yrs Tight-SL Ultra-TP",
          summary="3 orthogonal convex engines (S1 Core750 1:8 + S3 G-Host H1 1:10 + S5 Dynamic Range Bar E3 Runner): 6/6 yrs pos even @ Stress 2.0x."),
-
-    # --- Group 3: [HYBRID] High-WR + High-RR (8) ---
-    dict(id=8, enum="QN_STRAT_APEX_HYBRID", name="Apex Hybrid",
-         dropdownLabel="[HYBRID] Apex Hybrid (Penta + 0.5x Sniper Trio) (default)",
-         group="HYBRID", groupBadge="[HYBRID]", groupOrder=3, groupName="High-WR + High-RR Hybrid",
-         engine="Flagship Penta + 0.5x Sniper Trio", magic="+3..+59,+84,+85,+87",
-         defaultSym="XAUUSD", mt5Sym="XAUUSD+", supportedSyms=["XAUUSD"], portable=False, isMultiEngine=True,
-         style="High-WR + Convex Hybrid (v1.24 Default)",
-         summary="v1.24 Overall Champion (default): Flagship Penta + 0.5x Sniper Trio. Beats Penta on MT5 Fixed (+$61k), Risk 1% (+705%, Calmar 59.4, PF Ret 89%), and 6Y Stress 2x (Calmar 3.31, Stag 130d)."),
 
     # --- Group 4: [ATR-ADAPT] Volatility-Adaptive Semi-Scalp (9..10) ---
     dict(id=9, enum="QN_STRAT_UBS_STRICT", name="UBS-ATR Strict",
@@ -395,17 +397,17 @@ def build_all_20():
     p1_c6 = _port(1.0, 6.0)
     p2_c6 = _port(2.0, 6.0)
 
-    # Map all 20 v1.24 Enums (0..19) -> (symbol, trades_1x_c0, trades_2x_c0, trades_1x_c6, trades_2x_c6)
+    # Map all 20 v1.25 Enums (0..19) -> (symbol, trades_1x_c0, trades_2x_c0, trades_1x_c6, trades_2x_c6)
     raw_map = {
-        0:  ("XAUUSD", p1_c0["FLAGSHIP_PENTA"], p2_c0["FLAGSHIP_PENTA"], p1_c6["FLAGSHIP_PENTA"], p2_c6["FLAGSHIP_PENTA"]),
-        1:  ("XAUUSD", p1_c0["FLAGSHIP_TRIO"],  p2_c0["FLAGSHIP_TRIO"],  p1_c6["FLAGSHIP_TRIO"],  p2_c6["FLAGSHIP_TRIO"]),
-        2:  ("XAUUSD", fin["ComboSafe_Clean"][1.0], fin["ComboSafe_Clean"][2.0], None, None),
-        3:  ("XAUUSD", fin["HiWR_v2"][1.0], fin["HiWR_v2"][2.0], None, None),
-        4:  ("XAUUSD", fin["Reaper_Safe2347_Clean"][1.0], fin["Reaper_Safe2347_Clean"][2.0], None, None),
-        5:  ("XAUUSD", fin["TitanH1_Pct_Clean"][1.0], fin["TitanH1_Pct_Clean"][2.0], None, None),
-        6:  ("XAUUSD", p1_c0["SNIPER_PENTA"],   p2_c0["SNIPER_PENTA"],   p1_c6["SNIPER_PENTA"],   p2_c6["SNIPER_PENTA"]),
-        7:  ("XAUUSD", p1_c0["SNIPER_TRIO"],    p2_c0["SNIPER_TRIO"],    p1_c6["SNIPER_TRIO"],    p2_c6["SNIPER_TRIO"]),
-        8:  ("XAUUSD", p1_c0["APEX_HYBRID"],    p2_c0["APEX_HYBRID"],    p1_c6["APEX_HYBRID"],    p2_c6["APEX_HYBRID"]),
+        0:  ("XAUUSD", p1_c0["APEX_HYBRID"],    p2_c0["APEX_HYBRID"],    p1_c6["APEX_HYBRID"],    p2_c6["APEX_HYBRID"]),
+        1:  ("XAUUSD", p1_c0["FLAGSHIP_PENTA"], p2_c0["FLAGSHIP_PENTA"], p1_c6["FLAGSHIP_PENTA"], p2_c6["FLAGSHIP_PENTA"]),
+        2:  ("XAUUSD", p1_c0["FLAGSHIP_TRIO"],  p2_c0["FLAGSHIP_TRIO"],  p1_c6["FLAGSHIP_TRIO"],  p2_c6["FLAGSHIP_TRIO"]),
+        3:  ("XAUUSD", fin["ComboSafe_Clean"][1.0], fin["ComboSafe_Clean"][2.0], None, None),
+        4:  ("XAUUSD", fin["HiWR_v2"][1.0], fin["HiWR_v2"][2.0], None, None),
+        5:  ("XAUUSD", fin["Reaper_Safe2347_Clean"][1.0], fin["Reaper_Safe2347_Clean"][2.0], None, None),
+        6:  ("XAUUSD", fin["TitanH1_Pct_Clean"][1.0], fin["TitanH1_Pct_Clean"][2.0], None, None),
+        7:  ("XAUUSD", p1_c0["SNIPER_PENTA"],   p2_c0["SNIPER_PENTA"],   p1_c6["SNIPER_PENTA"],   p2_c6["SNIPER_PENTA"]),
+        8:  ("XAUUSD", p1_c0["SNIPER_TRIO"],    p2_c0["SNIPER_TRIO"],    p1_c6["SNIPER_TRIO"],    p2_c6["SNIPER_TRIO"]),
         9:  ("XAUUSD", fin["UBS_P5_Hard250"][1.0], fin["UBS_P5_Hard250"][2.0], None, None),
         10: ("XAUUSD", fin["UBS_v2_Soft250_g50"][1.0], fin["UBS_v2_Soft250_g50"][2.0], None, None),
         11: ("XAUUSD", ir["1A_TP4_BE1.5_Lock1@2.5"]["tr1"], ir["1A_TP4_BE1.5_Lock1@2.5"]["tr20"], None, None),
@@ -419,7 +421,7 @@ def build_all_20():
         19: ("XAUUSD", gh["GHost_Faithful_ALL8"], gh["GHost_Faithful_ALL8_S2.0x"], None, None),
     }
 
-    # Extra multi-asset cached trade sets (keyed by new v1.24 enum IDs: 13=Index MR, 14=Crypto H4, 15=Global D1)
+    # Extra multi-asset cached trade sets (keyed by v1.25 enum IDs: 13=Index MR, 14=Crypto H4, 15=Global D1)
     extra_cache = {
         (13, "US500"):  (ma["US500_MR_D1_RSI2"]["tr1"], ma["US500_MR_D1_RSI2"]["tr2"]),
         (13, "US30"):   (ma["US30_MR_D1_RSI2"]["tr1"], ma["US30_MR_D1_RSI2"]["tr2"]),
@@ -427,9 +429,9 @@ def build_all_20():
         (15, "BTCUSD"): (ma["BTCUSD_CTA_D1Donch20"]["tr1"], ma["BTCUSD_CTA_D1Donch20"]["tr2"]),
     }
 
-    # Reference Flagship Penta (Cap OFF, Base 1.0x) curve_metrics for correlation
-    _, penta_ref_m1 = _summarize(raw_map[0][1], "XAUUSD", None)
-    _, penta_ref_m2 = _summarize(raw_map[0][2], "XAUUSD", None)
+    # Reference Flagship Penta (Enum 1, Cap OFF, Base 1.0x) curve_metrics for correlation
+    _, penta_ref_m1 = _summarize(raw_map[1][1], "XAUUSD", None)
+    _, penta_ref_m2 = _summarize(raw_map[1][2], "XAUUSD", None)
 
     # Preserve previously merged mt5_fair / mt5_2026 if catalog already exists
     prev_mt5 = {}
@@ -445,7 +447,7 @@ def build_all_20():
 
     txt_lines = [
         "=" * 175,
-        "QUANTUM NEON v1.24 — MASTER 6-YEAR (2021-2026) REAL-TICK BACKTEST MATRIX (6 GROUPS, ALL 20 STRATEGIES: ENUM 0..19, CAP = OFF)",
+        "QUANTUM NEON v1.25 — MASTER 6-YEAR (2021-2026) REAL-TICK BACKTEST MATRIX (6 GROUPS, ALL 20 STRATEGIES: ENUM 0..19, CAP = OFF)",
         "=" * 175,
         "\n--- TABLE A: BASE 1.0x (CAP = OFF — FULL REAL BID/ASK + SLIP + COMM + DST WED-3x SWAP) ---",
         f"{'ID':>2s} {'Group':12s} {'Strategy':23s} {'Sym':6s} | {'n':>5s} {'m>=':>3s} {'Hold':>5s} {'WR%':>5s} {'RR':>5s} {'PF':>5s} | {'2021':>6s} {'2022':>6s} {'2023':>6s} {'2024':>6s} {'2025':>6s} {'2026':>6s} | {'NetR':>7s} {'AnnR':>6s} {'DD_R':>5s} {'Cal':>5s} {'Stag':>4s} {'PosM':>5s} {'rhoD':>5s} {'Y+':>3s}",
@@ -511,7 +513,7 @@ def build_all_20():
         trades_cache[(sid, sym, 1.0)] = [_norm_trade(x, nm) for x in t1]
         trades_cache[(sid, sym, 2.0)] = [_norm_trade(x, nm) for x in t2]
 
-    all_txt = "\n".join(txt_lines + s2_lines + c6_lines) + f"\n\n[Built all 20 v1.24 strategies in {time.time() - t0:.1f}s]\n"
+    all_txt = "\n".join(txt_lines + s2_lines + c6_lines) + f"\n\n[Built all 20 v1.25 strategies in {time.time() - t0:.1f}s]\n"
     print(all_txt, flush=True)
     open(MATRIX_TXT_PATH, "w", encoding="utf-8").write(all_txt)
     open(CATALOG_PATH, "w", encoding="utf-8").write(json.dumps(catalog, indent=2))
@@ -527,6 +529,7 @@ def merge_mt5_jsonl(jsonl_path):
         raise FileNotFoundError(f"Catalog missing: {CATALOG_PATH}. Run without --merge-mt5 first.")
     catalog = json.load(open(CATALOG_PATH, "r", encoding="utf-8"))
     by_id = {c["id"]: c for c in catalog}
+    enum_to_id = {c["enum"]: c["id"] for c in catalog}
 
     # Read latest valid record per run name
     records = {}
@@ -541,12 +544,13 @@ def merge_mt5_jsonl(jsonl_path):
             if r.get("rc") == 0:
                 records[r["name"]] = r
 
-    # Group by (strat_id, sizing, cap, delay_tag)
+    # Group by (strat_id, sizing, cap, delay_tag) — resolved by symbolic enum name
     dmap = {10: "d10", 100: "d100", -1: "drnd"}
     per_strat = {sid: {} for sid in range(20)}
     fixed_lot_used = 0.0
     for r in records.values():
-        sid = int(r["strat_id"])
+        enum_nm = r.get("enum")
+        sid = enum_to_id[enum_nm] if (enum_nm and enum_nm in enum_to_id) else int(r["strat_id"])
         sizing = r["sizing"]
         cap_tag = "c6" if r["cap"] >= 5.5 else "c0"
         d_tag = dmap.get(int(r["exec_mode"]))
@@ -621,11 +625,49 @@ def merge_mt5_jsonl(jsonl_path):
     print(f"[MERGE PASS] Merged MT5 Fair Benchmark ({len(records)} runs, fixedLot={fixed_lot_used:.2f}) into {merged_cnt}/20 strategies -> {CATALOG_PATH}")
 
 
+def remap_from_v124():
+    """Fast lossless remap of v124_web_catalog.json + v124_trades_cache.pkl -> v1.25 Enum 0..19 order.
+    Falls back cleanly to build_all_20() on fresh clones where v124 artifacts are not present.
+    """
+    if not (os.path.exists(V124_CATALOG_PATH) and os.path.exists(V124_TRADES_CACHE_PATH)):
+        print("[REMAP] v124 cache not found (fresh clone) -> falling back to full build_all_20()...", flush=True)
+        build_all_20()
+        return
+    verify_mq5_contract()
+    old_cat = json.load(open(V124_CATALOG_PATH, "r", encoding="utf-8"))
+    old_tc = pickle.load(open(V124_TRADES_CACHE_PATH, "rb"))
+
+    old_by_enum = {c["enum"]: c for c in old_cat}
+    old_id_to_new_id = {}
+    new_cat = []
+    for meta in STRATEGY_META:
+        en = meta["enum"]
+        assert en in old_by_enum, f"Missing enum {en} in {V124_CATALOG_PATH}"
+        old_item = old_by_enum[en]
+        old_id_to_new_id[old_item["id"]] = meta["id"]
+        merged = dict(old_item)
+        merged.update(meta)
+        new_cat.append(merged)
+
+    new_tc = {}
+    for (old_sid, sym, cm), trs in old_tc.items():
+        new_sid = old_id_to_new_id[old_sid]
+        new_tc[(new_sid, sym, cm)] = trs
+
+    open(CATALOG_PATH, "w", encoding="utf-8").write(json.dumps(new_cat, indent=2))
+    with open(TRADES_CACHE_PATH, "wb") as f:
+        pickle.dump(new_tc, f)
+    print(f"[REMAP PASS] Migrated {len(new_cat)} strategies & {len(new_tc)} trade sets -> {CATALOG_PATH} & {TRADES_CACHE_PATH}")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--merge-mt5", default="", help="Path to v124_mt5_fair_results.jsonl to merge into catalog")
+    ap.add_argument("--remap-from-v124", action="store_true", help="Fast lossless remap from v124 catalog/cache to v1.25")
     args = ap.parse_args()
-    if args.merge_mt5:
+    if args.remap_from_v124:
+        remap_from_v124()
+    elif args.merge_mt5:
         merge_mt5_jsonl(args.merge_mt5)
     else:
         build_all_20()

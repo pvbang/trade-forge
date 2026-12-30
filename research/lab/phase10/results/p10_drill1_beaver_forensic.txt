@@ -1,0 +1,196 @@
+Duration: 11m2s
+Command exited with code 1.
+
+Command output:
+===========================================================================================================================================================
+PHASE 10 — DRILL 1: 100% FORENSIC AUDIT OF GoldBeaverStrategy.mqh UNDER HIGH-R:R CONVEX EXITS (XAUUSD REAL TICKS 2021-2026)
+===========================================================================================================================================================
+
+=== 0. 39-MODE / 6-ENGINE COVERAGE LEDGER (GoldBeaverStrategy.mqh, 5,245 LINES) ===
+  Engine 1 (Core Channel: 11 active modes 0,1,4,5,11,13,14,15,21,24,27 + retired 19,25,26):
+    - Phase 6 High-WR: All 12 Core modes audited -> ComboSafe Clean & HiWR v2 shipped in v1.24.
+    - Phase 9 Convex : Plain H4 channels lb=150..3000 -> S1_Core750 shipped in v1.24.
+    - Phase 10 NEW   : Mode 11 Even-H1 (lb=300), F90-Gated (M15/H4 x lb=500/750/1500), Mode 19 Long-Only 3000.
+  Engine 2 (Combo Reaper: Modes 28,29,30 — 7 groups G1..G7, 14 sub-strategies):
+    - Phase 6 High-WR: All 7 groups audited -> Safe G2/3/4/7 shipped in v1.24.
+    - Phase 9 Convex : Branch 0 G2/3/4 + Short tiers -> failed 2022 (-31R..-50R).
+    - Phase 10 NEW   : Safe G2/3/4/7 (adding Grp 7!), G1/G5/G6 stripped of giant SL -> 0.30% Tight-SL, + M15 Adverse-Cut Convex.
+  Engine 3 (Titan: Mode 36/38 — Titan H1 +54 & Titan D1 +53):
+    - Phase 6 High-WR: Titan H1 (TP 0.33%) shipped in v1.24; Titan D1 rejected.
+    - Phase 9 Convex : Bare Titan D1 PDH/PDL (NO 64s momentum) rejected.
+    - Phase 10 NEW   : Titan H1 (24/26 front-run) Convex; Titan D1 + True 64s Tick Momentum (5s & 30s) Convex.
+  Engine 4 (UBS: Modes 31,32,38 — 3 groups H1/M30 + gap + daily scale):
+    - Phase 6 High-WR: UBS-ATR Strict & Active shipped in v1.24.
+    - Phase 10 NEW   : UBS-ATR 3-group unbroken pivot + gap >= 0.50*ATR_D1 under Convex Exits (All-Regime & Hard250).
+  Engine 5 (G-Host: Mode 33 — 8 slots H1 strict swing):
+    - Phase 9 Convex : Resurrected into S3_GHostH1 (24/12, E2_BE12_TP10) -> shipped in v1.24. COMPLETE.
+  Engine 6 (Hoggy: Modes 37,38 — 10 slots H1 front-run):
+    - Phase 6 High-WR: Hoggy ATR scalp rejected (Stress 2x DD 74R).
+    - Phase 10 NEW   : Hoggy 9/10-slot H1 front-run stripped of scalp trail -> Tight-SL / ATR Convex.
+
+=== 1A. UNTESTED CORE VARIANTS (EVEN-H1, F90-GATED, MODE 19 LONG-ONLY) ===
+
+=== 1B. UNTESTED REAPER VARIANTS (GRP 7 + G1/5/6 TIGHT-SL + M15 ADVERSE-CUT) ===
+
+=== 1C. TITAN H1 (24/26 FRONT-RUN) CONVEX & TITAN D1 + TRUE 64s MOMENTUM ===
+
+=== 1D. UBS-ATR 3-GROUP UNBROKEN PIVOT + GAP >= 0.50*ATR_D1 CONVEX ===
+
+=== 1E. HOGGY 9-SLOT H1 FRONT-RUN CONVEX ===
+
+=== 2. FULL TESTED MATRIX (124 VARIANTS) — RANKED STRICTLY ON IS (2021-2024) ===
+  IS Gate: is_n >= 80, IS Stress 2.0x PF >= 1.20, IS Stress 2.0x NetR > +20.0, IS Base PosY >= 3/4
+  [IS_PASS] Core_M19Long_lb3000_sl0.30_E1_TP8      | IS_n= 124 IS1x=+106.4(PF2.04,4/4) IS2x=+101.7(PF1.96) || OOS1x=+167.4(PF3.15) Full2x=+256.9(PF2.37,DD16.5,Cal2.60,PosY6/6)
+  [IS_PASS] Core_M19Long_lb3000_sl0.45_E2_BE12_TP10 | IS_n= 104 IS1x= +77.4(PF2.63,4/4) IS2x= +75.7(PF2.59) || OOS1x=+110.7(PF4.66) Full2x=+185.2(PF3.37,DD12.9,Cal2.40,PosY6/6)
+  [IS_PASS] TitanH1_FR_sl0.25_E1_TP8               | IS_n= 261 IS1x=+121.5(PF1.54,4/4) IS2x=+108.6(PF1.46) || OOS1x=+106.8(PF1.98) Full2x=+203.1(PF1.58,DD25.0,Cal1.36,PosY6/6)
+  [IS_PASS] TitanH1_FR_sl0.35_E1_TP8               | IS_n= 261 IS1x=+109.4(PF1.51,3/4) IS2x=+100.0(PF1.45) || OOS1x= +91.4(PF1.84) Full2x=+189.0(PF1.57,DD25.5,Cal1.24,PosY5/6)
+  [IS_PASS] Reaper_All7_Tight030_E2_BE08_TP8       | IS_n=1103 IS1x=+169.0(PF1.35,3/4) IS2x=+109.8(PF1.22) || OOS1x=+376.8(PF3.34) Full2x=+473.7(PF1.71,DD51.9,Cal1.52,PosY5/6)
+  [IS_PASS] TitanH1_FR_sl0.25_E2_BE12_TP10         | IS_n= 261 IS1x= +97.0(PF1.75,4/4) IS2x= +82.9(PF1.60) || OOS1x=+109.6(PF2.92) Full2x=+178.1(PF1.90,DD21.7,Cal1.37,PosY6/6)
+  [IS_PASS] TitanH1_FR_sl0.35_E2_BE08_TP8          | IS_n= 261 IS1x= +76.6(PF1.76,3/4) IS2x= +67.4(PF1.64) || OOS1x= +89.0(PF3.20) Full2x=+154.0(PF2.05,DD17.7,Cal1.45,PosY5/6)
+  [IS_PASS] TitanH1_FR_sl0.35_E3_Lad_Ch35          | IS_n= 261 IS1x= +80.0(PF1.56,3/4) IS2x= +70.1(PF1.47) || OOS1x= +63.9(PF2.00) Full2x=+131.4(PF1.61,DD21.2,Cal1.03,PosY5/6)
+  [IS_PASS] Core_M19Long_lb3000_sl0.45_E1_TP8      | IS_n=  95 IS1x= +54.9(PF1.73,4/4) IS2x= +52.4(PF1.67) || OOS1x=+176.6(PF4.93) Full2x=+227.9(PF2.85,DD22.4,Cal1.69,PosY6/6)
+  [IS_PASS] TitanH1_FR_sl0.25_E2_BE08_TP8          | IS_n= 261 IS1x= +65.8(PF1.65,4/4) IS2x= +50.5(PF1.46) || OOS1x=+114.6(PF3.97) Full2x=+152.8(PF2.02,DD30.0,Cal0.85,PosY6/6)
+  [IS_PASS] TitanH1_FR_sl0.35_E2_BE12_TP10         | IS_n= 261 IS1x= +60.1(PF1.45,3/4) IS2x= +50.5(PF1.36) || OOS1x= +98.2(PF2.80) Full2x=+146.3(PF1.75,DD18.6,Cal1.31,PosY5/6)
+  [IS_PASS] Core_M19Long_lb3000_sl0.30_E2_BE08_TP8 | IS_n= 162 IS1x= +47.8(PF1.79,3/4) IS2x= +41.4(PF1.65) || OOS1x=+113.3(PF3.43) Full2x=+150.7(PF2.35,DD15.7,Cal1.60,PosY5/6)
+  [IS_PASS] Core_M19Long_lb3000_sl0.45_E3_Lad_Ch35 | IS_n= 135 IS1x= +43.1(PF1.61,4/4) IS2x= +39.3(PF1.54) || OOS1x= +91.4(PF2.77) Full2x=+128.9(PF2.03,DD13.5,Cal1.60,PosY6/6)
+  [IS_PASS] TitanH1_FR_sl0.25_E3_Lad_Ch35          | IS_n= 261 IS1x= +49.0(PF1.34,4/4) IS2x= +35.1(PF1.23) || OOS1x= +63.2(PF1.95) Full2x= +87.8(PF1.39,DD24.5,Cal0.60,PosY5/6)
+  [IS_PASS] Core_M19Long_lb3000_sl0.45_E2_BE08_TP8 | IS_n= 132 IS1x= +28.3(PF1.61,3/4) IS2x= +24.8(PF1.52) || OOS1x= +89.8(PF3.70) Full2x=+105.2(PF2.30,DD10.8,Cal1.63,PosY4/6)
+  [IS_PASS] Core_M19Long_lb3000_sl0.30_E2_BE12_TP10 | IS_n= 146 IS1x= +29.3(PF1.40,3/4) IS2x= +23.5(PF1.31) || OOS1x=+116.9(PF3.26) Full2x=+137.7(PF2.06,DD23.4,Cal0.98,PosY5/6)
+  [reject ] Hoggy_Pct025_E2_BE12_TP10              | IS_n=1729 IS1x=+225.8(PF1.24,3/4) IS2x=+140.3(PF1.14) || OOS1x=+407.1(PF2.24) Full2x=+504.8(PF1.37,DD155.7,Cal0.54,PosY5/6)
+  [reject ] Reaper_G2347_Tight030_E2_BE08_TP8      | IS_n= 664 IS1x=+117.8(PF1.40,2/4) IS2x= +86.8(PF1.28) || OOS1x=+245.3(PF3.57) Full2x=+324.5(PF1.79,DD47.8,Cal1.13,PosY4/6)
+  [reject ] Reaper_G2347_Tight030_E1_TP8           | IS_n= 603 IS1x=+117.0(PF1.22,3/4) IS2x= +92.3(PF1.16) || OOS1x=+291.9(PF2.26) Full2x=+378.2(PF1.47,DD94.2,Cal0.67,PosY5/6)
+  [reject ] Reaper_All7_Tight030_E1_TP8            | IS_n= 977 IS1x=+109.0(PF1.12,2/4) IS2x= +68.0(PF1.07) || OOS1x=+436.8(PF2.17) Full2x=+495.2(PF1.38,DD121.3,Cal0.68,PosY4/6)
+  [reject ] Reaper_All7_Tight030_E3_Lad_Ch35       | IS_n=1117 IS1x=+122.2(PF1.19,3/4) IS2x= +64.8(PF1.09) || OOS1x=+213.3(PF1.84) Full2x=+268.5(PF1.28,DD99.8,Cal0.45,PosY4/6)
+  [reject ] Reaper_G2347_Tight030_E2_BE12_TP10     | IS_n= 638 IS1x= +84.4(PF1.24,2/4) IS2x= +57.7(PF1.16) || OOS1x=+232.9(PF2.80) Full2x=+284.4(PF1.58,DD49.8,Cal0.95,PosY3/6)
+  [reject ] Core_F90H4_lb750_sl0.25_E2_BE08_TP8    | IS_n=  38 IS1x= +26.6(PF2.83,3/4) IS2x= +24.8(PF2.61) || OOS1x= +25.9(PF4.17) Full2x= +50.1(PF3.10,DD11.6,Cal0.72,PosY5/6)
+  [reject ] Reaper_All7_Tight030_E2_BE12_TP10      | IS_n=1046 IS1x=+106.0(PF1.19,2/4) IS2x= +49.3(PF1.08) || OOS1x=+359.6(PF2.62) Full2x=+398.7(PF1.49,DD92.2,Cal0.72,PosY3/6)
+  [reject ] Reaper_G2347_Tight030_E3_Lad_Ch35      | IS_n= 674 IS1x= +79.3(PF1.21,2/4) IS2x= +46.9(PF1.12) || OOS1x=+164.9(PF2.11) Full2x=+206.7(PF1.37,DD55.6,Cal0.62,PosY4/6)
+  [reject ] Reaper_G7_Tight030_E1_TP8              | IS_n= 264 IS1x= +54.1(PF1.23,4/4) IS2x= +43.2(PF1.18) || OOS1x=+149.1(PF2.67) Full2x=+189.9(PF1.56,DD22.4,Cal1.41,PosY6/6)
+  [reject ] Core_EvenH1_lb300_sl0.35_E1_TP8        | IS_n= 657 IS1x= +74.0(PF1.13,3/4) IS2x= +40.2(PF1.07) || OOS1x=+207.2(PF1.55) Full2x=+229.6(PF1.23,DD70.9,Cal0.54,PosY3/6)
+  [reject ] Hoggy_Pct025_E2_BE08_TP8               | IS_n=1803 IS1x=+163.4(PF1.20,3/4) IS2x= +38.4(PF1.04) || OOS1x=+353.8(PF2.47) Full2x=+355.1(PF1.31,DD135.9,Cal0.44,PosY4/6)
+  [reject ] Reaper_G7_Tight030_E3_Lad_Ch35         | IS_n= 297 IS1x= +49.4(PF1.28,2/4) IS2x= +33.7(PF1.18) || OOS1x= +64.9(PF2.03) Full2x= +97.7(PF1.39,DD23.6,Cal0.69,PosY4/6)
+  [reject ] Core_F90H4_lb500_sl0.25_E2_BE08_TP8    | IS_n=  43 IS1x= +21.5(PF2.10,3/4) IS2x= +19.5(PF1.94) || OOS1x= +24.1(PF3.36) Full2x= +42.8(PF2.37,DD12.6,Cal0.57,PosY5/6)
+  [reject ] Reaper_G2347_Tight030_E5AdvCut_BE10    | IS_n= 714 IS1x= +68.7(PF1.35,4/4) IS2x= +32.6(PF1.15) || OOS1x= +68.6(PF1.84) Full2x= +93.3(PF1.31,DD22.2,Cal0.70,PosY4/6)
+  [reject ] Reaper_G2347_Tight030_E5AdvCut_TP8     | IS_n= 714 IS1x= +60.9(PF1.30,3/4) IS2x= +25.4(PF1.11) || OOS1x= +62.2(PF1.63) Full2x= +79.5(PF1.24,DD22.1,Cal0.60,PosY4/6)
+  [reject ] Reaper_G7_Tight030_E2_BE08_TP8         | IS_n= 300 IS1x= +35.7(PF1.26,3/4) IS2x= +23.4(PF1.16) || OOS1x=+111.7(PF3.75) Full2x=+131.3(PF1.71,DD24.4,Cal0.90,PosY5/6)
+  [reject ] Reaper_G7_Tight030_E2_BE12_TP10        | IS_n= 281 IS1x= +35.2(PF1.23,3/4) IS2x= +23.6(PF1.15) || OOS1x=+103.4(PF2.93) Full2x=+124.5(PF1.58,DD31.5,Cal0.66,PosY5/6)
+  [reject ] Hoggy_Atr025_E2_BE08_TP8               | IS_n=1780 IS1x=+129.0(PF1.16,3/4) IS2x= +25.6(PF1.03) || OOS1x=+264.4(PF2.03) Full2x=+278.5(PF1.25,DD166.5,Cal0.28,PosY4/6)
+  [reject ] Core_F90M15_lb1500_sl0.35_E2_BE12_TP10 | IS_n= 198 IS1x= +30.9(PF1.30,3/4) IS2x= +21.2(PF1.19) || OOS1x= +85.8(PF3.02) Full2x=+105.2(PF1.69,DD45.0,Cal0.39,PosY5/6)
+  [reject ] Core_M19Long_lb3000_sl0.30_E3_Lad_Ch35 | IS_n= 160 IS1x= +28.6(PF1.33,3/4) IS2x= +19.8(PF1.22) || OOS1x= +81.3(PF2.31) Full2x= +95.8(PF1.61,DD16.5,Cal0.97,PosY5/6)
+  [reject ] Core_F90H4_lb500_sl0.35_E2_BE12_TP10   | IS_n=  43 IS1x= +15.5(PF1.62,3/4) IS2x= +14.3(PF1.55) || OOS1x= +39.3(PF4.24) Full2x= +53.0(PF2.39,DD9.1,Cal0.97,PosY5/6)
+  [reject ] UBSATR_Hard250_sl0.20_E2_BE08_TP8      | IS_n= 554 IS1x= +53.4(PF1.22,2/4) IS2x= +19.2(PF1.07) || OOS1x= +51.1(PF1.38) Full2x= +55.0(PF1.14,DD72.6,Cal0.13,PosY3/6)
+  [reject ] Core_F90H4_lb500_sl0.25_E1_TP8         | IS_n=  43 IS1x= +17.0(PF1.45,3/4) IS2x= +15.0(PF1.38) || OOS1x= +46.7(PF2.90) Full2x= +60.9(PF1.94,DD18.3,Cal0.56,PosY5/6)
+  [reject ] Core_F90M15_lb500_sl0.35_E3_Lad_Ch35   | IS_n= 336 IS1x= +32.0(PF1.16,2/4) IS2x= +18.7(PF1.09) || OOS1x= +71.9(PF1.75) Full2x= +86.8(PF1.28,DD33.5,Cal0.43,PosY4/6)
+  [reject ] UBSATR_Hard250_sl0.30_E1_TP8           | IS_n= 437 IS1x= +32.8(PF1.09,3/4) IS2x= +18.6(PF1.05) || OOS1x= +33.9(PF1.12) Full2x= +46.5(PF1.07,DD76.8,Cal0.10,PosY5/6)
+  [reject ] Hoggy_Atr025_E2_BE12_TP10              | IS_n=1669 IS1x=+118.1(PF1.12,3/4) IS2x= +18.7(PF1.02) || OOS1x=+297.9(PF1.90) Full2x=+303.4(PF1.23,DD179.7,Cal0.28,PosY4/6)
+  [reject ] Core_F90H4_lb750_sl0.25_E2_BE12_TP10   | IS_n=  38 IS1x= +13.0(PF1.73,2/4) IS2x= +11.2(PF1.59) || OOS1x= +19.3(PF2.58) Full2x= +29.7(PF1.94,DD14.1,Cal0.35,PosY4/6)
+  [reject ] Core_F90H4_lb750_sl0.35_E2_BE12_TP10   | IS_n=  38 IS1x= +12.1(PF1.64,2/4) IS2x= +11.0(PF1.56) || OOS1x= +30.2(PF3.71) Full2x= +40.6(PF2.32,DD9.1,Cal0.74,PosY4/6)
+  [reject ] Core_F90H4_lb1500_sl0.25_E2_BE08_TP8   | IS_n=  32 IS1x= +11.6(PF1.85,3/4) IS2x= +10.0(PF1.70) || OOS1x= +10.1(PF2.41) Full2x= +19.7(PF1.90,DD9.9,Cal0.33,PosY5/6)
+  [reject ] Reaper_G156_Tight030_E2_BE08_TP8       | IS_n= 500 IS1x= +44.7(PF1.21,3/4) IS2x= +15.0(PF1.07) || OOS1x=+129.1(PF2.85) Full2x=+138.4(PF1.47,DD43.5,Cal0.53,PosY5/6)
+  [reject ] UBSATR_Hard250_sl0.30_E2_BE12_TP10     | IS_n= 491 IS1x= +39.7(PF1.16,3/4) IS2x= +14.3(PF1.06) || OOS1x=  -7.1(PF0.96) Full2x=  +1.0(PF1.00,DD52.1,Cal0.00,PosY3/6)
+  [reject ] Core_F90H4_lb750_sl0.25_E1_TP8         | IS_n=  38 IS1x= +13.0(PF1.38,3/4) IS2x= +11.3(PF1.32) || OOS1x= +42.0(PF2.95) Full2x= +52.6(PF1.91,DD22.5,Cal0.39,PosY5/6)
+  [reject ] Core_F90M15_lb500_sl0.25_E3_Lad_Ch35   | IS_n= 350 IS1x= +33.4(PF1.16,2/4) IS2x= +13.8(PF1.06) || OOS1x= +75.8(PF1.66) Full2x= +83.7(PF1.24,DD37.8,Cal0.37,PosY4/6)
+  [reject ] Core_F90M15_lb1500_sl0.35_E3_Lad_Ch35  | IS_n= 208 IS1x= +18.9(PF1.15,2/4) IS2x= +12.6(PF1.10) || OOS1x= +51.8(PF1.88) Full2x= +62.1(PF1.33,DD49.4,Cal0.21,PosY4/6)
+  [reject ] Core_F90H4_lb1500_sl0.25_E3_Lad_Ch35   | IS_n=  32 IS1x= +10.5(PF1.67,3/4) IS2x=  +8.9(PF1.54) || OOS1x=  +6.1(PF1.54) Full2x= +14.4(PF1.51,DD4.9,Cal0.49,PosY4/6)
+  [reject ] Core_F90M15_lb750_sl0.35_E3_Lad_Ch35   | IS_n= 309 IS1x= +25.0(PF1.13,3/4) IS2x= +12.7(PF1.07) || OOS1x= +70.1(PF1.86) Full2x= +79.4(PF1.29,DD33.8,Cal0.39,PosY4/6)
+  [reject ] Core_F90H4_lb750_sl0.35_E2_BE08_TP8    | IS_n=  38 IS1x=  +9.6(PF1.61,2/4) IS2x=  +8.5(PF1.53) || OOS1x= +23.6(PF3.34) Full2x= +31.6(PF2.19,DD6.8,Cal0.77,PosY4/6)
+  [reject ] Core_F90H4_lb750_sl0.25_E3_Lad_Ch35    | IS_n=  38 IS1x=  +7.8(PF1.39,4/4) IS2x=  +5.8(PF1.28) || OOS1x= +15.8(PF2.19) Full2x= +20.8(PF1.60,DD8.6,Cal0.40,PosY6/6)
+  [reject ] Core_F90H4_lb500_sl0.35_E1_TP8         | IS_n=  43 IS1x=  +7.0(PF1.18,4/4) IS2x=  +5.5(PF1.14) || OOS1x= +48.0(PF3.03) Full2x= +52.9(PF1.84,DD12.7,Cal0.70,PosY6/6)
+  [reject ] Reaper_All7_Tight030_E5AdvCut_TP8      | IS_n=1225 IS1x= +67.4(PF1.19,3/4) IS2x=  +6.0(PF1.02) || OOS1x= +85.7(PF1.51) Full2x= +78.2(PF1.14,DD54.3,Cal0.24,PosY5/6)
+  [reject ] Core_F90H4_lb1500_sl0.25_E2_BE12_TP10  | IS_n=  32 IS1x=  +6.2(PF1.42,2/4) IS2x=  +4.7(PF1.30) || OOS1x=  +0.6(PF1.06) Full2x=  +4.8(PF1.18,DD11.3,Cal0.07,PosY3/6)
+  [reject ] Core_F90M15_lb1500_sl0.25_E2_BE08_TP8  | IS_n= 215 IS1x= +16.4(PF1.17,2/4) IS2x=  +5.7(PF1.06) || OOS1x= +88.6(PF3.24) Full2x= +91.1(PF1.64,DD34.0,Cal0.45,PosY4/6)
+  [reject ] Reaper_All7_Tight030_E5AdvCut_BE10     | IS_n=1225 IS1x= +68.8(PF1.20,3/4) IS2x=  +5.6(PF1.01) || OOS1x= +96.2(PF1.66) Full2x= +88.5(PF1.17,DD52.6,Cal0.28,PosY5/6)
+  [reject ] Core_F90H4_lb500_sl0.25_E2_BE12_TP10   | IS_n=  43 IS1x=  +6.7(PF1.28,2/4) IS2x=  +4.7(PF1.18) || OOS1x= +18.5(PF2.40) Full2x= +22.4(PF1.57,DD15.0,Cal0.25,PosY4/6)
+  [reject ] Core_F90H4_lb1500_sl0.35_E2_BE12_TP10  | IS_n=  32 IS1x=  +5.2(PF1.33,2/4) IS2x=  +4.2(PF1.25) || OOS1x= +21.4(PF3.35) Full2x= +25.2(PF1.99,DD7.3,Cal0.57,PosY3/6)
+  [reject ] Core_F90M15_lb750_sl0.25_E3_Lad_Ch35   | IS_n= 320 IS1x= +22.2(PF1.12,3/4) IS2x=  +4.3(PF1.02) || OOS1x= +66.0(PF1.66) Full2x= +65.1(PF1.21,DD31.1,Cal0.35,PosY5/6)
+  [reject ] Core_F90M15_lb1500_sl0.35_E2_BE08_TP8  | IS_n= 206 IS1x= +11.4(PF1.13,2/4) IS2x=  +3.7(PF1.04) || OOS1x= +58.8(PF2.57) Full2x= +60.4(PF1.47,DD39.4,Cal0.26,PosY4/6)
+  [reject ] Core_F90H4_lb500_sl0.35_E2_BE08_TP8    | IS_n=  43 IS1x=  +4.5(PF1.22,2/4) IS2x=  +3.3(PF1.15) || OOS1x= +31.9(PF4.16) Full2x= +34.6(PF2.09,DD8.3,Cal0.69,PosY4/6)
+  [reject ] Reaper_G156_Tight030_E3_Lad_Ch35       | IS_n= 496 IS1x= +31.0(PF1.10,3/4) IS2x=  +3.6(PF1.01) || OOS1x= +72.1(PF1.65) Full2x= +70.9(PF1.16,DD66.0,Cal0.18,PosY5/6)
+  [reject ] Core_F90H4_lb1500_sl0.35_E3_Lad_Ch35   | IS_n=  32 IS1x=  +0.6(PF1.03,2/4) IS2x=  +2.9(PF1.15) || OOS1x= +11.9(PF2.18) Full2x= +14.4(PF1.48,DD9.2,Cal0.26,PosY3/6)
+  [reject ] Core_F90H4_lb1500_sl0.35_E2_BE08_TP8   | IS_n=  32 IS1x=  +3.6(PF1.27,2/4) IS2x=  +2.6(PF1.18) || OOS1x= +16.7(PF3.07) Full2x= +18.9(PF1.85,DD6.2,Cal0.51,PosY3/6)
+  [reject ] Core_F90M15_lb1500_sl0.35_E1_TP8       | IS_n= 188 IS1x=  +9.7(PF1.06,2/4) IS2x=  +2.1(PF1.01) || OOS1x=+128.4(PF2.65) Full2x=+119.6(PF1.47,DD80.2,Cal0.25,PosY4/6)
+  [reject ] Core_F90H4_lb750_sl0.35_E1_TP8         | IS_n=  38 IS1x=  +3.1(PF1.09,3/4) IS2x=  +1.8(PF1.05) || OOS1x= +43.1(PF3.12) Full2x= +44.4(PF1.79,DD14.5,Cal0.51,PosY5/6)
+  [reject ] Core_F90H4_lb500_sl0.25_E3_Lad_Ch35    | IS_n=  43 IS1x=  +2.9(PF1.11,3/4) IS2x=  +0.7(PF1.03) || OOS1x= +25.7(PF2.68) Full2x= +25.6(PF1.59,DD9.9,Cal0.43,PosY5/6)
+  [reject ] Core_F90H4_lb1500_sl0.25_E1_TP8        | IS_n=  32 IS1x=  +1.4(PF1.05,2/4) IS2x=  -0.1(PF1.00) || OOS1x= +34.3(PF3.59) Full2x= +33.8(PF1.75,DD16.3,Cal0.35,PosY4/6)
+  [reject ] Core_F90H4_lb1500_sl0.35_E1_TP8        | IS_n=  32 IS1x=  +0.7(PF1.02,2/4) IS2x=  -0.4(PF0.99) || OOS1x= +44.3(PF4.99) Full2x= +43.5(PF2.06,DD13.2,Cal0.55,PosY4/6)
+  [reject ] Core_F90H4_lb750_sl0.35_E3_Lad_Ch35    | IS_n=  38 IS1x=  -2.9(PF0.88,2/4) IS2x=  -0.8(PF0.97) || OOS1x= +17.9(PF2.36) Full2x= +16.5(PF1.43,DD12.9,Cal0.21,PosY4/6)
+  [reject ] Core_F90M15_lb750_sl0.35_E2_BE12_TP10  | IS_n= 293 IS1x= +12.4(PF1.08,3/4) IS2x=  -1.5(PF0.99) || OOS1x= +93.8(PF2.32) Full2x= +89.4(PF1.38,DD33.5,Cal0.44,PosY5/6)
+  [reject ] Core_F90H4_lb500_sl0.35_E3_Lad_Ch35    | IS_n=  43 IS1x=  -7.5(PF0.74,2/4) IS2x=  -5.6(PF0.81) || OOS1x= +21.9(PF2.55) Full2x= +15.0(PF1.34,DD18.6,Cal0.13,PosY4/6)
+  [reject ] UBSATR_AllReg_sl0.30_E2_BE08_TP8       | IS_n=1129 IS1x= +50.0(PF1.09,3/4) IS2x=  -6.0(PF0.99) || OOS1x= +72.4(PF1.32) Full2x= +58.2(PF1.07,DD123.1,Cal0.08,PosY2/6)
+  [reject ] Core_F90M15_lb1500_sl0.25_E2_BE12_TP10 | IS_n= 208 IS1x=  +2.2(PF1.02,2/4) IS2x=  -9.4(PF0.92) || OOS1x=+102.8(PF2.95) Full2x= +90.2(PF1.52,DD49.2,Cal0.31,PosY4/6)
+  [reject ] Core_F90M15_lb500_sl0.25_E2_BE08_TP8   | IS_n= 358 IS1x=  +6.5(PF1.04,3/4) IS2x= -10.3(PF0.94) || OOS1x= +81.5(PF2.05) Full2x= +65.7(PF1.26,DD46.2,Cal0.24,PosY4/6)
+  [reject ] UBSATR_Hard250_sl0.30_E2_BE08_TP8      | IS_n= 513 IS1x= +12.6(PF1.06,2/4) IS2x= -11.5(PF0.95) || OOS1x= -17.9(PF0.88) Full2x= -34.5(PF0.91,DD67.3,Cal-0.09,PosY2/6)
+  [reject ] Core_F90M15_lb500_sl0.35_E2_BE12_TP10  | IS_n= 321 IS1x=  +1.8(PF1.01,3/4) IS2x= -13.2(PF0.93) || OOS1x= +91.1(PF2.07) Full2x= +74.5(PF1.28,DD38.9,Cal0.32,PosY4/6)
+  [reject ] Core_F90M15_lb750_sl0.25_E2_BE08_TP8   | IS_n= 327 IS1x=  +1.2(PF1.01,2/4) IS2x= -15.2(PF0.90) || OOS1x=+100.7(PF2.57) Full2x= +80.6(PF1.37,DD45.1,Cal0.30,PosY4/6)
+  [reject ] Core_F90M15_lb1500_sl0.25_E3_Lad_Ch35  | IS_n= 213 IS1x=  -7.3(PF0.94,1/4) IS2x= -18.5(PF0.87) || OOS1x= +72.2(PF2.13) Full2x= +50.1(PF1.24,DD44.5,Cal0.19,PosY3/6)
+  [reject ] Core_F90M15_lb750_sl0.35_E2_BE08_TP8   | IS_n= 315 IS1x=  -5.8(PF0.96,2/4) IS2x= -19.7(PF0.86) || OOS1x= +70.4(PF2.14) Full2x= +47.4(PF1.23,DD37.4,Cal0.21,PosY2/6)
+  [reject ] Core_F90M15_lb750_sl0.35_E1_TP8        | IS_n= 273 IS1x= -10.9(PF0.96,3/4) IS2x= -22.7(PF0.91) || OOS1x=+111.4(PF1.91) Full2x= +77.0(PF1.20,DD70.2,Cal0.18,PosY5/6)
+  [reject ] Core_F90M15_lb1500_sl0.25_E1_TP8       | IS_n= 198 IS1x= -13.9(PF0.93,2/4) IS2x= -23.8(PF0.88) || OOS1x= +98.1(PF2.06) Full2x= +71.5(PF1.25,DD88.7,Cal0.13,PosY3/6)
+  [reject ] Core_F90M15_lb500_sl0.35_E1_TP8        | IS_n= 299 IS1x= -10.4(PF0.96,3/4) IS2x= -23.1(PF0.92) || OOS1x= +93.6(PF1.63) Full2x= +58.4(PF1.13,DD72.1,Cal0.13,PosY3/6)
+  [reject ] UBSATR_Hard250_sl0.30_E3_Lad_Ch35      | IS_n= 551 IS1x=  -2.7(PF0.99,2/4) IS2x= -23.1(PF0.93) || OOS1x=  -0.8(PF1.00) Full2x= -32.9(PF0.94,DD76.7,Cal-0.07,PosY3/6)
+  [reject ] Reaper_G156_Tight030_E1_TP8            | IS_n= 457 IS1x=  +4.9(PF1.01,3/4) IS2x= -22.7(PF0.95) || OOS1x=+181.4(PF2.16) Full2x=+154.6(PF1.26,DD107.9,Cal0.24,PosY3/6)
+  [reject ] UBSATR_AllReg_sl0.30_E2_BE12_TP10      | IS_n=1077 IS1x= +35.0(PF1.06,3/4) IS2x= -23.6(PF0.96) || OOS1x=+110.7(PF1.42) Full2x= +78.1(PF1.09,DD131.1,Cal0.10,PosY4/6)
+  [reject ] Core_F90M15_lb500_sl0.25_E1_TP8        | IS_n= 325 IS1x=  -9.0(PF0.97,2/4) IS2x= -25.1(PF0.92) || OOS1x= +91.6(PF1.54) Full2x= +61.5(PF1.12,DD80.1,Cal0.13,PosY3/6)
+  [reject ] Reaper_G156_Tight030_E2_BE12_TP10      | IS_n= 482 IS1x=  +5.4(PF1.02,2/4) IS2x= -26.7(PF0.90) || OOS1x=+133.0(PF2.37) Full2x=+101.8(PF1.28,DD46.5,Cal0.36,PosY3/6)
+  [reject ] Hoggy_Pct025_E3_Lad_Ch35               | IS_n=1916 IS1x= +80.5(PF1.07,3/4) IS2x= -26.0(PF0.98) || OOS1x=+195.9(PF1.52) Full2x=+133.2(PF1.08,DD162.5,Cal0.14,PosY3/6)
+  [reject ] Core_F90M15_lb500_sl0.35_E2_BE08_TP8   | IS_n= 342 IS1x= -16.6(PF0.89,1/4) IS2x= -32.7(PF0.79) || OOS1x= +54.8(PF1.76) Full2x= +18.3(PF1.08,DD46.9,Cal0.07,PosY3/6)
+  [reject ] Core_F90M15_lb750_sl0.25_E2_BE12_TP10  | IS_n= 315 IS1x= -16.9(PF0.90,1/4) IS2x= -35.2(PF0.80) || OOS1x=+102.4(PF2.19) Full2x= +62.4(PF1.23,DD55.9,Cal0.19,PosY3/6)
+  [reject ] Core_EvenH1_lb300_sl0.25_E1_TP8        | IS_n= 821 IS1x= +16.1(PF1.02,1/4) IS2x= -33.3(PF0.96) || OOS1x=+183.8(PF1.38) Full2x=+136.6(PF1.11,DD137.0,Cal0.17,PosY3/6)
+  [reject ] Core_F90M15_lb750_sl0.25_E1_TP8        | IS_n= 296 IS1x= -23.3(PF0.92,2/4) IS2x= -37.9(PF0.87) || OOS1x=+101.4(PF1.70) Full2x= +59.1(PF1.13,DD90.2,Cal0.11,PosY4/6)
+  [reject ] UBSATR_Hard250_sl0.20_E1_TP8           | IS_n= 523 IS1x= -13.0(PF0.97,3/4) IS2x= -37.2(PF0.93) || OOS1x= -37.5(PF0.89) Full2x= -88.1(PF0.90,DD135.8,Cal-0.11,PosY2/6)
+  [reject ] Hoggy_Pct025_E1_TP8                    | IS_n=1644 IS1x= +45.6(PF1.03,2/4) IS2x= -36.0(PF0.98) || OOS1x=+489.1(PF1.90) Full2x=+409.6(PF1.19,DD221.8,Cal0.31,PosY4/6)
+  [reject ] Core_F90M15_lb500_sl0.25_E2_BE12_TP10  | IS_n= 345 IS1x= -28.6(PF0.85,1/4) IS2x= -47.2(PF0.76) || OOS1x= +92.3(PF1.94) Full2x= +39.6(PF1.13,DD71.1,Cal0.09,PosY2/6)
+  [reject ] UBSATR_Hard250_sl0.20_E2_BE12_TP10     | IS_n= 535 IS1x= -23.9(PF0.92,2/4) IS2x= -56.2(PF0.83) || OOS1x= -13.7(PF0.92) Full2x= -81.7(PF0.84,DD128.8,Cal-0.11,PosY3/6)
+  [reject ] Core_EvenH1_lb300_sl0.25_E2_BE08_TP8   | IS_n= 970 IS1x=  -1.1(PF1.00,1/4) IS2x= -52.4(PF0.89) || OOS1x=+147.2(PF1.57) Full2x= +71.3(PF1.09,DD84.9,Cal0.14,PosY3/6)
+  [reject ] Core_EvenH1_lb300_sl0.35_E2_BE12_TP10  | IS_n= 754 IS1x= -18.2(PF0.96,1/4) IS2x= -53.8(PF0.88) || OOS1x=+156.7(PF1.63) Full2x= +93.1(PF1.13,DD87.2,Cal0.18,PosY3/6)
+  [reject ] Core_EvenH1_lb300_sl0.35_E2_BE08_TP8   | IS_n= 851 IS1x= -19.0(PF0.95,1/4) IS2x= -72.6(PF0.83) || OOS1x=+142.3(PF1.62) Full2x= +59.9(PF1.09,DD86.3,Cal0.12,PosY3/6)
+  [reject ] Hoggy_Atr025_E3_Lad_Ch35               | IS_n=1897 IS1x= +43.3(PF1.04,3/4) IS2x= -65.4(PF0.95) || OOS1x=+143.0(PF1.37) Full2x= +64.7(PF1.04,DD212.8,Cal0.05,PosY5/6)
+  [reject ] Core_EvenH1_lb300_sl0.25_E2_BE12_TP10  | IS_n= 889 IS1x= -26.5(PF0.95,1/4) IS2x= -71.7(PF0.87) || OOS1x=+150.4(PF1.48) Full2x= +53.1(PF1.06,DD93.2,Cal0.09,PosY2/6)
+  [reject ] Core_EvenH1_lb300_sl0.35_E3_Lad_Ch35   | IS_n= 845 IS1x= -26.4(PF0.95,2/4) IS2x= -71.3(PF0.87) || OOS1x=+104.1(PF1.36) Full2x= +20.9(PF1.02,DD134.6,Cal0.03,PosY4/6)
+  [reject ] UBSATR_Hard250_sl0.20_E3_Lad_Ch35      | IS_n= 569 IS1x= -49.1(PF0.86,1/4) IS2x= -88.6(PF0.76) || OOS1x= +15.7(PF1.07) Full2x= -93.0(PF0.85,DD120.1,Cal-0.13,PosY1/6)
+  [reject ] UBSATR_AllReg_sl0.30_E1_TP8            | IS_n= 961 IS1x= -27.9(PF0.97,2/4) IS2x= -76.1(PF0.91) || OOS1x=+188.4(PF1.49) Full2x=+102.5(PF1.08,DD117.8,Cal0.15,PosY4/6)
+  [reject ] TitanD1_Mom64_sl0.25_E2_BE08_TP8       | IS_n=1114 IS1x= -16.8(PF0.97,2/4) IS2x= -85.9(PF0.84) || OOS1x=+132.7(PF1.58) Full2x= +32.4(PF1.04,DD143.0,Cal0.04,PosY4/6)
+  [reject ] UBSATR_AllReg_sl0.20_E2_BE08_TP8       | IS_n=1210 IS1x=  +2.1(PF1.00,3/4) IS2x= -86.7(PF0.86) || OOS1x=+184.8(PF1.81) Full2x= +68.1(PF1.08,DD181.4,Cal0.06,PosY3/6)
+  [reject ] TitanD1_Mom64_sl0.25_E2_BE12_TP10      | IS_n=1084 IS1x= -26.0(PF0.96,2/4) IS2x= -96.7(PF0.85) || OOS1x=+162.2(PF1.59) Full2x= +50.0(PF1.05,DD168.1,Cal0.05,PosY3/6)
+  [reject ] UBSATR_AllReg_sl0.20_E2_BE12_TP10      | IS_n=1168 IS1x= -27.5(PF0.96,2/4) IS2x=-105.8(PF0.86) || OOS1x=+120.9(PF1.40) Full2x=  -8.9(PF0.99,DD208.3,Cal-0.01,PosY3/6)
+  [reject ] Core_EvenH1_lb300_sl0.25_E3_Lad_Ch35   | IS_n= 938 IS1x= -51.1(PF0.92,1/4) IS2x=-111.0(PF0.83) || OOS1x= +91.9(PF1.26) Full2x= -31.0(PF0.97,DD150.7,Cal-0.03,PosY3/6)
+  [reject ] UBSATR_AllReg_sl0.30_E3_Lad_Ch35       | IS_n=1224 IS1x= -62.9(PF0.92,1/4) IS2x=-122.3(PF0.85) || OOS1x= +98.7(PF1.29) Full2x= -36.8(PF0.97,DD168.6,Cal-0.04,PosY2/6)
+  [reject ] TitanD1_Mom64_sl0.25_E3_Lad_Ch35       | IS_n=1116 IS1x= -84.9(PF0.88,1/4) IS2x=-144.6(PF0.81) || OOS1x= +57.0(PF1.18) Full2x=-103.0(PF0.90,DD170.3,Cal-0.10,PosY2/6)
+  [reject ] TitanD1_Mom64_sl0.25_E1_TP8            | IS_n=1035 IS1x= -88.0(PF0.91,2/4) IS2x=-139.4(PF0.86) || OOS1x=+155.0(PF1.35) Full2x=  +2.9(PF1.00,DD231.0,Cal0.00,PosY3/6)
+  [reject ] TitanD1_Mom64_sl0.15_E2_BE08_TP8       | IS_n=1124 IS1x= -69.3(PF0.87,1/4) IS2x=-172.7(PF0.70) || OOS1x=+132.1(PF1.60) Full2x= -66.6(PF0.92,DD220.5,Cal-0.05,PosY3/6)
+  [reject ] TitanD1_Mom64_sl0.15_E3_Lad_Ch35       | IS_n=1124 IS1x= -38.9(PF0.94,2/4) IS2x=-150.7(PF0.81) || OOS1x= +90.0(PF1.29) Full2x= -87.2(PF0.92,DD175.6,Cal-0.08,PosY1/6)
+  [reject ] TitanD1_Mom64_sl0.15_E2_BE12_TP10      | IS_n=1124 IS1x= -61.9(PF0.91,1/4) IS2x=-183.9(PF0.74) || OOS1x=+175.7(PF1.63) Full2x= -34.2(PF0.97,DD267.7,Cal-0.02,PosY3/6)
+  [reject ] TitanD1_Mom64_sl0.15_E1_TP8            | IS_n=1121 IS1x= -32.5(PF0.97,2/4) IS2x=-159.7(PF0.86) || OOS1x=+130.0(PF1.28) Full2x= -60.9(PF0.96,DD260.5,Cal-0.04,PosY2/6)
+  [reject ] UBSATR_AllReg_sl0.20_E1_TP8            | IS_n=1117 IS1x=-115.7(PF0.89,2/4) IS2x=-180.7(PF0.84) || OOS1x=+109.3(PF1.23) Full2x= -89.9(PF0.94,DD257.2,Cal-0.06,PosY3/6)
+  [reject ] UBSATR_AllReg_sl0.20_E3_Lad_Ch35       | IS_n=1269 IS1x=-131.4(PF0.84,0/4) IS2x=-220.9(PF0.75) || OOS1x=+105.5(PF1.30) Full2x=-142.0(PF0.88,DD243.2,Cal-0.10,PosY2/6)
+  [reject ] Hoggy_Atr025_E1_TP8                    | IS_n=1568 IS1x=-152.9(PF0.89,0/4) IS2x=-225.4(PF0.85) || OOS1x=+435.6(PF1.94) Full2x=+201.6(PF1.10,DD340.5,Cal0.10,PosY2/6)
+
+  => Total IS Survivors passing strict IS Gate: 16 / 124
+
+=== 3. FULL CONVEX ROBUSTNESS GATE ON TOP IS-PASSING FAMILIES ===
+
+  CANDIDATE: TitanH1_FR_sl0.25_E1_TP8 (1C_Titan — SYMMETRIC LONG+SHORT)
+    Base 1x : TitanH1_FR_sl0.25_E1_TP8         n= 395 tpd=0.18 m>= 2 WR=19.5% RR=6.96(6.96) MaxW= 8.0 PF=1.68 Net= +228.2 DD= 22.2 Cal=1.71 CL=17 Stag=486d 0W=22 SL90=12.6 | IS=+121.5(1.54) OOS=+106.8(1.98) | 6/6 21:+33 22:+21 23:+5 24:+62 25:+38 26:+69
+    Stress2x: Net=+203.1 PF=1.58 DD=25.0 Cal=1.36 PosY=6/6 | 21:+29 22:+18 23:+2 24:+60 25:+36 26:+58
+    100ms PF Ret=96.8% | Lookahead TRUNC=True CORRUPT=True | 4x4 2D Plateau S2x=16/16 (100%)
+    Corr    : vs Penta D=+0.24 M=+0.40 | vs S1..S6 D={'S1': 0.26, 'S3': 0.18, 'S4': 0.17, 'S5': 0.17, 'S6': 0.21}
+
+  CANDIDATE: TitanH1_FR_sl0.25_E2_BE12_TP10 (1C_Titan — SYMMETRIC LONG+SHORT)
+    Base 1x : TitanH1_FR_sl0.25_E2_BE12_TP10   n= 395 tpd=0.18 m>= 2 WR=49.4% RR=2.16(9.15) MaxW=10.0 PF=2.11 Net= +206.6 DD= 19.5 Cal=1.76 CL= 8 Stag=285d 0W= 3 SL90=12.6 | IS= +97.0(1.75) OOS=+109.6(2.92) | 6/6 21:+24 22:+28 23:+28 24:+17 25:+28 26:+82
+    Stress2x: Net=+178.1 PF=1.90 DD=21.7 Cal=1.37 PosY=6/6 | 21:+20 22:+23 23:+25 24:+15 25:+26 26:+70
+    100ms PF Ret=95.6% | Lookahead TRUNC=True CORRUPT=True | 4x4 2D Plateau S2x=16/16 (100%)
+    Corr    : vs Penta D=+0.30 M=+0.47 | vs S1..S6 D={'S1': 0.45, 'S3': 0.29, 'S4': 0.16, 'S5': 0.19, 'S6': 0.17}
+
+  CANDIDATE: Core_M19Long_lb3000_sl0.30_E1_TP8 (1A_Core — WARNING: LONG-ONLY BULL-DRIFT BIAS)
+    Base 1x : Core_M19Long_lb3000_sl0.30_E1_TP8 n= 231 tpd=0.11 m>= 0 WR=25.1% RR=7.53(7.49) MaxW= 8.0 PF=2.52 Net= +273.9 DD= 15.8 Cal=2.88 CL=15 Stag=322d 0W=50 SL90=15.4 | IS=+106.4(2.04) OOS=+167.4(3.15) | 6/6 21:+21 22:+15 23:+23 24:+47 25:+115 26:+52
+    Stress2x: Net=+256.9 PF=2.37 DD=16.5 Cal=2.60 PosY=6/6 | 21:+20 22:+14 23:+22 24:+45 25:+112 26:+43
+    100ms PF Ret=98.8% | Lookahead TRUNC=True CORRUPT=True | 4x4 2D Plateau S2x=16/16 (100%)
+    Corr    : vs Penta D=+0.21 M=+0.36 | vs S1..S6 D={'S1': 0.48, 'S3': 0.26, 'S4': 0.21, 'S5': 0.22, 'S6': 0.21}
+
+  CANDIDATE: Core_M19Long_lb3000_sl0.45_E2_BE12_TP10 (1A_Core — WARNING: LONG-ONLY BULL-DRIFT BIAS)
+    Base 1x : Core_M19Long_lb3000_sl0.45_E2_BE12_TP10 n= 190 tpd=0.09 m>= 0 WR=59.5% RR=2.33(7.41) MaxW=10.0 PF=3.42 Net= +188.2 DD= 12.0 Cal=2.60 CL= 7 Stag=378d 0W=43 SL90=23.1 | IS= +77.4(2.63) OOS=+110.7(4.66) | 6/6 21:+16 22:+3 23:+12 24:+47 25:+82 26:+28
+    Stress2x: Net=+185.2 PF=3.37 DD=12.9 Cal=2.40 PosY=6/6 | 21:+15 22:+2 23:+11 24:+47 25:+81 26:+28
+    100ms PF Ret=98.1% | Lookahead TRUNC=True CORRUPT=True | 4x4 2D Plateau S2x=16/16 (100%)
+    Corr    : vs Penta D=+0.15 M=+0.25 | vs S1..S6 D={'S1': 0.23, 'S3': 0.18, 'S4': 0.22, 'S5': 0.18, 'S6': 0.16}
+
+=== DRILL 1 FULL-GATE SYMMETRIC SURVIVORS: ['TitanH1_FR_sl0.25_E1_TP8', 'TitanH1_FR_sl0.25_E2_BE12_TP10'] (completed in 305.9s) ===

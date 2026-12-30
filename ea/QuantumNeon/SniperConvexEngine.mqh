@@ -12,10 +12,10 @@
 //|                   Chandelier 3.5*ATR15 Open Runner, 2h CD        |
 //|   S6 (magic +88): Dual H4+D1 10-Bar Brk -> Strict 1-Active-Pend  |
 //|                   Limit @ EMA20 (SL 0.25%, Pure 1:8, 3h exp,2hCD)|
-//|  Modes (v1.24 Enums 6..8):                                       |
-//|   SC_MODE_PENTA (2): Enum 6 — S1+S3+S4+S5+S6 (2.2/day, +1307R)   |
-//|   SC_MODE_TRIO  (1): Enum 7 — S1+S3+S5 (6/6 yrs pos even @ 2.0x) |
-//|   Apex Hybrid      : Enum 8 — Flagship Penta + 0.5x SC_MODE_TRIO |
+//|  Modes (v1.25 Enums 0, 7..8):                                    |
+//|   Apex Hybrid      : Enum 0 — Flagship Penta + 0.5x SC_MODE_TRIO |
+//|   SC_MODE_PENTA (2): Enum 7 — S1+S3+S4+S5+S6 (2.2/day, +1307R)   |
+//|   SC_MODE_TRIO  (1): Enum 8 — S1+S3+S5 (6/6 yrs pos even @ 2.0x) |
 //+------------------------------------------------------------------+
 #ifndef QN_SNIPER_CONVEX_MQH
 #define QN_SNIPER_CONVEX_MQH
@@ -34,7 +34,8 @@
 
 #define SC_MAX_POS_SUB     2
 #define SC_MAX_HOLD_SEC    (7 * 86400)
-#define SC_SPREAD_MAX_PCT  0.0006   // symbol-agnostic spread guard (0.06% of price)
+#define SC_SPREAD_MAX_PCT        0.0006   // Metals/FX/Indices spread guard (0.06% of price — unchanged on XAUUSD)
+#define SC_SPREAD_MAX_PCT_CRYPTO 0.0025   // 24/7 Crypto spread guard (0.25% of price; Vantage ETHUSD/BTCUSD compatible)
 
 #define SC_S1_EXP_MIN      2500
 #define SC_S3_EXP_MIN      2880
@@ -252,7 +253,8 @@ bool QN_ScEntryAllowed(int idx, double refPrice, datetime now, const MqlTick &tk
    if(!BL_TradeSessionOpen(now) || BL_InMarketClosedCooldown(now)) return false;
    if(!BL_SpreadOk()) return false;
    if(refPrice <= 0.0 || tk.ask <= 0.0 || tk.bid <= 0.0) return false;
-   if((tk.ask - tk.bid) > refPrice * SC_SPREAD_MAX_PCT) return false;
+   double maxSprPct = QN_IsCrypto247() ? SC_SPREAD_MAX_PCT_CRYPTO : SC_SPREAD_MAX_PCT;
+   if((tk.ask - tk.bid) > refPrice * maxSprPct) return false;
    if(!QN_SuTotalPosAllows()) return false;
    long mg = QN_ScMagic(idx);
    if(QN_SuPosCount(mg) >= SC_MAX_POS_SUB) return false;

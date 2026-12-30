@@ -415,18 +415,18 @@ string FxStratName()
 {
    switch(InpStrategy)
    {
-      // Group 1 — [FLAGSHIP] Intraday High-WR (0..5)
+      // Group 1 — [HYBRID] High-WR + High-RR (0, default)
+      case QN_STRAT_APEX_HYBRID:         return "Apex Hybrid";
+      // Group 2 — [FLAGSHIP] Intraday High-WR (1..6)
       case QN_STRAT_FLAGSHIP_PENTA:      return "Flagship Penta";
       case QN_STRAT_FLAGSHIP_TRIO:       return "Flagship Trio";
       case QN_STRAT_COMBO_SAFE:          return "ComboSafe Clean";
       case QN_STRAT_HIWR_V2:             return "HiWR v2";
       case QN_STRAT_REAPER_SAFE:         return "Reaper Safe";
       case QN_STRAT_TITAN_H1:            return "Titan H1 Breakout";
-      // Group 2 — [SNIPER] High-R:R Convex (6..7)
+      // Group 3 — [SNIPER] High-R:R Convex (7..8)
       case QN_STRAT_SNIPER_CONVEX_PENTA: return "Sniper Convex Penta";
       case QN_STRAT_SNIPER_CONVEX_TRIO:  return "Sniper Convex Trio";
-      // Group 3 — [HYBRID] High-WR + High-RR (8)
-      case QN_STRAT_APEX_HYBRID:         return "Apex Hybrid";
       // Group 4 — [ATR-ADAPT] Volatility-Adaptive (9..10)
       case QN_STRAT_UBS_STRICT:          return "UBS-ATR Strict";
       case QN_STRAT_UBS_ACTIVE:          return "UBS-ATR Active";
