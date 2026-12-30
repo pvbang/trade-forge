@@ -82,6 +82,22 @@ def main():
     print("ex5 ->", out_repo)
     print("ex5 ->", out_ver)
     print("ex5 ->", out_data)
+
+    # Sync production UTF-16LE .set presets into MT5 Presets & Strategy Tester folders
+    presets_src = os.path.join(SRC, "presets")
+    if os.path.isdir(presets_src):
+        mt5_presets = os.path.join(DATA, "MQL5", "Presets")
+        mt5_tester = os.path.join(DATA, "MQL5", "Profiles", "Tester")
+        os.makedirs(mt5_presets, exist_ok=True)
+        os.makedirs(mt5_tester, exist_ok=True)
+        synced = 0
+        for fn in sorted(os.listdir(presets_src)):
+            if fn.lower().endswith(".set"):
+                src_p = os.path.join(presets_src, fn)
+                shutil.copy2(src_p, os.path.join(mt5_presets, fn))
+                shutil.copy2(src_p, os.path.join(mt5_tester, fn))
+                synced += 1
+        print("presets (%d) -> %s & %s" % (synced, mt5_presets, mt5_tester))
     return 0
 
 

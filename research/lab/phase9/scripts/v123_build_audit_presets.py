@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate and 100% contract-audit all 6 production UTF-16LE .set files for Quantum Neon v1.23.
 
-Presets shipped in `presets/`:
+Presets shipped in `ea/QuantumNeon/presets/`:
   1. QuantumNeon_Personal_MaxProfit.set         (Enum 0:  Flagship Penta, Risk 1.0%, Cap 0.0)
   2. QuantumNeon_Prop_FTMO.set                  (Enum 0:  Flagship Penta, Risk 0.30%, Daily 3.5%, MaxDD 7.5%, Cap 3.0R, WkndClose=true)
   3. QuantumNeon_SniperConvex_Trio_Personal.set (Enum 17: Sniper Convex Trio, Risk 1.0%, Cap 4.0R, 6/6 yrs High-RR)
@@ -15,7 +15,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 MQ5_PATH = os.path.join(ROOT, "ea", "QuantumNeon", "Quantum Neon v1.23.mq5")
-PRESETS_DIR = os.path.join(ROOT, "presets")
+PRESETS_DIR = os.path.join(ROOT, "ea", "QuantumNeon", "presets")
 
 BASE = dict(
     InpStrategy=0,

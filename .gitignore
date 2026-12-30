@@ -12,3 +12,4 @@ research/lab/data/
 research/lab/phase9/data/
 research/lab/**/__pycache__/
 research/lab/**/*.pkl
+tmps/

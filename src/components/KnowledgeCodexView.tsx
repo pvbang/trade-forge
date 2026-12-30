@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Search, BookOpen, FileText, ArrowUpRight, ArrowLeft, Layers } from 'lucide-react';
+import { Search, BookOpen, FileText, ArrowUpRight, ArrowLeft } from 'lucide-react';
 import { KNOWLEDGE_MODULES, PDF_ARCHIVES } from '../data/knowledgeCodex';
 import type { KnowledgeDocSummary } from '../types/trading';
 
 interface KnowledgeCodexViewProps {
-  initialFilename: string | null;
-  onClearInitialFilename: () => void;
-  onLoadIndicatorOnChart: (indicatorId: string) => void;
+  initialFilename?: string | null;
+  onClearInitialFilename?: () => void;
 }
 
 /**
@@ -133,9 +132,8 @@ function SafeMarkdownRenderer({ markdown }: { markdown: string }) {
 }
 
 export default function KnowledgeCodexView({
-  initialFilename,
+  initialFilename = null,
   onClearInitialFilename,
-  onLoadIndicatorOnChart,
 }: KnowledgeCodexViewProps) {
   const [subMode, setSubMode] = useState<'curriculum' | 'library'>('curriculum');
   const [activeModuleId, setActiveModuleId] = useState<string>(KNOWLEDGE_MODULES[0].id);
@@ -184,7 +182,7 @@ export default function KnowledgeCodexView({
     if (initialFilename) {
       setSubMode('library');
       loadOriginalDocument(initialFilename);
-      onClearInitialFilename();
+      onClearInitialFilename?.();
     }
   }, [initialFilename, onClearInitialFilename]);
 
@@ -246,11 +244,7 @@ export default function KnowledgeCodexView({
             Structured Trading Knowledge Codex
           </h2>
           <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-            Complete taxonomy of all 60 source files cloned from{' '}
-            <span className="font-mono text-xs text-slate-800 dark:text-slate-200">
-              pvbang/trading-knowledge
-            </span>{' '}
-            (55 Vietnamese trading lectures + 5 institutional PDF manuals), reorganized into 7 progressive study modules with quantitative additions and executable Pine Script linkages.
+            Complete taxonomy of 60 trading research files (55 Vietnamese trading lectures + 5 institutional PDF manuals), reorganized into progressive study modules supporting Quantum Neon v1.23 strategy research.
           </p>
         </div>
 
@@ -353,16 +347,6 @@ export default function KnowledgeCodexView({
                       {lesson.title}
                     </h4>
                   </div>
-                  {lesson.linkedIndicatorId && (
-                    <button
-                      type="button"
-                      onClick={() => onLoadIndicatorOnChart(lesson.linkedIndicatorId!)}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 dark:bg-[#E5A93B] dark:text-slate-950 dark:hover:bg-[#d89b2d] whitespace-nowrap shrink-0"
-                    >
-                      <Layers className="h-3.5 w-3.5" />
-                      Test Indicator on Chart
-                    </button>
-                  )}
                 </div>
 
                 <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">

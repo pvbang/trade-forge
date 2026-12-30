@@ -79,7 +79,6 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'trading_mientrung_12.md',
           'trading_yoshi_18.md',
         ],
-        linkedIndicatorId: 'multi-factor-alpha-psychology',
       },
       {
         id: 'l-01-quant-risk',
@@ -101,7 +100,6 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'Martingale averaging down into a structural breakdown during macro news releases.',
         ],
         linkedFiles: ['trading_nnh_10.md', 'trading_mientrung_12.md'],
-        linkedIndicatorId: 'volatility-squeeze-rbs-matrix',
       },
     ],
   },
@@ -148,7 +146,6 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'trading_yoshi_13.md',
           'trading_yoshi_4.md',
         ],
-        linkedIndicatorId: 'orderflow-absorption-delta',
       },
     ],
   },
@@ -190,7 +187,6 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'trading_yoshi_17.md',
           'trading_exp_7.md',
         ],
-        linkedIndicatorId: 'kinetic-fvg-ote-sniper',
       },
     ],
   },
@@ -232,7 +228,6 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'trading_yoshi_12.md',
           'trading_mientrung_11.md',
         ],
-        linkedIndicatorId: 'apex-liquidity-reclaim',
       },
       {
         id: 'l-04-order-flow',
@@ -253,7 +248,6 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'Assuming high volume on a red candle always means bearish continuation — at major HTF demand, high volume with a long lower wick is bullish institutional absorption!',
         ],
         linkedFiles: ['trading_yoshi_9.md', 'trading_yoshi_18.md', 'trading_yoshi_13.md'],
-        linkedIndicatorId: 'orderflow-absorption-delta',
       },
     ],
   },
@@ -293,7 +287,6 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'trading_mientrung_6.md',
           'trading_mientrung_13.md',
         ],
-        linkedIndicatorId: 'volatility-squeeze-rbs-matrix',
       },
       {
         id: 'l-05-ob-fvg-pd',
@@ -320,7 +313,6 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'trading_exp_3.md',
           'trading_exp_4.md',
         ],
-        linkedIndicatorId: 'kinetic-fvg-ote-sniper',
       },
     ],
   },
@@ -363,7 +355,6 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'trading_yoshi_15.md',
           'trading_mientrung_4.md',
         ],
-        linkedIndicatorId: 'gold-po3-killzone-ribbon',
       },
     ],
   },
@@ -376,7 +367,7 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
       'End-to-end execution blueprints: 5-Step SMC Pipeline, 3-Factor Confluence, 1-Trade/Day BB+RBS Gold Strategy, Holding 100-Point Gold Trends, and Systematic Quantitative Evaluation.',
     sourceCount: 11,
     expertAdditionNote:
-      'Every playbook in this module has been distilled into executable, non-repainting Pine Script v5 indicators that you can test live on XAUUSD & Forex right inside AurumQuant.',
+      'Every playbook in this module has been distilled into systematic, non-repainting rules evaluated on 2021-2026 Exness real ticks inside Quantum Neon v1.23.',
     lessons: [
       {
         id: 'l-07-complete-playbooks',
@@ -411,7 +402,6 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'trading_mientrung_14.md',
           'trading_mientrung_15.md',
         ],
-        linkedIndicatorId: 'kinetic-fvg-ote-sniper',
       },
     ],
   },
@@ -421,10 +411,10 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
     title: 'Trading Miền Trung Master Synthesis: MSNR · OTE · BB(20,2) · Liquidity',
     vietnameseTitle: 'Tổng hợp Toàn bộ Trading Miền Trung (Tập 2–15) + Bộ lọc Định lượng SMC',
     subtitle:
-      'Complete operational synthesis of all 14 Trading Miền Trung volumes (Tập 2–15) unified with quantitative Premium/Discount, FVG, Order Block, and Reclaim Entry filters into a single non-repainting Pine Script v5 engine.',
+      'Complete operational synthesis of all 14 Trading Miền Trung volumes (Tập 2–15) unified with quantitative Premium/Discount, FVG, Order Block, and Reclaim Entry filters into structured non-repainting execution rules.',
     sourceCount: 18,
     expertAdditionNote:
-      'Directly powers the flagship "Trading Miền Trung — MSNR · OTE · Liquidity Pro" indicator with 7 orthogonal confluence pillars, touch-exhaustion tracking (max 1–2 touches), anti-BOS-trap FVG guard, and anti-knife-catching protection.',
+      'Synthesizes Trading Miền Trung principles with 7 orthogonal confluence pillars, touch-exhaustion tracking (max 1–2 touches), anti-BOS-trap FVG guard, and anti-knife-catching protection.',
     lessons: [
       {
         id: 'l-08-msnr-pending-structure',
@@ -455,7 +445,6 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'trading_yoshi_3.md',
           'trading_yoshi_8.md',
         ],
-        linkedIndicatorId: 'tmt-msnr-ote-confluence-pro',
       },
       {
         id: 'l-08-ote-bb-liquidity-confluence',
@@ -470,7 +459,7 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'Quy tắc #9 — Hội Tụ Bắt Buộc (Tập 13 & 15): Chỉ kích hoạt TMT BUY / TMT SELL khi tổng điểm hội tụ từ các trụ cột độc lập đạt >= 2 kèm nến xác nhận (Pin Bar, Engulfing, Doji+Engulfing hoặc Control-Shift).',
         ],
         actionableRules: [
-          'Bật chỉ báo "Trading Miền Trung — MSNR · OTE · Liquidity Pro" trên biểu đồ XAUUSD/Forex (M15/H1) và mở bảng Settings để tinh chỉnh Min Confluence (mặc định 2, tăng lên 3 cho kèo Sniper siêu chọn lọc).',
+          'Kết hợp bộ lọc đa khung và các vùng MSNR/OTE trong quá trình phân tích price action, luôn yêu cầu >= 2 trụ cột hội tụ độc lập trước khi kích hoạt vị thế.',
           'Khi thuận xu hướng Macro Bias EMA (Tập 14), cân nhắc chốt 50% tại 2.4R và kéo SL về hòa vốn để gồng phần còn lại theo sóng lớn thay vì cắt non.',
         ],
         commonTraps: [
@@ -490,7 +479,6 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'trading_exp_4.md',
           'trading_yoshi_11.md',
         ],
-        linkedIndicatorId: 'tmt-msnr-ote-confluence-pro',
       },
     ],
   },
@@ -503,7 +491,7 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
       'True causal 4-timeframe institutional ensemble (LTF + HTF1 4x + HTF2 16x + HTF3 Session/Daily) fusing all 55 knowledge documents and J.P. Morgan Quantitative Research into one mathematically proven zero-repaint directional engine.',
     sourceCount: 60,
     expertAdditionNote:
-      'Verified 100% prefix-invariant (0 mismatches across 301/301 causal cut-points), dual-engine parity (Resin & PineTS), and +0.333R average expectancy across 18 live markets (Gold, Silver, Crypto, Forex).',
+      'Verified 100% prefix-invariant (0 mismatches across 301/301 causal cut-points), causal multi-timeframe alignment principles applied across Gold, Indices, Forex, and Crypto.',
     lessons: [
       {
         id: 'l-09-five-pillar-consensus',
@@ -541,7 +529,6 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'trading_exp_13.md',
           'trading_nnh_9.md',
         ],
-        linkedIndicatorId: 'apex-omni-synthesis-engine',
       },
     ],
   },
@@ -554,7 +541,7 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
       'Synthesized laws from all 55 docs: stop forcing rigid 1:2/1:3 ratios — dynamically match Stop Loss & Take Profit to live MTF Trend, Structure, Liquidity Pools, Order Flow, Dealing Range, and Volatility Regime (no micro-scalping, SL/TP strictly capped <= 1.5).',
     sourceCount: 55,
     expertAdditionNote:
-      'Directly powers the upgraded Adaptive MTF TP/SL Engine inside every indicator, customizable per-indicator via the new TP / SL & R:R tab in Indicator Settings.',
+      'Core structural TP/SL and R:R adaptation principles studied during Quantum Neon v1.23 research.',
     lessons: [
       {
         id: 'l-10-adaptive-rr-matrix',
@@ -569,8 +556,8 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'Bối cảnh 4 — Ngược HTF / Gặp Tường Cung-Cầu HTF1 (Counter-HTF Defensive · 0.67R–1.35R): Khi vào lệnh ngược chiều HTF hoặc ngay trước mặt có tường Supply/Demand HTF1 chưa khai thác → chốt chặn ngay trước tường HTF1/FVG/EQ50, SL nới đệm chống quét nhưng KHÔNG BAO GIỜ để SL vượt quá 1.5× TP (R:R >= 0.67).',
         ],
         actionableRules: [
-          'Luôn mở tab "TP / SL & R:R" trong Cài đặt (Settings) của từng chỉ báo để tùy biến chế độ (Adaptive MTF / Structural Swing / Fixed R:R), giới hạn trần SL/TP (mặc định 1.5), sàn Min TP ATR chống scalp quá ngắn và bật/tắt R:R phòng thủ.',
-          'Sử dụng nút Bật/Tắt TP/SL và nút Bật/Tắt nhãn chữ tín hiệu ngay trên thanh chú thích biểu đồ (hoặc thanh Active Indicators bên phải) để giữ chart siêu sạch khi cần chỉ xem mũi tên tín hiệu.',
+          'Luôn xác định rõ cấu trúc SL bảo vệ (sau Swing/ATR) và mục tiêu TP/Chandelier runner tương ứng với chế độ biến động hiện tại trước khi vào lệnh.',
+          'Sử dụng công cụ Zones và Trade Replay trên Quantum Neon Command Center để kiểm tra trực quan điểm vào lệnh, Initial SL và đường chạy Exit/Trail trên nến real-tick.',
         ],
         commonTraps: [
           'Cố ép TP 1:3 đâm xuyên qua vùng Cung/Cầu HTF1 hoặc PDH/PDL khi đang đánh ngược sóng chính.',
@@ -588,7 +575,6 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'trading_exp_4.md',
           'trading_exp_10.md',
         ],
-        linkedIndicatorId: 'smc-mets-idm-ob-engine',
       },
     ],
   },
@@ -618,7 +604,7 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'Góc nhìn 6 — Không gian Đường chạy Sóng Dài: Đảm bảo phía trước không bị tường Cung/Cầu HTF1 chặn sát ngay trước mặt để đạt R:R bất đối xứng.',
         ],
         actionableRules: [
-          'Dùng nút "Certainty %: ON/OFF" trên thanh công cụ biểu đồ (hoặc biểu tượng % riêng cho từng chỉ báo ở bảng chú thích / Cài đặt → Style) để bật hoặc tắt hiển thị tỉ lệ % chắc chắn trực tiếp trên nến và hộp Entry.',
+          'Đối chiếu song song cả 6 góc nhìn độc lập (Xu hướng HTF, Định giá, Quét thanh khoản, VSA, Nén biến động và Đường chạy R:R) trước khi gồng sóng dài.',
           'Ưu tiên gồng sóng dài hạn trên các tín hiệu có độ chắc chắn >= 78% (đồng thuận 4–6/6 góc nhìn) và mở bảng Chi tiết Tín hiệu (Focused Signal) để đọc đầy đủ điểm số của từng góc nhìn.',
         ],
         commonTraps: [
@@ -639,7 +625,6 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
           'trading_nnh_8.md',
           'trading_nnh_9.md',
         ],
-        linkedIndicatorId: 'sovereign-macro-horizon-oracle',
       },
     ],
   },
