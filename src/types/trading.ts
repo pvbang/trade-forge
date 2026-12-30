@@ -53,10 +53,20 @@ export interface OhlcvResponse {
   latestBar: CandleBar | null;
 }
 
+export type StrategyGroupCode =
+  | 'FLAGSHIP'
+  | 'SNIPER'
+  | 'HYBRID'
+  | 'ATR_ADAPT'
+  | 'SWING_MULTI'
+  | 'LEGACY_SCALP';
+
 export interface Mt5Benchmark {
   sym: string;
   dep: number;
   risk: number;
+  cap?: number;
+  execMode?: number;
   trades: number;
   wr: number;
   rr: number;
@@ -67,9 +77,43 @@ export interface Mt5Benchmark {
   maxCl: number;
 }
 
+export interface Mt5FairCell {
+  sym: string;
+  fixedLot: number;
+  riskPct: number;
+  cap: number;
+  execMode: number;
+  trades: number;
+  wr: number;
+  rr: number;
+  pf: number;
+  netUsd: number;
+  retPct: number;
+  eqDdMaxUsd: number;
+  eqDdMaxPct: number;
+  eqDdRelPct: number;
+  calmar: number;
+  maxCl: number;
+  minlotPct: number;
+  avgHoldMin: number;
+  minMo: number;
+  critCnt: number;
+  execWarns: number;
+  marginCaps: number;
+  delayLog: string;
+}
+
+export interface Mt5FairBenchmark {
+  fixedLotUsed: number;
+  buckets: Record<string, Record<'d10' | 'd100' | 'drnd', Mt5FairCell>>;
+  pfRetentionPct: Record<string, number>;
+}
+
 export interface StrategyPeriodStats {
   n: number;
   tpd: number;
+  min_n_mo: number;
+  avg_hold_min: number;
   wr: number;
   rr: number;
   rr_sig: number;
@@ -81,9 +125,12 @@ export interface StrategyPeriodStats {
   calmar: number;
   max_cl: number;
   stag_d: number;
+  pos_m_pct: number;
   pos_yrs: number;
   is_net: number;
   oos_net: number;
+  corr_daily_penta: number;
+  corr_monthly_penta: number;
   years: Record<string, number>;
   year_n: Record<string, number>;
 }
@@ -92,17 +139,26 @@ export interface EaStrategyMeta {
   id: number;
   enum: string;
   name: string;
-  group: 'A' | 'B' | 'C' | 'D';
+  dropdownLabel: string;
+  group: StrategyGroupCode;
+  groupBadge: string;
+  groupOrder: number;
   groupName: string;
   engine: string;
   magic: string;
   defaultSym: string;
+  mt5Sym: string;
   supportedSyms: string[];
+  portable: boolean;
+  isMultiEngine: boolean;
   style: string;
   summary: string;
   mt5_2026: Mt5Benchmark | null;
+  mt5_fair: Mt5FairBenchmark | null;
   stats_1x: StrategyPeriodStats;
   stats_2x: StrategyPeriodStats;
+  stats_cap6_1x: StrategyPeriodStats | null;
+  stats_cap6_2x: StrategyPeriodStats | null;
 }
 
 export interface EaTrade {

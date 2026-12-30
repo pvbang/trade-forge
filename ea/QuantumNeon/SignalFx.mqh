@@ -415,26 +415,32 @@ string FxStratName()
 {
    switch(InpStrategy)
    {
-      case QN_STRAT_FLAGSHIP_PENTA:   return "Flagship Penta";
-      case QN_STRAT_FLAGSHIP_TRIO:    return "Flagship Trio";
-      case QN_STRAT_COMBO_SAFE:       return "ComboSafe Clean";
-      case QN_STRAT_HIWR_V2:          return "HiWR v2";
-      case QN_STRAT_REAPER_SAFE:      return "Reaper Safe";
-      case QN_STRAT_TITAN_H1:         return "Titan H1 Breakout";
-      case QN_STRAT_UBS_STRICT:       return "UBS-ATR Strict";
-      case QN_STRAT_UBS_ACTIVE:       return "UBS-ATR Active";
-      case QN_STRAT_H1_PIVOT_SCALPER: return "H1 Pivot Scalper";
-      case QN_STRAT_TRIPLE_PIVOT:     return "Triple Pivot Scalper";
-      case QN_STRAT_BREAKOUT_MATRIX:  return "Breakout Matrix";
-      case QN_STRAT_BREAKOUT_DUO:     return "Breakout Duo";
-      case QN_STRAT_TREND_PULLBACK:   return "Trend Pullback ATR";
-      case QN_STRAT_IRON_STOPS:       return "Iron Stops";
-      case QN_STRAT_IDX_MR_RSI2:      return "US Index D1 RSI(2) MR";
-      case QN_STRAT_CRYPTO_H4_CTA:    return "Crypto H4 Donchian CTA";
-      case QN_STRAT_GLOBAL_D1_CTA:    return "Global D1 Donchian CTA";
-      case QN_STRAT_SNIPER_CONVEX_TRIO:  return "Sniper Convex Trio";
+      // Group 1 — [FLAGSHIP] Intraday High-WR (0..5)
+      case QN_STRAT_FLAGSHIP_PENTA:      return "Flagship Penta";
+      case QN_STRAT_FLAGSHIP_TRIO:       return "Flagship Trio";
+      case QN_STRAT_COMBO_SAFE:          return "ComboSafe Clean";
+      case QN_STRAT_HIWR_V2:             return "HiWR v2";
+      case QN_STRAT_REAPER_SAFE:         return "Reaper Safe";
+      case QN_STRAT_TITAN_H1:            return "Titan H1 Breakout";
+      // Group 2 — [SNIPER] High-R:R Convex (6..7)
       case QN_STRAT_SNIPER_CONVEX_PENTA: return "Sniper Convex Penta";
+      case QN_STRAT_SNIPER_CONVEX_TRIO:  return "Sniper Convex Trio";
+      // Group 3 — [HYBRID] High-WR + High-RR (8)
       case QN_STRAT_APEX_HYBRID:         return "Apex Hybrid";
+      // Group 4 — [ATR-ADAPT] Volatility-Adaptive (9..10)
+      case QN_STRAT_UBS_STRICT:          return "UBS-ATR Strict";
+      case QN_STRAT_UBS_ACTIVE:          return "UBS-ATR Active";
+      // Group 5 — [SWING / MULTI] Long-Hold & Multi-Asset (11..15)
+      case QN_STRAT_IRON_STOPS:          return "Iron Stops";
+      case QN_STRAT_TREND_PULLBACK:      return "Trend Pullback ATR";
+      case QN_STRAT_IDX_MR_RSI2:         return "US Index D1 RSI(2) MR";
+      case QN_STRAT_CRYPTO_H4_CTA:       return "Crypto H4 Donchian CTA";
+      case QN_STRAT_GLOBAL_D1_CTA:       return "Global D1 Donchian CTA";
+      // Group 6 — [LEGACY / SCALP!] Legacy & Ultra-Short Scalping (16..19)
+      case QN_STRAT_BREAKOUT_DUO:        return "Breakout Duo";
+      case QN_STRAT_BREAKOUT_MATRIX:     return "Breakout Matrix";
+      case QN_STRAT_H1_PIVOT_SCALPER:    return "H1 Pivot Scalper";
+      case QN_STRAT_TRIPLE_PIVOT:        return "Triple Pivot Scalper";
    }
    return "Quantum Neon";
 }

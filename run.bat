@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
 chcp 65001 >nul 2>&1
-title Quantum Neon v1.23 — EA Command Center & Real-Tick Simulator
+title Quantum Neon v1.24 — EA Command Center & Real-Tick Simulator
 
 cd /d "%~dp0"
 
@@ -10,7 +10,7 @@ if "%APP_PORT%"=="" set "APP_PORT=3000"
 set "APP_URL=http://localhost:%APP_PORT%"
 
 echo ============================================================================
-echo   Quantum Neon v1.23 — EA Command Center ^& Real-Tick Visual Simulator
+echo   Quantum Neon v1.24 — EA Command Center ^& Real-Tick Visual Simulator
 echo   20 Strategies · 16 Exness Real-Tick Markets (2021-2026) · 6 MT5 Presets
 echo ============================================================================
 echo.
@@ -59,9 +59,9 @@ if "%NEED_INSTALL%"=="1" (
 )
 
 echo [4/5] Checking real-tick catalog & presets...
-if not exist "research\lab\phase9\data\v123_web_catalog.json" (
+if not exist "research\lab\phase9\data\v124_web_catalog.json" (
     echo       Building 20-strategy real-tick catalog...
-    python research\lab\phase9\scripts\qn_v123_engine_lab.py
+    python research\lab\phase9\scripts\qn_v124_engine_lab.py
 )
 echo       OK: Real-tick catalog & presets ready.
 

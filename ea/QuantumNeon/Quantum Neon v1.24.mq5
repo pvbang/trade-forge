@@ -1,60 +1,63 @@
 //+------------------------------------------------------------------+
-//| Quantum Neon v1.23.mq5 - Quantum Neon EA v1.23 (Multi-Asset MT5) |
-//| Production multi-strategy EA featuring 20 curated engines:       |
-//|  Group A (XAUUSD Flagship, 0..7):                                |
-//|   0: Flagship Penta (All-5 Max Profit: SuperCore+Reaper+Titan+UBS)[default]|
-//|   1: Flagship Trio (ComboSafe + Reaper Safe + Titan H1)          |
-//|   2: ComboSafe Clean (Core 3ch, Non-Scalp)                       |
-//|   3: HiWR v2 (Core 2ch, Low DD)                                  |
-//|   4: Reaper Safe (Multi-Pivot H1)                                |
-//|   5: Titan H1 Breakout (% Price, Low DD)                         |
-//|   6: UBS-ATR Strict (XAU, 6/6 Yrs, Low DD)                       |
-//|   7: UBS-ATR Active (XAU, Soft250, Zero Drought)                 |
-//|  Group B (Legacy & High-RR Swing, 8..13):                        |
-//|   8: H1 Pivot Scalper                                            |
-//|   9: Triple Pivot Scalper (H1/M30)                               |
-//|  10: Breakout Matrix (6 ch + F90)                                |
-//|  11: Breakout Duo (2 + 2 F90)                                    |
-//|  12: Trend Pullback ATR (H1/M15)                                 |
-//|  13: Iron Stops (Swing High-RR)                                  |
-//|  Group C (Phase 8 Multi-Asset Diversifiers, 14..16):             |
-//|  14: US Index D1 RSI(2) MR (USTEC/US500/US30, No BE)             |
-//|  15: Crypto H4 Donchian CTA (BTCUSD, Chandelier Trail)           |
-//|  16: Global D1 Donchian CTA (USTEC/BTCUSD, Chandelier Trail)     |
-//|  Group D (Phase 9 Sniper Convex High-RR Suite, 17..19):          |
-//|  17: Sniper Convex Trio (S1+S3+S5, 6/6 Yrs, Tight-SL/Ultra-TP)   |
-//|  18: Sniper Convex Penta (All-5 High-RR, 2.2/day, 1:8..16.5R)    |
-//|  19: Apex Hybrid (Flagship Penta + 0.5x Sniper Convex Trio)      |
+//| Quantum Neon v1.24.mq5 - Quantum Neon EA v1.24 (Multi-Asset MT5) |
+//| Production multi-strategy EA featuring 20 curated engines        |
+//| organized into 6 transparent operating groups (Enum 0..19):      |
+//|  Group 1 — [FLAGSHIP] Intraday High-WR (0..5):                   |
+//|   0: [FLAGSHIP] Penta — All-5 High-WR Core                       |
+//|   1: [FLAGSHIP] Trio — Core 3-Engine Balanced                    |
+//|   2: [FLAGSHIP] ComboSafe Clean (Core 3ch)                       |
+//|   3: [FLAGSHIP] HiWR v2 (Core 2ch, Low DD)                       |
+//|   4: [FLAGSHIP] Reaper Safe (Multi-Pivot H1)                     |
+//|   5: [FLAGSHIP] Titan H1 Breakout (% Price)                      |
+//|  Group 2 — [SNIPER] High-R:R Convex (6..7):                      |
+//|   6: [SNIPER] Convex Penta (5-Engine High-RR)                    |
+//|   7: [SNIPER] Convex Trio (3-Engine Balanced)                    |
+//|  Group 3 — [HYBRID] High-WR + High-RR (8):                       |
+//|   8: [HYBRID] Apex Hybrid (Penta + 0.5x Sniper Trio) (default)   |
+//|  Group 4 — [ATR-ADAPT] Volatility-Adaptive (9..10):              |
+//|   9: [ATR-ADAPT] UBS-ATR Strict (6/6 Yrs, Low DD)                |
+//|  10: [ATR-ADAPT] UBS-ATR Active (Soft250, Zero Drought)          |
+//|  Group 5 — [SWING / MULTI] Long-Hold & Multi-Asset (11..15):     |
+//|  11: [SWING] Iron Stops (XAU London Close, High-RR)              |
+//|  12: [SWING] Trend Pullback ATR (XAU H1/M15)                     |
+//|  13: [MULTI] US Index D1 RSI(2) MR (USTEC/US500/US30)            |
+//|  14: [MULTI] Crypto H4 Donchian CTA (BTCUSD)                     |
+//|  15: [MULTI] Global D1 Donchian CTA (USTEC/BTCUSD)               |
+//|  Group 6 — [LEGACY / SCALP!] Legacy & Ultra-Short Scalping(16..19)|
+//|  16: [LEGACY] Breakout Duo (2+2 F90)                             |
+//|  17: [LEGACY] Breakout Matrix (6ch+F90, High DD)                 |
+//|  18: [SCALP!] H1 Pivot Scalper (Avg 1m, Ping <5ms)               |
+//|  19: [SCALP!] Triple Pivot Scalper (Avg 47s, Ping <5ms)          |
 //| Hardened Live-VPS execution, Global BE+-aware PortfolioRiskCap,  |
 //| native MT5 news filter, CCanvas HUD (live/visual only).          |
 //+------------------------------------------------------------------+
 #property copyright "TradeForge"
-#property version   "1.23"
+#property version   "1.24"
 #property strict
-#property description "Quantum Neon v1.23 - Hardened Low-Latency Multi-Asset & Sniper Convex EA (20 curated strategies: Flagship Penta default + Phase 9 Sniper Convex Trio/Penta/Apex Hybrid, FTMO CE(S)T Guard, Single-Pass OnTick, Crash/Restart Recovery)."
+#property description "Quantum Neon v1.24 - Hardened Low-Latency Multi-Asset & Sniper Convex EA (20 curated strategies in 6 groups: [FLAGSHIP], [SNIPER], [HYBRID], [ATR-ADAPT], [SWING/MULTI], [LEGACY/SCALP!], FTMO CE(S)T Guard, Single-Pass OnTick, Crash/Restart Recovery)."
 
 enum ENUM_QN_STRATEGY
 {
-   QN_STRAT_FLAGSHIP_PENTA   = 0,  // Flagship Penta (All-5 Max Profit) (default)
-   QN_STRAT_FLAGSHIP_TRIO    = 1,  // Flagship Trio (ComboSafe+Reaper+Titan)
-   QN_STRAT_COMBO_SAFE       = 2,  // ComboSafe Clean (Core 3ch, Non-Scalp)
-   QN_STRAT_HIWR_V2          = 3,  // HiWR v2 (Core 2ch, Low DD)
-   QN_STRAT_REAPER_SAFE      = 4,  // Reaper Safe (Multi-Pivot H1)
-   QN_STRAT_TITAN_H1         = 5,  // Titan H1 Breakout (% Price, Low DD)
-   QN_STRAT_UBS_STRICT       = 6,  // UBS-ATR Strict (XAU, 6/6 Yrs, Low DD)
-   QN_STRAT_UBS_ACTIVE       = 7,  // UBS-ATR Active (XAU, Soft250, Zero Drought)
-   QN_STRAT_H1_PIVOT_SCALPER = 8,  // H1 Pivot Scalper
-   QN_STRAT_TRIPLE_PIVOT     = 9,  // Triple Pivot Scalper (H1/M30)
-   QN_STRAT_BREAKOUT_MATRIX  = 10, // Breakout Matrix (6 ch + F90)
-   QN_STRAT_BREAKOUT_DUO     = 11, // Breakout Duo (2 + 2 F90)
-   QN_STRAT_TREND_PULLBACK   = 12, // Trend Pullback ATR (H1/M15)
-   QN_STRAT_IRON_STOPS       = 13, // Iron Stops (Swing High-RR)
-   QN_STRAT_IDX_MR_RSI2      = 14, // US Index D1 RSI(2) MR (USTEC/US500/US30)
-   QN_STRAT_CRYPTO_H4_CTA    = 15, // Crypto H4 Donchian CTA (BTCUSD)
-   QN_STRAT_GLOBAL_D1_CTA    = 16, // Global D1 Donchian CTA (USTEC/BTCUSD)
-   QN_STRAT_SNIPER_CONVEX_TRIO  = 17, // Sniper Convex Trio (S1+S3+S5, 6/6 Yrs High-RR)
-   QN_STRAT_SNIPER_CONVEX_PENTA = 18, // Sniper Convex Penta (All-5 High-RR, 2.2/day)
-   QN_STRAT_APEX_HYBRID         = 19  // Apex Hybrid (Flagship Penta + 0.5x Sniper Trio)
+   QN_STRAT_FLAGSHIP_PENTA      = 0,  // [FLAGSHIP] Penta — All-5 High-WR Core
+   QN_STRAT_FLAGSHIP_TRIO       = 1,  // [FLAGSHIP] Trio — Core 3-Engine Balanced
+   QN_STRAT_COMBO_SAFE          = 2,  // [FLAGSHIP] ComboSafe Clean (Core 3ch)
+   QN_STRAT_HIWR_V2             = 3,  // [FLAGSHIP] HiWR v2 (Core 2ch, Low DD)
+   QN_STRAT_REAPER_SAFE         = 4,  // [FLAGSHIP] Reaper Safe (Multi-Pivot H1)
+   QN_STRAT_TITAN_H1            = 5,  // [FLAGSHIP] Titan H1 Breakout (% Price)
+   QN_STRAT_SNIPER_CONVEX_PENTA = 6,  // [SNIPER] Convex Penta (5-Engine High-RR)
+   QN_STRAT_SNIPER_CONVEX_TRIO  = 7,  // [SNIPER] Convex Trio (3-Engine Balanced)
+   QN_STRAT_APEX_HYBRID         = 8,  // [HYBRID] Apex Hybrid (Penta + 0.5x Sniper Trio) (default)
+   QN_STRAT_UBS_STRICT          = 9,  // [ATR-ADAPT] UBS-ATR Strict (6/6 Yrs, Low DD)
+   QN_STRAT_UBS_ACTIVE          = 10, // [ATR-ADAPT] UBS-ATR Active (Soft250, Zero Drought)
+   QN_STRAT_IRON_STOPS          = 11, // [SWING] Iron Stops (XAU London Close, High-RR)
+   QN_STRAT_TREND_PULLBACK      = 12, // [SWING] Trend Pullback ATR (XAU H1/M15)
+   QN_STRAT_IDX_MR_RSI2         = 13, // [MULTI] US Index D1 RSI(2) MR (USTEC/US500/US30)
+   QN_STRAT_CRYPTO_H4_CTA       = 14, // [MULTI] Crypto H4 Donchian CTA (BTCUSD)
+   QN_STRAT_GLOBAL_D1_CTA       = 15, // [MULTI] Global D1 Donchian CTA (USTEC/BTCUSD)
+   QN_STRAT_BREAKOUT_DUO        = 16, // [LEGACY] Breakout Duo (2+2 F90)
+   QN_STRAT_BREAKOUT_MATRIX     = 17, // [LEGACY] Breakout Matrix (6ch+F90, High DD)
+   QN_STRAT_H1_PIVOT_SCALPER    = 18, // [SCALP!] H1 Pivot Scalper (Avg 1m, Ping <5ms)
+   QN_STRAT_TRIPLE_PIVOT        = 19  // [SCALP!] Triple Pivot Scalper (Avg 47s, Ping <5ms)
 };
 
 enum ENUM_QN_LOT_MODE
@@ -76,7 +79,7 @@ enum ENUM_QN_TESTER_GMT
 };
 
 input group "=== STRATEGY ==="
-input ENUM_QN_STRATEGY InpStrategy = QN_STRAT_FLAGSHIP_PENTA; // Strategy
+input ENUM_QN_STRATEGY InpStrategy = QN_STRAT_APEX_HYBRID; // Strategy
 input group "=== LOT & RISK ==="
 input ENUM_QN_LOT_MODE InpLotMode = QN_LOT_RISK; // Lot sizing mode
 input double InpFixedLot = 0.01; // Fixed lot (Lot mode = Fixed)
@@ -271,26 +274,32 @@ string QN_StrategyName()
 {
    switch(InpStrategy)
    {
-      case QN_STRAT_FLAGSHIP_PENTA:   return "Flagship Penta";
-      case QN_STRAT_FLAGSHIP_TRIO:    return "Flagship Trio";
-      case QN_STRAT_COMBO_SAFE:       return "ComboSafe Clean";
-      case QN_STRAT_HIWR_V2:          return "HiWR v2";
-      case QN_STRAT_REAPER_SAFE:      return "Reaper Safe";
-      case QN_STRAT_TITAN_H1:         return "Titan H1 Breakout";
-      case QN_STRAT_UBS_STRICT:       return "UBS-ATR Strict";
-      case QN_STRAT_UBS_ACTIVE:       return "UBS-ATR Active";
-      case QN_STRAT_H1_PIVOT_SCALPER: return "H1 Pivot Scalper";
-      case QN_STRAT_TRIPLE_PIVOT:     return "Triple Pivot Scalper";
-      case QN_STRAT_BREAKOUT_MATRIX:  return "Breakout Matrix";
-      case QN_STRAT_BREAKOUT_DUO:     return "Breakout Duo";
-      case QN_STRAT_TREND_PULLBACK:   return "Trend Pullback ATR";
-      case QN_STRAT_IRON_STOPS:       return "Iron Stops";
-      case QN_STRAT_IDX_MR_RSI2:      return "US Index D1 RSI(2) MR";
-      case QN_STRAT_CRYPTO_H4_CTA:    return "Crypto H4 Donchian CTA";
-      case QN_STRAT_GLOBAL_D1_CTA:    return "Global D1 Donchian CTA";
-      case QN_STRAT_SNIPER_CONVEX_TRIO:  return "Sniper Convex Trio";
+      // Group 1 — [FLAGSHIP] Intraday High-WR (0..5)
+      case QN_STRAT_FLAGSHIP_PENTA:      return "Flagship Penta";
+      case QN_STRAT_FLAGSHIP_TRIO:       return "Flagship Trio";
+      case QN_STRAT_COMBO_SAFE:          return "ComboSafe Clean";
+      case QN_STRAT_HIWR_V2:             return "HiWR v2";
+      case QN_STRAT_REAPER_SAFE:         return "Reaper Safe";
+      case QN_STRAT_TITAN_H1:            return "Titan H1 Breakout";
+      // Group 2 — [SNIPER] High-R:R Convex (6..7)
       case QN_STRAT_SNIPER_CONVEX_PENTA: return "Sniper Convex Penta";
+      case QN_STRAT_SNIPER_CONVEX_TRIO:  return "Sniper Convex Trio";
+      // Group 3 — [HYBRID] High-WR + High-RR (8)
       case QN_STRAT_APEX_HYBRID:         return "Apex Hybrid";
+      // Group 4 — [ATR-ADAPT] Volatility-Adaptive (9..10)
+      case QN_STRAT_UBS_STRICT:          return "UBS-ATR Strict";
+      case QN_STRAT_UBS_ACTIVE:          return "UBS-ATR Active";
+      // Group 5 — [SWING / MULTI] Long-Hold & Multi-Asset (11..15)
+      case QN_STRAT_IRON_STOPS:          return "Iron Stops";
+      case QN_STRAT_TREND_PULLBACK:      return "Trend Pullback ATR";
+      case QN_STRAT_IDX_MR_RSI2:         return "US Index D1 RSI(2) MR";
+      case QN_STRAT_CRYPTO_H4_CTA:       return "Crypto H4 Donchian CTA";
+      case QN_STRAT_GLOBAL_D1_CTA:       return "Global D1 Donchian CTA";
+      // Group 6 — [LEGACY / SCALP!] Legacy & Ultra-Short Scalping (16..19)
+      case QN_STRAT_BREAKOUT_DUO:        return "Breakout Duo";
+      case QN_STRAT_BREAKOUT_MATRIX:     return "Breakout Matrix";
+      case QN_STRAT_H1_PIVOT_SCALPER:    return "H1 Pivot Scalper";
+      case QN_STRAT_TRIPLE_PIVOT:        return "Triple Pivot Scalper";
    }
    return "?";
 }
@@ -581,6 +590,7 @@ int OnInit()
 
    switch(InpStrategy)
    {
+      //--- Group 1: [FLAGSHIP] Intraday High-WR (0..5)
       case QN_STRAT_FLAGSHIP_PENTA:
          g_isTrio = true; g_isCore = true; g_isReaper = true; g_isTitan = true; g_isUbsAtr = true;
          g_ubsaActiveMode = false; // UBS-ATR Strict inside Penta: 6/6 yrs pos even @ Stress 2x, 0 drought via Core+Reaper+Titan
@@ -610,6 +620,27 @@ int OnInit()
          g_isTitan = true;
          if(!QN_TitanInit()) { Print("QN_INIT_FAIL titan init"); return INIT_FAILED; }
          break;
+
+      //--- Group 2: [SNIPER] High-R:R Convex (6..7)
+      case QN_STRAT_SNIPER_CONVEX_PENTA:
+         g_isSniper = true;
+         if(!QN_ScInit(SC_MODE_PENTA, 1.0)) { Print("QN_INIT_FAIL sniper convex penta init"); return INIT_FAILED; }
+         break;
+      case QN_STRAT_SNIPER_CONVEX_TRIO:
+         g_isSniper = true;
+         if(!QN_ScInit(SC_MODE_TRIO, 1.0)) { Print("QN_INIT_FAIL sniper convex trio init"); return INIT_FAILED; }
+         break;
+
+      //--- Group 3: [HYBRID] High-WR + High-RR (8)
+      case QN_STRAT_APEX_HYBRID:
+         g_isTrio = true; g_isCore = true; g_isReaper = true; g_isTitan = true; g_isUbsAtr = true; g_isSniper = true;
+         g_ubsaActiveMode = false;
+         BL_SetupSuperCore();
+         if(!QN_ReaperInit() || !QN_TitanInit() || !QN_UbsaInit() || !QN_ScInit(SC_MODE_TRIO, 0.50))
+         { QN_ReaperDeinit(); QN_TitanDeinit(); QN_UbsaDeinit(); QN_ScDeinit(); Print("QN_INIT_FAIL apex hybrid init"); return INIT_FAILED; }
+         break;
+
+      //--- Group 4: [ATR-ADAPT] Volatility-Adaptive (9..10)
       case QN_STRAT_UBS_STRICT:
          g_isUbsAtr = true; g_ubsaActiveMode = false;
          if(!QN_UbsaInit()) { Print("QN_INIT_FAIL ubs-strict init"); return INIT_FAILED; }
@@ -618,27 +649,15 @@ int OnInit()
          g_isUbsAtr = true; g_ubsaActiveMode = true;
          if(!QN_UbsaInit()) { Print("QN_INIT_FAIL ubs-active init"); return INIT_FAILED; }
          break;
-      case QN_STRAT_H1_PIVOT_SCALPER:
-         BL_UseHoggy = true; BL_HoggyReset();
-         break;
-      case QN_STRAT_TRIPLE_PIVOT:
-         BL_UseUbs = true; BL_UbsReset();
-         break;
-      case QN_STRAT_BREAKOUT_MATRIX:
-         g_isCore = true;
-         BL_SetupGoldAll();
-         break;
-      case QN_STRAT_BREAKOUT_DUO:
-         g_isCore = true;
-         BL_SetupComboSafe();
+
+      //--- Group 5: [SWING / MULTI] Long-Hold & Multi-Asset (11..15)
+      case QN_STRAT_IRON_STOPS:
+         g_isIron = true;
+         if(!QN_IronInit()) { Print("QN_INIT_FAIL iron init"); return INIT_FAILED; }
          break;
       case QN_STRAT_TREND_PULLBACK:
          g_isTrend = true;
          if(!QN_TrendInit()) { Print("QN_INIT_FAIL trend handles"); return INIT_FAILED; }
-         break;
-      case QN_STRAT_IRON_STOPS:
-         g_isIron = true;
-         if(!QN_IronInit()) { Print("QN_INIT_FAIL iron init"); return INIT_FAILED; }
          break;
       case QN_STRAT_IDX_MR_RSI2:
          g_isMa = true;
@@ -652,20 +671,21 @@ int OnInit()
          g_isMa = true;
          if(!QN_MaInit(MA_MODE_GLOBAL_D1_CTA)) { Print("QN_INIT_FAIL global d1 cta init"); return INIT_FAILED; }
          break;
-      case QN_STRAT_SNIPER_CONVEX_TRIO:
-         g_isSniper = true;
-         if(!QN_ScInit(SC_MODE_TRIO, 1.0)) { Print("QN_INIT_FAIL sniper convex trio init"); return INIT_FAILED; }
+
+      //--- Group 6: [LEGACY / SCALP!] Legacy & Ultra-Short Scalping (16..19)
+      case QN_STRAT_BREAKOUT_DUO:
+         g_isCore = true;
+         BL_SetupComboSafe();
          break;
-      case QN_STRAT_SNIPER_CONVEX_PENTA:
-         g_isSniper = true;
-         if(!QN_ScInit(SC_MODE_PENTA, 1.0)) { Print("QN_INIT_FAIL sniper convex penta init"); return INIT_FAILED; }
+      case QN_STRAT_BREAKOUT_MATRIX:
+         g_isCore = true;
+         BL_SetupGoldAll();
          break;
-      case QN_STRAT_APEX_HYBRID:
-         g_isTrio = true; g_isCore = true; g_isReaper = true; g_isTitan = true; g_isUbsAtr = true; g_isSniper = true;
-         g_ubsaActiveMode = false;
-         BL_SetupSuperCore();
-         if(!QN_ReaperInit() || !QN_TitanInit() || !QN_UbsaInit() || !QN_ScInit(SC_MODE_TRIO, 0.50))
-         { QN_ReaperDeinit(); QN_TitanDeinit(); QN_UbsaDeinit(); QN_ScDeinit(); Print("QN_INIT_FAIL apex hybrid init"); return INIT_FAILED; }
+      case QN_STRAT_H1_PIVOT_SCALPER:
+         BL_UseHoggy = true; BL_HoggyReset();
+         break;
+      case QN_STRAT_TRIPLE_PIVOT:
+         BL_UseUbs = true; BL_UbsReset();
          break;
    }
 
@@ -706,7 +726,7 @@ int OnInit()
    else if(g_dashAllowed || (InpShowSignals && CQNDash::AllowedNow())) EventSetTimer(QN_DASH_TIMER_SEC);
    else if(g_isCore) EventSetTimer(QN_CORE_HB_SEC);
 
-   PrintFormat("QN_INIT version=1.23 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% riskCap=%.1fR(global=%d) wkndClose=%d maxSpread=%d magic=%I64d channels=%d allowOverlap=%d hedging=%d news=%d(%d/%dm)",
+   PrintFormat("QN_INIT version=1.24 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% riskCap=%.1fR(global=%d) wkndClose=%d maxSpread=%d magic=%I64d channels=%d allowOverlap=%d hedging=%d news=%d(%d/%dm)",
                EnumToString(InpStrategy), EnumToString(InpLotMode), InpFixedLot, InpRiskPercent,
                g_qnRiskCapR, InpGlobalRiskCap ? 1 : 0, InpWeekendClose ? 1 : 0, InpMaxSpreadPoints, InpMagic, g_chCount, InpAllowOverlap ? 1 : 0,
                g_blIsHedging ? 1 : 0, InpNewsFilter ? 1 : 0, InpNewsBeforeMin, InpNewsAfterMin);

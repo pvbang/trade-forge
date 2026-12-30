@@ -1,17 +1,17 @@
 //+------------------------------------------------------------------+
 //| MultiAssetEngine.mqh — Phase 8 Validated Non-XAU Multi-Asset     |
 //| Engines (v1.21):                                                 |
-//|  1) Enum 14 (magic base+81): US Index D1 RSI(2) MR               |
+//|  1) Enum 13 (magic base+81): US Index D1 RSI(2) MR               |
 //|     Long-only D1 Close > EMA200 & Wilder RSI(2) <= 10 (shift 1)  |
 //|     SL = 2.0*ATR14(D1), TP = 1.5R (3.0*ATR14), NO BE, 5d hold    |
 //|     Validated on USTEC/US500/US30 (95-98% Stress-2x PF retention,|
 //|     100% 2D Plateau, PASS Lookahead, ~0.00 corr with XAU Trio).  |
-//|  2) Enum 15 (magic base+82): Crypto H4 Donchian(40) CTA          |
+//|  2) Enum 14 (magic base+82): Crypto H4 Donchian(40) CTA          |
 //|     24/7 H4 Close[1] > max(High[2..41]) / < min(Low[2..41])      |
 //|     SL = 2.5*ATR14(H4), NO TP cap, BE +1.0R, Chandelier 2.5*ATR  |
 //|     from +1.0R, 24h entry cooldown. Validated on BTCUSD (6/6     |
 //|     positive years even at 2.0x stress, 100% Plateau, PASS LA).  |
-//|  3) Enum 16 (magic base+83): Global D1 Donchian(20) CTA          |
+//|  3) Enum 15 (magic base+83): Global D1 Donchian(20) CTA          |
 //|     D1 Close[1] > max(High[2..21]) / < min(Low[2..21])           |
 //|     SL = 2.0*ATR14(D1), NO TP cap, BE +1.0R, Chandelier 2.5*ATR  |
 //|     from +1.0R, 48h entry cooldown. Validated on USTEC/BTCUSD.   |

@@ -367,7 +367,7 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
       'End-to-end execution blueprints: 5-Step SMC Pipeline, 3-Factor Confluence, 1-Trade/Day BB+RBS Gold Strategy, Holding 100-Point Gold Trends, and Systematic Quantitative Evaluation.',
     sourceCount: 11,
     expertAdditionNote:
-      'Every playbook in this module has been distilled into systematic, non-repainting rules evaluated on 2021-2026 Exness real ticks inside Quantum Neon v1.23.',
+      'Every playbook in this module has been distilled into systematic, non-repainting rules evaluated on 2021-2026 Exness real ticks inside Quantum Neon v1.24.',
     lessons: [
       {
         id: 'l-07-complete-playbooks',
@@ -541,7 +541,7 @@ export const KNOWLEDGE_MODULES: KnowledgeModule[] = [
       'Synthesized laws from all 55 docs: stop forcing rigid 1:2/1:3 ratios — dynamically match Stop Loss & Take Profit to live MTF Trend, Structure, Liquidity Pools, Order Flow, Dealing Range, and Volatility Regime (no micro-scalping, SL/TP strictly capped <= 1.5).',
     sourceCount: 55,
     expertAdditionNote:
-      'Core structural TP/SL and R:R adaptation principles studied during Quantum Neon v1.23 research.',
+      'Core structural TP/SL and R:R adaptation principles studied during Quantum Neon v1.24 research.',
     lessons: [
       {
         id: 'l-10-adaptive-rr-matrix',

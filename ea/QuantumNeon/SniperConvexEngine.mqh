@@ -12,9 +12,10 @@
 //|                   Chandelier 3.5*ATR15 Open Runner, 2h CD        |
 //|   S6 (magic +88): Dual H4+D1 10-Bar Brk -> Strict 1-Active-Pend  |
 //|                   Limit @ EMA20 (SL 0.25%, Pure 1:8, 3h exp,2hCD)|
-//|  Modes:                                                          |
-//|   SC_MODE_TRIO  (1): S1 + S3 + S5 (6/6 yrs pos even @ 2.0x)      |
-//|   SC_MODE_PENTA (2): S1 + S3 + S4 + S5 + S6 (2.2/day, +1397R)    |
+//|  Modes (v1.24 Enums 6..8):                                       |
+//|   SC_MODE_PENTA (2): Enum 6 — S1+S3+S4+S5+S6 (2.2/day, +1307R)   |
+//|   SC_MODE_TRIO  (1): Enum 7 — S1+S3+S5 (6/6 yrs pos even @ 2.0x) |
+//|   Apex Hybrid      : Enum 8 — Flagship Penta + 0.5x SC_MODE_TRIO |
 //+------------------------------------------------------------------+
 #ifndef QN_SNIPER_CONVEX_MQH
 #define QN_SNIPER_CONVEX_MQH

@@ -29,7 +29,7 @@ export default function PresetsManagerView({ onSimulatePreset }: PresetsManagerV
     <div className="flex flex-col gap-6">
       <div className="border-b border-[#DCE3ED] pb-4 dark:border-[#1D2636]">
         <h2 className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-[#E6ECF5]">
-          Quantum Neon v1.23 Production Presets &amp; MT5 Deployment
+          Quantum Neon v1.24 Production Presets &amp; MT5 Deployment
         </h2>
         <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600 dark:text-[#8A99B0]">
           All 6 audited UTF-16LE (BOM + CRLF) presets read live from <code className="font-mono text-slate-800 dark:text-slate-200">ea/QuantumNeon/presets/*.set</code>. Download exact MT5-ready files or launch any preset directly in the Real-Tick Simulator.
@@ -157,11 +157,11 @@ export default function PresetsManagerView({ onSimulatePreset }: PresetsManagerV
                 MT5 Model=4 Authoritative Production Checklist
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-[#8A99B0]">
-                This web simulator visualizes Quantum Neon v1.23 trade execution on 2021–2026 Exness real ticks, but it does <strong>not</strong> replace MetaTrader 5. Always validate final lot sizing, broker margin, and commission structure inside MT5 Strategy Tester before live deployment:
+                This web simulator visualizes Quantum Neon v1.24 trade execution on 2021–2026 Exness real ticks, but it does <strong>not</strong> replace MetaTrader 5. Always validate final lot sizing, broker margin, and commission structure inside MT5 Strategy Tester before live deployment:
               </p>
               <ul className="mt-3 space-y-2 text-xs text-slate-700 dark:text-slate-300">
                 {[
-                  'Copy ea/QuantumNeon/Quantum Neon v1.23.ex5 into <MT5 Data Folder>/MQL5/Experts/ and load any UTF-16LE preset from ea/QuantumNeon/presets/.',
+                  'Copy ea/QuantumNeon/Quantum Neon v1.24.ex5 into <MT5 Data Folder>/MQL5/Experts/ and load any UTF-16LE preset from ea/QuantumNeon/presets/.',
                   'Run Strategy Tester strictly with Model = Every tick based on real ticks (Model=4) and test both 100 ms and Random execution delay.',
                   'Verify broker filling mode (Exec.mqh automatically handles IOC / FOK / RETURN; e.g. Vantage XAUUSD+ uses IOC).',
                   'For Prop FTMO accounts, keep InpDailyLossPct=3.5, InpMaxDrawdownPct=7.5, InpWeekendClose=true, and InpNewsFilter=true (Native MT5 Calendar, 0 WebRequest).',

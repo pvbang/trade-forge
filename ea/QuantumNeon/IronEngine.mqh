@@ -11,7 +11,7 @@
 //|    lock profit >= +1.0R while keeping broker TP at 4.0R.         |
 //|  - Guards: digit-agnostic spread <= 0.05% of price, M30 gap >    |
 //|    2.5h guard, IRON_MAX_POS = 3, BE+-aware PortfolioRiskCap.     |
-//|  - Magic: base + 77 (zero collision across all 17 strategies).   |
+//|  - Magic: base + 77 (zero collision across all 20 strategies).   |
 //+------------------------------------------------------------------+
 #ifndef QN_IRON_MQH
 #define QN_IRON_MQH

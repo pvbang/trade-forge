@@ -244,7 +244,7 @@ export default function KnowledgeCodexView({
             Structured Trading Knowledge Codex
           </h2>
           <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-            Complete taxonomy of 60 trading research files (55 Vietnamese trading lectures + 5 institutional PDF manuals), reorganized into progressive study modules supporting Quantum Neon v1.23 strategy research.
+            Complete taxonomy of 60 trading research files (55 Vietnamese trading lectures + 5 institutional PDF manuals), reorganized into progressive study modules supporting Quantum Neon v1.24 strategy research.
           </p>
         </div>
 

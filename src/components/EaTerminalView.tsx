@@ -427,19 +427,26 @@ export default function EaTerminalView({
   const pageCount = Math.max(1, Math.ceil(filteredLedger.length / PAGE_SIZE));
   const pagedTrades = filteredLedger.slice(ledgerPage * PAGE_SIZE, (ledgerPage + 1) * PAGE_SIZE);
 
-  // Grouped strategy options A..D
+  // Grouped strategy options across the 6 v1.24 operating groups
   const groupedStrategies = useMemo(() => {
     const groups: Record<string, { label: string; items: EaStrategyMeta[] }> = {
-      A: { label: 'Group A · XAUUSD Flagship All-Weather', items: [] },
-      B: { label: 'Group B · Legacy & High-RR Swing', items: [] },
-      C: { label: 'Group C · Multi-Asset Diversifiers', items: [] },
-      D: { label: 'Group D · Phase 9 Sniper Convex Suite', items: [] },
+      FLAGSHIP: { label: '1 · [FLAGSHIP] Intraday High-WR (0–5)', items: [] },
+      SNIPER: { label: '2 · [SNIPER] High-R:R Convex (6–7)', items: [] },
+      HYBRID: { label: '3 · [HYBRID] High-WR + High-RR (8)', items: [] },
+      ATR_ADAPT: { label: '4 · [ATR-ADAPT] Volatility-Adaptive (9–10)', items: [] },
+      SWING_MULTI: { label: '5 · [SWING / MULTI] Long-Hold & Multi-Asset (11–15)', items: [] },
+      LEGACY_SCALP: { label: '6 · [LEGACY / SCALP!] Ping-Sensitive / High DD (16–19)', items: [] },
     };
     for (const s of strategies) {
       if (groups[s.group]) groups[s.group].items.push(s);
     }
-    return Object.values(groups);
+    return Object.values(groups).filter((g) => g.items.length > 0);
   }, [strategies]);
+
+  const sniperTrioStrat = useMemo(
+    () => strategies.find((s) => s.enum === 'QN_STRAT_SNIPER_CONVEX_TRIO'),
+    [strategies]
+  );
 
   // Monthly heatmap grid
   const monthlyGrid = useMemo(() => {
@@ -469,8 +476,8 @@ export default function EaTerminalView({
           <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
         </button>
 
-        {/* Strategy Selector (Enum 0..19) */}
-        <div className="relative min-w-[230px] flex-1 sm:max-w-[310px]">
+        {/* Strategy Selector (v1.24 6-Group Enum 0..19) */}
+        <div className="relative min-w-[260px] flex-1 sm:max-w-[360px]">
           <select
             aria-label="Select Quantum Neon Strategy"
             value={strategyId}
@@ -481,7 +488,7 @@ export default function EaTerminalView({
               <optgroup key={grp.label} label={grp.label}>
                 {grp.items.map((s) => (
                   <option key={s.id} value={s.id}>
-                    [{s.id}] {s.name} ({s.defaultSym})
+                    [{s.id}] {s.dropdownLabel || s.name} ({s.defaultSym})
                   </option>
                 ))}
               </optgroup>
@@ -630,13 +637,15 @@ export default function EaTerminalView({
               Switch to {backtest.recommendedSymbol || 'XAUUSD'}
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
-            <button
-              type="button"
-              onClick={() => onChangeStrategyId(17)}
-              className="rounded-md border border-[#DCE3ED] bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 dark:border-[#1D2636] dark:bg-[#11161F] dark:text-[#E6ECF5]"
-            >
-              Run Sniper Convex Trio (17) on {symbol}
-            </button>
+            {sniperTrioStrat && (
+              <button
+                type="button"
+                onClick={() => onChangeStrategyId(sniperTrioStrat.id)}
+                className="rounded-md border border-[#DCE3ED] bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 dark:border-[#1D2636] dark:bg-[#11161F] dark:text-[#E6ECF5]"
+              >
+                Run {sniperTrioStrat.name} ({sniperTrioStrat.id}) on {symbol}
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -815,8 +824,18 @@ export default function EaTerminalView({
                 <h3 className="font-display text-sm font-semibold text-slate-900 dark:text-[#E6ECF5]">
                   [{activeStrat.id}] {activeStrat.name}
                 </h3>
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600 dark:bg-[#1D2636] dark:text-[#8A99B0]">
-                  Group {activeStrat.group}
+                <span
+                  className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                    activeStrat.group === 'LEGACY_SCALP'
+                      ? 'bg-rose-500/15 text-rose-700 dark:text-rose-400'
+                      : activeStrat.group === 'FLAGSHIP'
+                        ? 'bg-amber-500/15 text-[#A67518] dark:text-[#D9A441]'
+                        : activeStrat.group === 'SNIPER' || activeStrat.group === 'HYBRID'
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                          : 'bg-slate-100 text-slate-600 dark:bg-[#1D2636] dark:text-[#8A99B0]'
+                  }`}
+                >
+                  {activeStrat.groupBadge || activeStrat.group}
                 </span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-[#8A99B0]">

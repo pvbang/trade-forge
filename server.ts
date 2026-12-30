@@ -403,7 +403,7 @@ async function startServer() {
       const ping = await bridge.call<{ pong: boolean; markets: number; strategies: number }>('ping');
       res.json({
         status: 'ok',
-        engine: 'Quantum Neon v1.23',
+        engine: 'Quantum Neon v1.24',
         markets: ping.markets,
         strategies: ping.strategies,
         workerReady: bridge.isReady(),
@@ -411,7 +411,7 @@ async function startServer() {
     } catch (err) {
       res.status(503).json({
         status: 'degraded',
-        engine: 'Quantum Neon v1.23',
+        engine: 'Quantum Neon v1.24',
         workerReady: false,
         error: err instanceof Error ? err.message : 'Worker unavailable',
       });
@@ -466,7 +466,7 @@ async function startServer() {
     try {
       const strategies = await bridge.call<Array<Record<string, unknown>>>('catalog');
       res.json({
-        version: 'v1.23',
+        version: 'v1.24',
         total: strategies.length,
         dataSource: 'Exness Real-Tick Engine (2021–2026) + MT5 Model=4 2026 Benchmarks',
         strategies,
@@ -602,7 +602,7 @@ async function startServer() {
   }
 
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Quantum Neon v1.23 Command Center running on http://0.0.0.0:${PORT}`);
+    console.log(`Quantum Neon v1.24 Command Center running on http://0.0.0.0:${PORT}`);
   });
 
   const cleanup = () => {

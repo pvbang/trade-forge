@@ -1,22 +1,23 @@
-"""Quantum Neon v1.23 — Persistent Real-Tick Python Bridge Worker (`qn_web_bridge.py`).
+"""Quantum Neon v1.24 — Persistent Real-Tick Python Bridge Worker (`qn_web_bridge.py`).
 
 Single-source quantitative backend for the Quantum Neon Web Command Center (`server.ts`).
 Serves:
   1. 16 local Exness real-tick markets (2021-2026) OHLCV across 1m/5m/15m/30m/1h/4h/1d
-  2. 20-strategy catalog (`v123_web_catalog.json`) + 48 precomputed real-tick trade ledgers
-  3. On-demand cross-asset real-tick Numba simulations for portable engines (Enums 12..18)
-     across all 16 local markets (Zero fabricated trades; XAUUSD-only portfolios return
-     an explicit `unsupportedOnSymbol: true` response on non-XAUUSD pairs).
+  2. 20-strategy catalog (`v124_web_catalog.json`, 6 groups Enum 0..19) + precomputed real-tick ledgers
+  3. On-demand cross-asset real-tick Numba simulations dispatched by symbolic `enum` name
+     (zero hardcoded integer strategy IDs; XAUUSD-only portfolios return explicit
+     `unsupportedOnSymbol: true` on non-XAUUSD pairs).
 
 Modes:
   python qn_web_bridge.py --worker    # Persistent JSON-lines RPC on stdin/stdout
-  python qn_web_bridge.py --selftest  # Run end-to-end self-test assertions
+  python qn_web_bridge.py --selftest  # Run end-to-end self-test & MQ5 contract assertions
 """
 import datetime as dt
 import json
 import math
 import os
 import pickle
+import re
 import sys
 import traceback
 from collections import OrderedDict
@@ -77,14 +78,29 @@ INTERVAL_TO_XAU_FILE = {
     "1d": "D1.parquet",
 }
 
-PORTABLE_CROSS_ASSET_IDS = {12, 13, 14, 15, 16, 17, 18}
+PORTABLE_CROSS_ASSET_ENUMS = {
+    "QN_STRAT_SNIPER_CONVEX_PENTA",
+    "QN_STRAT_SNIPER_CONVEX_TRIO",
+    "QN_STRAT_IRON_STOPS",
+    "QN_STRAT_TREND_PULLBACK",
+    "QN_STRAT_IDX_MR_RSI2",
+    "QN_STRAT_CRYPTO_H4_CTA",
+    "QN_STRAT_GLOBAL_D1_CTA",
+}
+
+SUGGESTED_PORTABLE_ENUMS = [
+    "QN_STRAT_SNIPER_CONVEX_TRIO",
+    "QN_STRAT_SNIPER_CONVEX_PENTA",
+    "QN_STRAT_IRON_STOPS",
+    "QN_STRAT_CRYPTO_H4_CTA",
+]
 
 # In-process caches (warm for the lifetime of the worker)
 _CATALOG = None
 _TRADES_CACHE = None
 _BARS_LRU = OrderedDict()  # (symbol, interval) -> dict of numpy arrays (ts_sec, o, h, l, c, vol, spread)
 _BARS_LRU_MAX = 48
-_SIM_LRU = OrderedDict()   # (sid, symbol, costMult) -> list[dict] normalized trades (ms)
+_SIM_LRU = OrderedDict()   # (enum_name, symbol, costMult, from_yr, to_yr) -> list[dict] normalized trades (ms)
 _SIM_LRU_MAX = 32
 _SUMMARIES_CACHE = None
 
@@ -92,7 +108,7 @@ _SUMMARIES_CACHE = None
 def _load_catalog():
     global _CATALOG
     if _CATALOG is None:
-        path = os.path.join(P9_DATA, "v123_web_catalog.json")
+        path = os.path.join(P9_DATA, "v124_web_catalog.json")
         with open(path, "r", encoding="utf-8") as f:
             _CATALOG = json.load(f)
     return _CATALOG
@@ -101,7 +117,7 @@ def _load_catalog():
 def _load_trades_cache():
     global _TRADES_CACHE
     if _TRADES_CACHE is None:
-        path = os.path.join(P9_DATA, "v123_trades_cache.pkl")
+        path = os.path.join(P9_DATA, "v124_trades_cache.pkl")
         with open(path, "rb") as f:
             _TRADES_CACHE = pickle.load(f)
     return _TRADES_CACHE
@@ -338,7 +354,7 @@ def handle_ohlcv(params):
 
 
 # ==============================================================================
-# CROSS-ASSET REAL-TICK ON-DEMAND SIMULATOR (PORTABLE ENGINES: ENUMS 12..18)
+# CROSS-ASSET REAL-TICK ON-DEMAND SIMULATOR (PORTABLE ENGINES: ENUMS 6, 7, 11..15)
 # ==============================================================================
 def _build_symbol_ctx(symbol):
     m5 = _load_bars_ms_dict(symbol, "M5")
@@ -461,7 +477,7 @@ def _build_iron_events(ctx):
 
 
 def _build_rsi2_mr_events(ctx):
-    """Enum 14: US Index D1 RSI(2) <= 10 Mean-Reversion (Long-only Close > EMA200, SL 2xATR_D1)."""
+    """Enum 13 (QN_STRAT_IDX_MR_RSI2): US Index D1 RSI(2) <= 10 Mean-Reversion (Long-only Close > EMA200, SL 2xATR_D1)."""
     d1 = ctx["d1"]
     td = d1["ts"]; cd = d1["c"]; hd = d1["h"]; ld = d1["l"]
     e200 = ema_mt5(cd, 200)
@@ -546,8 +562,8 @@ def _norm_raw_trade(t, default_comp="EA"):
     )
 
 
-def _run_ondemand_sim(sid, symbol, cost_mult, from_yr=2021, to_yr=2026):
-    key = (sid, symbol, cost_mult, from_yr, to_yr)
+def _run_ondemand_sim(enum_name, symbol, cost_mult, from_yr=2021, to_yr=2026):
+    key = (enum_name, symbol, cost_mult, from_yr, to_yr)
     if key in _SIM_LRU:
         _SIM_LRU.move_to_end(key)
         return _SIM_LRU[key]
@@ -563,7 +579,7 @@ def _run_ondemand_sim(sid, symbol, cost_mult, from_yr=2021, to_yr=2026):
         raise RuntimeError(f"No real-tick data found for {symbol}")
 
     bar_m15 = ctx["bar_ctx_m15"]
-    if sid in (17, 18):
+    if enum_name in ("QN_STRAT_SNIPER_CONVEX_TRIO", "QN_STRAT_SNIPER_CONVEX_PENTA"):
         ev_s1 = build_core_channel_events(ctx, 750, 0.30, 0.0, 0.05, 2500, mode_atr=0, trend_mode=0)
         ev_s3 = build_ghost_h1_events(ctx, n_older=24, n_newer=12, sl_pct=0.30, tp_r=10.0, exp_hrs=48)
         rb = _build_m1_rangebars(symbol, ctx["m5"]["ts"], ctx["d1_vol"], mult=0.15)
@@ -578,7 +594,7 @@ def _run_ondemand_sim(sid, symbol, cost_mult, from_yr=2021, to_yr=2026):
             "S3_GHostH1": _tag_comp(sim_events_p9(ev_s3, symbol, cost_mult, ec_s3, 2, 2 * HOUR, 0.0, 0, bar_m15, None, tick_cache), "S3_GHostH1"),
             "S5_Range15": _tag_comp(sim_events_p9(ev_s5, symbol, cost_mult, ec_s5, 2, 2 * HOUR, 0.0, 0, bar_m15, None, tick_cache), "S5_Range15"),
         }
-        if sid == 18:
+        if enum_name == "QN_STRAT_SNIPER_CONVEX_PENTA":
             ev_s4 = build_trend_events(ctx["m15"], ctx["h1"], ctx["h4"], ctx["d1"],
                                        htf_mode="dual_h4_d1", sess_lo=12, sess_hi=20,
                                        sl_buf_atr=0.25, require_reclaim_hl=True, sl_cap_pct=0.45)
@@ -588,23 +604,23 @@ def _run_ondemand_sim(sid, symbol, cost_mult, from_yr=2021, to_yr=2026):
             raw = simulate_multi_portfolio(sub, cap=6.0)["trades"]
         else:
             raw = simulate_multi_portfolio(sub, cap=4.0)["trades"]
-    elif sid == 13:
+    elif enum_name == "QN_STRAT_IRON_STOPS":
         ev = _build_iron_events(ctx)
         ec = exit_cfg(be_arm_r=1.5, be_lock_r=0.05, step2_r=2.5, lock2_r=1.0, tp_r_override=4.0)
         raw = _tag_comp(sim_events_p9(ev, symbol, cost_mult, ec, 1, 20 * HOUR, 0.0, 0, ctx["bar_ctx_h1"], None, tick_cache), "IronStops")
-    elif sid == 14:
+    elif enum_name == "QN_STRAT_IDX_MR_RSI2":
         ev = _build_rsi2_mr_events(ctx)
         ec = exit_cfg(tp_r_override=1.5)
         raw = _tag_comp(sim_events_p9(ev, symbol, cost_mult, ec, 1, DAY, 0.0, 0, ctx["bar_ctx_d1"], None, tick_cache), "RSI2_MR")
-    elif sid == 15:
+    elif enum_name == "QN_STRAT_CRYPTO_H4_CTA":
         ev = _build_donchian_cta_events(ctx["h4"], 4 * HOUR, lb=40, sl_atr_mult=2.5, max_hold_days=30)
         ec = exit_cfg(trail_start_r=1.0, trail_atr_mult=2.5, tp_r_override=0.0)
         raw = _tag_comp(sim_events_p9(ev, symbol, cost_mult, ec, 1, DAY, 0.0, 0, ctx["bar_ctx_h4"], None, tick_cache), "H4_Donch40")
-    elif sid == 16:
+    elif enum_name == "QN_STRAT_GLOBAL_D1_CTA":
         ev = _build_donchian_cta_events(ctx["d1"], DAY, lb=20, sl_atr_mult=2.0, max_hold_days=45)
         ec = exit_cfg(trail_start_r=1.0, trail_atr_mult=2.5, tp_r_override=0.0)
         raw = _tag_comp(sim_events_p9(ev, symbol, cost_mult, ec, 1, 2 * DAY, 0.0, 0, ctx["bar_ctx_d1"], None, tick_cache), "D1_Donch20")
-    elif sid == 12:
+    elif enum_name == "QN_STRAT_TREND_PULLBACK":
         ev = build_trend_events(ctx["m15"], ctx["h1"], ctx["h4"], ctx["d1"],
                                 htf_mode="h1_orig", sess_lo=12, sess_hi=20,
                                 sl_buf_atr=0.25, require_reclaim_hl=False, sl_cap_pct=1.0)
@@ -633,7 +649,7 @@ def _interpolate_15x(t1, t2):
     return out
 
 
-def _estimate_tp_price(sid, tr):
+def _estimate_tp_price(enum_name, tr):
     """Honest TP estimate for chart display (returns None if open-runner/no fixed TP)."""
     sub = tr.get("sub_engine", "")
     side = tr["side"]
@@ -645,11 +661,11 @@ def _estimate_tp_price(sid, tr):
         return round(ent + side * 8.0 * rsk, 5)
     if "S3_" in sub:
         return round(ent + side * 10.0 * rsk, 5)
-    if sid == 13:
+    if enum_name == "QN_STRAT_IRON_STOPS":
         return round(ent + side * 4.0 * rsk, 5)
-    if sid == 14:
+    if enum_name == "QN_STRAT_IDX_MR_RSI2":
         return round(ent + side * 1.5 * rsk, 5)
-    if sid == 5:
+    if enum_name == "QN_STRAT_TITAN_H1":
         return round(ent * (1.0 + side * 0.0033), 5)
     return None
 
@@ -692,6 +708,7 @@ def handle_backtest(params):
     cost_note = f"Exness Real Ticks · Cost Stress {cost_mult:.1f}×"
     sim_mode = "cached_exact"
 
+    enum_name = meta["enum"]
     raw_trades = None
     if cost_mult in (1.0, 2.0) and (sid, symbol, cost_mult) in tcache:
         raw_trades = tcache[(sid, symbol, cost_mult)]
@@ -699,23 +716,25 @@ def handle_backtest(params):
         raw_trades = _interpolate_15x(tcache[(sid, symbol, 1.0)], tcache[(sid, symbol, 2.0)])
         cost_note = "Exness Real Ticks · Stress 1.5× (interpolated from 1.0× & 2.0× tick ledgers)"
         sim_mode = "cached_interp_15x"
-    elif sid in PORTABLE_CROSS_ASSET_IDS:
-        raw_trades = _run_ondemand_sim(sid, symbol, cost_mult, from_yr, to_yr)
+    elif meta.get("portable") or enum_name in PORTABLE_CROSS_ASSET_ENUMS:
+        raw_trades = _run_ondemand_sim(enum_name, symbol, cost_mult, from_yr, to_yr)
         cost_note = f"Exness Real Ticks · On-Demand Cross-Asset Numba Simulation ({cost_mult:.1f}×)"
         sim_mode = "ondemand_realtick"
     else:
+        enum_to_id = {c["enum"]: c["id"] for c in catalog}
+        suggestions = [enum_to_id[e] for e in SUGGESTED_PORTABLE_ENUMS if e in enum_to_id]
         return dict(
             unsupportedOnSymbol=True,
             strategyId=sid,
             strategyName=meta["name"],
             symbol=symbol,
             recommendedSymbol=meta["defaultSym"],
-            portableSuggestions=[17, 18, 13, 15],
+            portableSuggestions=suggestions,
             message=(
                 f"{meta['name']} (Enum {sid}) is an XAUUSD-exclusive multi-engine portfolio calibrated specifically "
                 f"for Spot Gold microstructure. Switch to XAUUSD to inspect its exact 6-year real-tick ledger, "
-                f"or select a portable cross-asset engine (Enums 12–18 such as Sniper Convex Trio / Penta, Iron Stops, "
-                f"or Donchian CTA) to run a live real-tick simulation on {symbol}."
+                f"or select a portable cross-asset engine (Sniper Convex Trio/Penta, Iron Stops, Trend Pullback, "
+                f"or Multi-Asset CTA/MR) to run a live real-tick simulation on {symbol}."
             ),
             mt5Reference=meta.get("mt5_2026"),
         )
@@ -844,7 +863,7 @@ def handle_backtest(params):
             entryPrice=t["entry"],
             exitPrice=t["exit"],
             stopLoss=t["sl_init"],
-            takeProfitEst=_estimate_tp_price(sid, t),
+            takeProfitEst=_estimate_tp_price(enum_name, t),
             riskDist=t["risk"],
             rMultiple=round(r, 3),
             pnlUsd=round(pnl_usd, 2),
@@ -984,10 +1003,19 @@ def run_worker():
 
 
 def run_selftest():
-    print("=== qn_web_bridge.py SELFTEST ===", flush=True)
+    print("=== qn_web_bridge.py v1.24 SELFTEST ===", flush=True)
     cat = dispatch("catalog", {})
     assert len(cat) == 20, f"Expected 20 strategies, got {len(cat)}"
-    print(f"[PASS] catalog: {len(cat)} strategies loaded", flush=True)
+
+    # Contract check against Quantum Neon v1.24.mq5
+    mq5_p = os.path.join(os.path.dirname(os.path.dirname(_LAB)), "ea", "QuantumNeon", "Quantum Neon v1.24.mq5")
+    src = open(mq5_p, "r", encoding="utf-8").read()
+    m = re.search(r"enum\s+ENUM_QN_STRATEGY\s*\{(.*?)\};", src, re.S)
+    assert m, "ENUM_QN_STRATEGY missing in v1.24.mq5"
+    mq5_enums = {int(em.group(2)): em.group(1) for em in re.finditer(r"(QN_STRAT_\w+)\s*=\s*(\d+)", m.group(1))}
+    for c in cat:
+        assert mq5_enums[c["id"]] == c["enum"], f"Contract drift at {c['id']}: {c['enum']} != {mq5_enums[c['id']]}"
+    print(f"[PASS] catalog: {len(cat)} strategies loaded & 100% matched against Quantum Neon v1.24.mq5", flush=True)
 
     sums = dispatch("summaries", {})
     assert len(sums) == 16, f"Expected 16 market summaries, got {len(sums)}"
@@ -1002,34 +1030,36 @@ def run_selftest():
             assert bars[i]["time"] > bars[i - 1]["time"], "Non-monotonic bar time"
         print(f"[PASS] ohlcv {sym} {tf}: {len(bars)} bars (range {bars[0]['time']}..{bars[-1]['time']})", flush=True)
 
-    for sid, sym, cm in [(0, "XAUUSD", 1.0), (17, "XAUUSD", 2.0), (18, "XAUUSD", 1.0), (14, "USTEC", 1.0), (15, "BTCUSD", 1.0)]:
+    # New v1.24 enum IDs: 0=Flagship Penta, 6=Sniper Penta, 7=Sniper Trio, 8=Apex Hybrid, 13=Index MR, 14=Crypto H4 CTA
+    for sid, sym, cm in [(0, "XAUUSD", 1.0), (6, "XAUUSD", 1.0), (7, "XAUUSD", 2.0), (8, "XAUUSD", 1.0), (13, "USTEC", 1.0), (14, "BTCUSD", 1.0)]:
         r = dispatch("backtest", {"strategyId": sid, "symbol": sym, "costMult": cm, "fromYear": 2021, "toYear": 2026})
         assert not r["unsupportedOnSymbol"]
         assert r["metrics"]["trades"] > 0
         assert r["trades"][0]["entryTime"] < 2_000_000_000
-        print(f"[PASS] cached backtest Enum {sid:2d} {sym:6s} {cm:.1f}x: n={r['metrics']['trades']} NetR={r['metrics']['netR']:+.1f} PF={r['metrics']['profitFactor']:.2f}", flush=True)
+        print(f"[PASS] cached backtest Enum {sid:2d} ({cat[sid]['name']:22s}) {sym:6s} {cm:.1f}x: n={r['metrics']['trades']} NetR={r['metrics']['netR']:+.1f} PF={r['metrics']['profitFactor']:.2f}", flush=True)
 
-    # Test 1.5x interpolated
-    r15 = dispatch("backtest", {"strategyId": 17, "symbol": "XAUUSD", "costMult": 1.5, "fromYear": 2021, "toYear": 2026})
+    # Test 1.5x interpolated (Enum 7 = Sniper Convex Trio)
+    r15 = dispatch("backtest", {"strategyId": 7, "symbol": "XAUUSD", "costMult": 1.5, "fromYear": 2021, "toYear": 2026})
     assert r15["simMode"] == "cached_interp_15x" and r15["metrics"]["trades"] > 0
-    print(f"[PASS] interp 1.5x Enum 17 XAUUSD: NetR={r15['metrics']['netR']:+.1f}", flush=True)
+    print(f"[PASS] interp 1.5x Enum 7 (Sniper Trio) XAUUSD: NetR={r15['metrics']['netR']:+.1f}", flush=True)
 
-    # Test on-demand cross-asset real-tick simulation (Enum 17 on BTCUSD, Enum 13 on EURUSD)
-    r_btc17 = dispatch("backtest", {"strategyId": 17, "symbol": "BTCUSD", "costMult": 1.0, "fromYear": 2021, "toYear": 2026})
-    assert r_btc17["simMode"] == "ondemand_realtick" and r_btc17["metrics"]["trades"] > 50
-    print(f"[PASS] on-demand real-tick Enum 17 BTCUSD: n={r_btc17['metrics']['trades']} NetR={r_btc17['metrics']['netR']:+.1f} PF={r_btc17['metrics']['profitFactor']:.2f}", flush=True)
+    # Test on-demand cross-asset real-tick simulation (Enum 7 Sniper Trio on BTCUSD, Enum 11 Iron Stops on EURUSD)
+    r_btc7 = dispatch("backtest", {"strategyId": 7, "symbol": "BTCUSD", "costMult": 1.0, "fromYear": 2021, "toYear": 2026})
+    assert r_btc7["simMode"] == "ondemand_realtick" and r_btc7["metrics"]["trades"] > 50
+    print(f"[PASS] on-demand real-tick Enum 7 BTCUSD: n={r_btc7['metrics']['trades']} NetR={r_btc7['metrics']['netR']:+.1f} PF={r_btc7['metrics']['profitFactor']:.2f}", flush=True)
 
-    r_eu13 = dispatch("backtest", {"strategyId": 13, "symbol": "EURUSD", "costMult": 1.0, "fromYear": 2021, "toYear": 2026})
-    assert r_eu13["simMode"] == "ondemand_realtick" and r_eu13["metrics"]["trades"] > 20
-    print(f"[PASS] on-demand real-tick Enum 13 EURUSD: n={r_eu13['metrics']['trades']} NetR={r_eu13['metrics']['netR']:+.1f} PF={r_eu13['metrics']['profitFactor']:.2f}", flush=True)
+    r_eu11 = dispatch("backtest", {"strategyId": 11, "symbol": "EURUSD", "costMult": 1.0, "fromYear": 2021, "toYear": 2026})
+    assert r_eu11["simMode"] == "ondemand_realtick" and r_eu11["metrics"]["trades"] > 20
+    print(f"[PASS] on-demand real-tick Enum 11 (Iron Stops) EURUSD: n={r_eu11['metrics']['trades']} NetR={r_eu11['metrics']['netR']:+.1f} PF={r_eu11['metrics']['profitFactor']:.2f}", flush=True)
 
     # Test unsupported XAUUSD-only on EURUSD
     r_unsup = dispatch("backtest", {"strategyId": 0, "symbol": "EURUSD", "costMult": 1.0})
     assert r_unsup["unsupportedOnSymbol"] is True
-    print("[PASS] unsupportedOnSymbol guard for Enum 0 on EURUSD", flush=True)
+    assert r_unsup["portableSuggestions"] == [7, 6, 11, 14], f"Unexpected suggestions: {r_unsup['portableSuggestions']}"
+    print("[PASS] unsupportedOnSymbol guard for Enum 0 on EURUSD (suggestions=[7, 6, 11, 14])", flush=True)
 
     # Verify strict JSON serialization (no NaN/Inf)
-    json.dumps(r_btc17, allow_nan=False)
+    json.dumps(r_btc7, allow_nan=False)
     print("=== ALL SELFTESTS PASSED ===", flush=True)
 
 
