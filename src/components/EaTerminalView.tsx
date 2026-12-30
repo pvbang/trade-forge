@@ -427,7 +427,7 @@ export default function EaTerminalView({
   const pageCount = Math.max(1, Math.ceil(filteredLedger.length / PAGE_SIZE));
   const pagedTrades = filteredLedger.slice(ledgerPage * PAGE_SIZE, (ledgerPage + 1) * PAGE_SIZE);
 
-  // Grouped strategy options across the 6 v1.25 operating groups
+  // Grouped strategy options across the 6 v1.26 operating groups
   const groupedStrategies = useMemo(() => {
     const groups: Record<string, { label: string; items: EaStrategyMeta[] }> = {
       HYBRID: { label: '1 · [HYBRID] Apex Hybrid Default (0)', items: [] },
@@ -476,7 +476,7 @@ export default function EaTerminalView({
           <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
         </button>
 
-        {/* Strategy Selector (v1.25 6-Group Enum 0..19) */}
+        {/* Strategy Selector (v1.26 6-Group Enum 0..19) */}
         <div className="relative min-w-[260px] flex-1 sm:max-w-[360px]">
           <select
             aria-label="Select Quantum Neon Strategy"

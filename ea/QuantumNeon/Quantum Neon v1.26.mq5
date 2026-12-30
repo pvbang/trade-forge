@@ -1,5 +1,5 @@
 //+------------------------------------------------------------------+
-//| Quantum Neon v1.25.mq5 - Quantum Neon EA v1.25 (Multi-Asset MT5) |
+//| Quantum Neon v1.26.mq5 - Quantum Neon EA v1.26 (Multi-Asset MT5) |
 //| Production multi-strategy EA featuring 20 curated engines        |
 //| organized into 6 transparent operating groups (Enum 0..19):      |
 //|  Group 1 — [HYBRID] High-WR + High-RR (0, default):              |
@@ -32,9 +32,9 @@
 //| Global BE+-aware PortfolioRiskCap, native MT5 news filter, HUD.  |
 //+------------------------------------------------------------------+
 #property copyright "TradeForge"
-#property version   "1.25"
+#property version   "1.26"
 #property strict
-#property description "Quantum Neon v1.25 - Hardened Low-Latency Multi-Asset & Sniper Convex EA (Enum 0 = Apex Hybrid default, 20 curated strategies in 6 groups, Algorithmic All-Year HolidayGuard & Early-Close Protection, FTMO CE(S)T Guard, Single-Pass OnTick)."
+#property description "Quantum Neon v1.26 - Hardened Low-Latency Multi-Asset & Sniper Convex EA (Enum 0 = Apex Hybrid default, 20 curated strategies in 6 groups, Algorithmic All-Year HolidayGuard, Hard Same-Dir Trade-Idea Risk Cap, FTMO CE(S)T Guard, Single-Pass OnTick)."
 
 enum ENUM_QN_STRATEGY
 {
@@ -94,6 +94,7 @@ input int InpMaxTotalPos = 0; // Max total open positions of whole EA at once (0
 input bool InpAllowOverlap = true; // Allow overlapping / same-price stacked orders (false = block stacking)
 input double InpPortfolioRiskCap = 0.0; // Max concurrent portfolio risk in R (0 = off)
 input bool InpGlobalRiskCap = false; // Share RiskCap across ALL symbols/charts (multi-pair mode)
+input double InpMaxSameDirRiskPct = 0.0; // Max same-direction Open(non-BE)+Pending risk % (0 = off, e.g. 0.85 FTMO Funded)
 input group "=== NEWS FILTER ==="
 input bool InpNewsFilter = true; // Enable native MT5 news filter (pause entries & cancel pendings near news)
 input ENUM_QN_NEWS_IMPACT InpNewsImpact = QN_NEWS_HIGH_ONLY; // News impact level
@@ -481,7 +482,13 @@ void QN_GuardUpdate(datetime now, double equity)
       if(g_peakEq <= 0.0 || (equity - g_peakEq) / g_peakEq >= 0.001) g_guardDirty = true;
       g_peakEq = equity;
    }
-   if(equity < g_dayMinEq || g_dayMinEq <= 0.0) g_dayMinEq = equity;
+   if(equity < g_dayMinEq || g_dayMinEq <= 0.0)
+   {
+      bool newLow = (g_dayMinEq > 0.0 && equity < g_dayMinEq);
+      g_dayMinEq = equity;
+      if(g_blIsTester && newLow && g_snap.valid && !g_snap.dirty && g_snap.ownPosTotal > 0)
+         BL_TesterSampleAudit(false);
+   }
    double dailyLoss = (g_dayStartEq > 0.0) ? 100.0 * (g_dayStartEq - equity) / g_dayStartEq : 0.0;
    double dailyDdNow = (g_dayStartEq > 0.0) ? 100.0 * (g_dayStartEq - g_dayMinEq) / g_dayStartEq : 0.0;
    if(dailyDdNow > g_worstDailyDdPct) g_worstDailyDdPct = dailyDdNow;
@@ -593,6 +600,7 @@ int OnInit()
    g_blRiskPct = InpRiskPercent;
    g_blMaxTotalPos = MathMax(0, InpMaxTotalPos);
    g_blAllowOverlap = InpAllowOverlap;
+   g_blMaxSameDirRiskPct = MathMax(0.0, InpMaxSameDirRiskPct);
    // Fail-closed until Prop-Firm Guard state loads on live accounts
    g_blAllowEntries = (g_blIsTester || (InpDailyLossPct <= 0.0 && InpMaxDrawdownPct <= 0.0));
 
@@ -752,9 +760,9 @@ int OnInit()
    else if(g_dashAllowed || (InpShowSignals && CQNDash::AllowedNow())) EventSetTimer(QN_DASH_TIMER_SEC);
    else if(g_isCore || InpWeekendClose || InpHolidayGuard) EventSetTimer(QN_CORE_HB_SEC);
 
-   PrintFormat("QN_INIT version=1.25 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% riskCap=%.1fR(global=%d) wkndClose=%d holGuard=%d maxSpread=%d magic=%I64d channels=%d allowOverlap=%d hedging=%d news=%d(%d/%dm)",
+   PrintFormat("QN_INIT version=1.26 strategy=%s lotMode=%s fixedLot=%.2f risk=%.2f%% riskCap=%.1fR(global=%d) sameDirCap=%.2f%% wkndClose=%d holGuard=%d maxSpread=%d magic=%I64d channels=%d allowOverlap=%d hedging=%d news=%d(%d/%dm)",
                EnumToString(InpStrategy), EnumToString(InpLotMode), InpFixedLot, InpRiskPercent,
-               g_qnRiskCapR, InpGlobalRiskCap ? 1 : 0, InpWeekendClose ? 1 : 0, InpHolidayGuard ? 1 : 0, InpMaxSpreadPoints, InpMagic, g_chCount, InpAllowOverlap ? 1 : 0,
+               g_qnRiskCapR, InpGlobalRiskCap ? 1 : 0, g_blMaxSameDirRiskPct, InpWeekendClose ? 1 : 0, InpHolidayGuard ? 1 : 0, InpMaxSpreadPoints, InpMagic, g_chCount, InpAllowOverlap ? 1 : 0,
                g_blIsHedging ? 1 : 0, InpNewsFilter ? 1 : 0, InpNewsBeforeMin, InpNewsAfterMin);
    if(!g_blIsHedging && (BL_UseHoggy || BL_UseUbs || g_isCore || g_isTrio || g_isReaper || g_isUbsAtr || g_isSniper))
       Print("QN WARN Netting account detected: multi-slot strategies require Hedging for independent per-slot SL/trailing; limiting to 1 active order/position per direction.");
@@ -764,8 +772,10 @@ int OnInit()
 void OnDeinit(const int reason)
 {
    if(g_blIsTester)
-      PrintFormat("QN_TESTER_GUARD worstDailyEqDD=%.2f%% ($%.2f) maxPeakEqDD=%.2f%% dayLockHits=%d stopped=%d holBlkDays=%d holFlats=%d",
-                  g_worstDailyDdPct, g_worstDailyDdUsd, g_maxPeakDdPct, g_dailyLockHits, g_stopped ? 1 : 0, g_holBlockDays, g_holFlattenHits);
+      PrintFormat("QN_TESTER_GUARD worstDailyEqDD=%.2f%% ($%.2f) maxPeakEqDD=%.2f%% dayLockHits=%d stopped=%d holBlkDays=%d holFlats=%d peakReqDay=%d totalReqs=%d maxSimulOrd=%d peakOpenSameDir=%.2f%% peakCommitSameDir=%.2f%% oppHedgeEntries=%d",
+                  g_worstDailyDdPct, g_worstDailyDdUsd, g_maxPeakDdPct, g_dailyLockHits, g_stopped ? 1 : 0,
+                  g_holBlockDays, g_holFlattenHits, g_blTesterPeakReqDay, g_blTesterTotalReqs,
+                  g_blTesterMaxSimulOrd, g_blTesterPeakOpenSameDirPct, g_blTesterPeakCommitSameDirPct, g_blTesterOppHedgeEntries);
    EventKillTimer();
    BL_VirtFlushPersist();
    if(g_guardDirty) { QN_GuardSave(true); g_guardDirty = false; }
@@ -977,6 +987,7 @@ void OnTick()
    // Cancel resting pendings immediately whenever ActiveRiskR >= InpPortfolioRiskCap
    // (Hoggy handles riskCapBlk inside BL_HoggyTick so setups cool down cleanly).
    if(!BL_UseHoggy) QN_CancelPendingsAtRiskCap(now);
+   BL_TrimExcessSameDirRiskPendings(now);
 
    BL_TrimExcessPendingMargin(now);
 

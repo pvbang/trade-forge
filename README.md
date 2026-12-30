@@ -1,31 +1,31 @@
-# Trade-Forge — Quantum Neon v1.25 EA & Real-Tick Command Center
+# Trade-Forge — Quantum Neon v1.26 EA & Real-Tick Command Center
 
-**Production MetaTrader 5 Multi-Strategy / Multi-Asset & Sniper Convex Expert Advisor (`Quantum Neon v1.25`), 16-Market Real-Tick Quant Lab (`2021–2026`), Algorithmic All-Year `HolidayGuard`, Apples-to-Apples MT5 `Model=4` Benchmark Suite, and Interactive Web EA Command Center.**
+**Production MetaTrader 5 Multi-Strategy / Multi-Asset & Sniper Convex Expert Advisor (`Quantum Neon v1.26`), 16-Market Real-Tick Quant Lab (`2021–2026`), Algorithmic All-Year `HolidayGuard`, Hard `<1%` Trade-Idea Risk Guard (`InpMaxSameDirRiskPct`), Apples-to-Apples MT5 `Model=4` Benchmark Suite, and Interactive Web EA Command Center.**
 
-[![MetaTrader 5](https://img.shields.io/badge/MetaTrader_5-Quantum_Neon_v1.25-D9A441?style=flat-square)](QUANTUM_NEON.md)
+[![MetaTrader 5](https://img.shields.io/badge/MetaTrader_5-Quantum_Neon_v1.26-D9A441?style=flat-square)](QUANTUM_NEON.md)
 [![Strategies](https://img.shields.io/badge/Strategies-20_in_6_Groups_(Enum_0..19)-10B981?style=flat-square)](QUANTUM_NEON.md)
-[![MT5 Benchmark](https://img.shields.io/badge/MT5_Model%3D4-FTMO_%24100K_Wknd%3D0-38BDF8?style=flat-square)](research/lab/phase10/results/v125_ftmo_100k_shootout.txt)
+[![MT5 Benchmark](https://img.shields.io/badge/MT5_Model%3D4-FTMO_2--Stage_%24100K-38BDF8?style=flat-square)](research/lab/phase10/results/v126_ftmo_2stage_research.txt)
 [![React + Vite](https://img.shields.io/badge/Web_Simulator-React_19_+_Lightweight_Charts_v5-2962FF?style=flat-square)](src/)
 
 Trade-Forge unifies three tightly coupled layers into a single repository:
 
-1. **Production MQL5 Expert Advisor (`ea/QuantumNeon/`):** `Quantum Neon v1.25` — 20 curated strategies organized into **6 transparent operating groups** (`[HYBRID]`, `[FLAGSHIP]`, `[SNIPER]`, `[ATR-ADAPT]`, `[SWING / MULTI]`, `[LEGACY / SCALP!]`, `ENUM_QN_STRATEGY 0..19`), default = **`[HYBRID] Apex Hybrid (Enum 0)`**, 22 commercial inputs, **Algorithmic All-Year `HolidayGuard.mqh` (`2020..2099`, zero year hardcoding, O(1) UTC-day cache, 24/7 Crypto exemption)**, **2 streamlined audited UTF-16LE presets** (`Personal MaxProfit` + `Prop FTMO $100K`), Single-Pass `OnTick()`, FTMO CE(S)T Guard + Weekend Close (`WeekendsHeld=0`, `HolidayHeld=0`), Native MT5 Economic Calendar NewsFilter, and Global BE+-aware `PortfolioRiskCap`. (`Quantum Neon v1.24.ex5` is preserved in `ea/QuantumNeon/versions/`.)
+1. **Production MQL5 Expert Advisor (`ea/QuantumNeon/`):** `Quantum Neon v1.26` — 20 curated strategies organized into **6 transparent operating groups** (`[HYBRID]`, `[FLAGSHIP]`, `[SNIPER]`, `[ATR-ADAPT]`, `[SWING / MULTI]`, `[LEGACY / SCALP!]`, `ENUM_QN_STRATEGY 0..19`), default = **`[HYBRID] Apex Hybrid (Enum 0)`**, 23 commercial inputs, **Algorithmic All-Year `HolidayGuard.mqh` (`2020..2099`, zero year hardcoding, O(1) UTC-day cache, 24/7 Crypto exemption)**, **Hard Same-Direction Trade-Idea Risk Guard (`InpMaxSameDirRiskPct`)**, **3 streamlined audited UTF-16LE presets** (`Personal MaxProfit` + `FTMO Challenge FastPass` + `FTMO Funded Safe <1%`), Single-Pass `OnTick()` (`0.305–0.403 µs/tick`), FTMO CE(S)T Guard + Weekend Close (`WeekendsHeld=0`, `HolidayHeld=0`), Native MT5 Economic Calendar NewsFilter, and Global BE+-aware `PortfolioRiskCap`. (`Quantum Neon v1.25.ex5` & `v1.24.ex5` are preserved in `ea/QuantumNeon/versions/`.)
 2. **16-Market Real-Tick Quantitative Lab (`research/lab/`):** Exness real-tick database (`2021–2026`) across Metals (`XAUUSD`, `XAGUSD`), Indices (`USTEC`, `US500`, `US30`, `DE30`), Forex (`EURUSD`, `GBPUSD`, `USDJPY`, `GBPJPY`, `EURJPY`, `AUDUSD`, `USDCAD`, `DXY`), and Crypto (`BTCUSD`, `ETHUSD`), driven by a Numba tick-exact simulator (`p9lib.py`, `qn_v124_engine_lab.py`, `qn_web_bridge.py`).
-3. **Web EA Command Center & Visual Simulator (`server.ts` + `src/`):** Interactive Lightweight Charts v5 terminal to inspect how Quantum Neon v1.25 enters, places Initial SL, locks BE/Chandelier trails, and exits trade-by-trade across 16 real-tick markets — plus a 6-group **20-Strategy Fair Benchmark Matrix**, 2-preset UTF-16LE manager, and 60-document Knowledge Codex.
+3. **Web EA Command Center & Visual Simulator (`server.ts` + `src/`):** Interactive Lightweight Charts v5 terminal to inspect how Quantum Neon v1.26 enters, places Initial SL, locks BE/Chandelier trails, and exits trade-by-trade across 16 real-tick markets — plus a 6-group **20-Strategy Fair Benchmark Matrix**, 3-preset UTF-16LE manager, and 60-document Knowledge Codex.
 
 > **Important Scope Notice (Web Simulator vs MetaTrader 5):** The web Command Center runs on real 2021–2026 Exness tick data to visualize EA logic, trade flow, and cross-asset behavior cleanly in a browser. It does **not** replace MetaTrader 5. Always use **MT5 Strategy Tester (`Model=4` — Every tick based on real ticks)** as the authoritative production benchmark for broker fills, margin, and final lot sizing.
 
 ---
 
-![Quantum Neon v1.25 EA Command Center & Trade Replay](docs/screenshots/01-ea-terminal-replay.png)
+![Quantum Neon v1.26 EA Command Center & Trade Replay](docs/screenshots/01-ea-terminal-replay.png)
 
 ---
 
-## Quantum Neon v1.25 Fair Benchmark Highlights (`QUANTUM_NEON.md`)
+## Quantum Neon v1.26 Fair Benchmark Highlights (`QUANTUM_NEON.md`)
 
-All 20 strategies were audited head-to-head on **MT5 Strategy Tester `Model=4` Real Ticks (`2026`, `$10,000` & FTMO `$100,000`, `0 CritErrors`)** and **6-Year Exness Real Ticks (`2021–2026`)**. Full audit reports: [`v124_fair_benchmark.md`](research/lab/phase9/results/v124_fair_benchmark.md) & [`v125_ftmo_100k_shootout.txt`](research/lab/phase10/results/v125_ftmo_100k_shootout.txt).
+All 20 strategies were audited head-to-head on **MT5 Strategy Tester `Model=4` Real Ticks (`2026`, `$10,000` & FTMO `$100,000`, `0 CritErrors`)** and **6-Year Exness Real Ticks (`2021–2026`)**. Full audit reports: [`v124_fair_benchmark.md`](research/lab/phase9/results/v124_fair_benchmark.md) & [`v126_ftmo_2stage_research.txt`](research/lab/phase10/results/v126_ftmo_2stage_research.txt).
 
-| Group | Curated Strategies (`v1.25` Enum) | 6-Year Base `1.0×` (`Cap OFF`) | Stress `2.0×` | MT5 `Model=4` 2026 (`Risk 1.0%, Cap OFF, 100ms`) | Fixed `0.10` (`100ms`) | PF Ret% (`10→Rnd`) |
+| Group | Curated Strategies (`v1.26` Enum) | 6-Year Base `1.0×` (`Cap OFF`) | Stress `2.0×` | MT5 `Model=4` 2026 (`Risk 1.0%, Cap OFF, 100ms`) | Fixed `0.10` (`100ms`) | PF Ret% (`10→Rnd`) |
 |---|---|---|---|---|---|---:|
 | **`[HYBRID]`** | **`0` Apex Hybrid *(default)*** | **`+930.5R`** · `Cal 4.88` · `Stag 130d` · **6/6** | **`+712.3R`** · **`Cal 3.31`** · **6/6** | **`+$70,540 (+705.4%)`** *(Hol=ON `+$61,617`, `EqDD 9.10%`)* | **`+$61,064`** | **89%** |
 | **`[FLAGSHIP]`** | **`1` Flagship Penta** *(FTMO `$100K` King)* | `+619.4R` · `Cal 4.16` · `PosM 76.4%` · **6/6** | `+453.3R` · `Cal 2.26` · **6/6** | `+$45,242 (+452.4%)` *(FTMO `$100K`: `+$46,940`, `EqDD 2.63%`, `Wknd=0`)* | `+$54,224` | 82% |
@@ -44,7 +44,7 @@ Switch seamlessly between **MT5 Fair 2026 (`Fixed 0.10` / `Risk 1.0%` × `Cap OF
 ![20-Strategy Fair Matrix](docs/screenshots/03-20-strategy-matrix.png)
 
 ### 2. Production UTF-16LE Presets Manager & MT5 Checklist
-Inspect all 22 inputs of the 2 streamlined audited `.set` files (`Personal MaxProfit` + `Prop FTMO $100K`) directly from `ea/QuantumNeon/presets/`, download exact UTF-16LE (BOM + CRLF) files for MT5, or simulate either preset directly in the terminal.
+Inspect all 23 inputs of the 3 streamlined audited `.set` files (`Personal MaxProfit` + `FTMO Challenge FastPass` + `FTMO Funded Safe <1%`) directly from `ea/QuantumNeon/presets/`, download exact UTF-16LE (BOM + CRLF) files for MT5, or simulate any preset directly in the terminal.
 
 ![Presets Manager & MT5 Checklist](docs/screenshots/04-presets-mt5.png)
 
@@ -83,7 +83,7 @@ Open **`http://localhost:3000`** in your browser.
 ```bash
 python ea/QuantumNeon/build.py
 ```
-Compiles `Quantum Neon v1.25.mq5` via MetaEditor64 CLI (`0 errors / 0 warnings`), deploys `Quantum Neon v1.25.ex5` to the repo, `ea/QuantumNeon/versions/`, and MT5 `MQL5/Experts/`, prunes stale presets, and syncs the 2 audited `.set` presets to MT5 `MQL5/Presets/` and `MQL5/Profiles/Tester/`.
+Compiles `Quantum Neon v1.26.mq5` via MetaEditor64 CLI (`0 errors / 0 warnings`), deploys `Quantum Neon v1.26.ex5` to the repo, `ea/QuantumNeon/versions/`, and MT5 `MQL5/Experts/`, prunes stale presets, and syncs the 3 audited `.set` presets to MT5 `MQL5/Presets/` and `MQL5/Profiles/Tester/`.
 
 ---
 
@@ -91,7 +91,7 @@ Compiles `Quantum Neon v1.25.mq5` via MetaEditor64 CLI (`0 errors / 0 warnings`)
 
 | Endpoint | Description |
 |---|---|
-| `GET /api/health` | Worker readiness, engine version (`v1.25`), 16 markets & 20 strategies count |
+| `GET /api/health` | Worker readiness, engine version (`v1.26`), 16 markets & 20 strategies count |
 | `GET /api/market/instruments` | All 16 local real-tick Exness markets (`metals`, `indices`, `forex`, `crypto`) |
 | `GET /api/market/ohlcv` | Fast local real-tick OHLCV (`1m, 5m, 15m, 30m, 1h, 4h, 1d`) from cached Parquet |
 | `GET /api/ea/strategies` | Complete 20-strategy 6-group catalog (`Enum 0..19`) with 6Y Base/Stress + full MT5 Fair 2026 matrix |
@@ -104,4 +104,4 @@ Compiles `Quantum Neon v1.25.mq5` via MetaEditor64 CLI (`0 errors / 0 warnings`)
 
 ## Risk Disclaimer
 
-Trade-Forge and Quantum Neon v1.25 are provided for quantitative research, systematic evaluation, and educational purposes. Historical backtests (both Python real-tick simulations and MetaTrader 5 `Model=4` tests) do not guarantee future performance. Always apply strict risk management and validate on a demo account before live trading.
+Trade-Forge and Quantum Neon v1.26 are provided for quantitative research, systematic evaluation, and educational purposes. Historical backtests (both Python real-tick simulations and MetaTrader 5 `Model=4` tests) do not guarantee future performance. Always apply strict risk management and validate on a demo account before live trading.

@@ -1,20 +1,20 @@
-# Quantum Neon v1.25 — Production Multi-Strategy, Multi-Asset & Sniper Convex EA (MetaTrader 5)
+# Quantum Neon v1.26 — Production Multi-Strategy, Multi-Asset & Sniper Convex EA (MetaTrader 5)
 
-> **Phiên bản hiện hành:** `Quantum Neon v1.25` (`ea/QuantumNeon/Quantum Neon v1.25.mq5`) — **20 chiến lược chia 6 nhóm trực quan (`ENUM_QN_STRATEGY 0..19`)**, **22 input thương mại** (bổ sung `InpHolidayGuard = true` tính lịch ngày lễ động `2020..2099`), **2 preset production UTF-16LE tinh gọn** (`Personal MaxProfit` + `Prop FTMO $100K`) trong `ea/QuantumNeon/presets/`.
-> **Chiến lược mặc định (`Enum 0 — default`):** **`[HYBRID] Apex Hybrid (Penta + 0.5x Sniper Trio) (default)`** (`Risk 1.0%`, `Cap OFF`, `HolidayGuard=ON`) — chiến thắng công tâm tuyệt đối ở cả MT5 `Model=4` Real Ticks lẫn 6 năm Exness Real Ticks (`2021–2026`). **`Flagship Penta (Enum 1)`** giữ vị trí đầu nhóm `[FLAGSHIP]` làm vô địch Quỹ Prop **FTMO `$100,000`** (`RawD5=0.00%`, `RawT10=0.01%`, `P1+2=86.0%`, MT5 `+$46,940 / +46.9%`, `EqDD 2.63%`, `WeekendsHeld=0`, `HolidayHeld=0`, `HolidayTrades=0`).
-> **Kiểm chứng:** Biên dịch `0 errors / 0 warnings` · `HolidayGuard` xác minh 100% parity **5,478/5,478 ngày (`2021..2035`)** giữa Python & MQL5 biên dịch thật · `OnTick()` latency **`0.286–0.377 µs/tick`** (46.85M ticks Q1 2026, `HolidayGuard=ON & WeekendClose=ON`, `< 0.5 µs`) · **151/151** kịch bản MT5 Fair Benchmark + **10/10** kịch bản kiểm định `v1.25` (`0 CritErrors`, `WeekendsHeld=0`, `HolidayHeld=0`, `HolidayTrades=0`) · `v1.24.ex5` được lưu giữ tại `ea/QuantumNeon/versions/`.
-> *Báo cáo chốt sổ nghiên cứu Phase 10 & FTMO `$100,000`:* [`research/lab/phase10/RESEARCH_CLOSURE_SUMMARY.md`](research/lab/phase10/RESEARCH_CLOSURE_SUMMARY.md) · [`v125_ftmo_100k_shootout.txt`](research/lab/phase10/results/v125_ftmo_100k_shootout.txt) · [`v125_holiday_calendar_2021_2028.txt`](research/lab/phase10/results/v125_holiday_calendar_2021_2028.txt).
+> **Phiên bản hiện hành:** `Quantum Neon v1.26` (`ea/QuantumNeon/Quantum Neon v1.26.mq5`) — **20 chiến lược chia 6 nhóm trực quan (`ENUM_QN_STRATEGY 0..19`)**, **23 input thương mại** (bổ sung `InpHolidayGuard = true` tính lịch ngày lễ động `2020..2099` và `InpMaxSameDirRiskPct` khóa cứng tổng rủi ro Trade Idea `< 1%` cho FTMO Funded), **3 preset production UTF-16LE tinh gọn** (`Personal MaxProfit` + `FTMO Challenge FastPass` + `FTMO Funded Safe <1%`) trong `ea/QuantumNeon/presets/`.
+> **Chiến lược mặc định (`Enum 0 — default`):** **`[HYBRID] Apex Hybrid (Penta + 0.5x Sniper Trio) (default)`** (`Risk 1.0%`, `Cap OFF`, `HolidayGuard=ON`, `MaxSameDirRiskPct=0.0`) — thắng công tâm tuyệt đối ở cả Personal (`+$61,617 / +616.2%` Hol=ON) lẫn **Chặng 1 FTMO Challenge FastPass `$100K`** (`Risk 0.50%`, `Cap 5.0R`, `RawD5=0.00%`, `P1+2=89.4%`, MT5 2026 pass P1 trong `10` ngày giao dịch & P2 trong `4` ngày giao dịch!). **`Flagship Penta (Enum 1)`** là vô địch **Chặng 2 FTMO Funded Safe `<1%` `$100K`** (`Risk 0.30%`, `Cap 3.0R`, `MaxSameDir=0.85%` → thực tế MT5 `OpenSD = 0.93% < 1.0%`, `EqDD 2.02%`, `WDay 0.78%`, `PeakReq/Day = 85 << 2000`, `WeekendsHeld=0`, `HolidayHeld=0`).
+> **Kiểm chứng:** Biên dịch `0 errors / 0 warnings` · `HolidayGuard` xác minh 100% parity **5,478/5,478 ngày (`2021..2035`)** giữa Python & MQL5 biên dịch thật · `OnTick()` latency **`0.305–0.403 µs/tick`** (46.85M ticks Q1 2026, `< 0.45 µs`) · **151/151** kịch bản MT5 Fair Benchmark + **10/10** kịch bản kiểm định `v1.26` (`0 CritErrors`, `100.00%` non-regression từng cent cho Personal) · `v1.25.ex5` được lưu giữ tại `ea/QuantumNeon/versions/`.
+> *Báo cáo chốt sổ nghiên cứu Phase 10 & FTMO 2 chặng `$100,000`:* [`research/lab/phase10/RESEARCH_CLOSURE_SUMMARY.md`](research/lab/phase10/RESEARCH_CLOSURE_SUMMARY.md) · [`v126_ftmo_2stage_research.txt`](research/lab/phase10/results/v126_ftmo_2stage_research.txt) · [`v125_holiday_calendar_2021_2028.txt`](research/lab/phase10/results/v125_holiday_calendar_2021_2028.txt).
 
 ---
 
-## 1. Cấu trúc Mã nguồn & Build (`v1.25`)
+## 1. Cấu trúc Mã nguồn & Build (`v1.26`)
 
 ```text
 ea/QuantumNeon/
-  Quantum Neon v1.25.mq5     EA chính (Enum 0 = Apex Hybrid default, 20 chiến lược 6 nhóm 0..19, 22 input, Single-Pass OnTick, Algorithmic HolidayGuard + FTMO CE(S)T Guard + Weekend Close, NewsFilter, Global BE+-aware RiskCap)
-  Quantum Neon v1.25.ex5     Bản biên dịch sẵn (0 err/0 warn, đồng bộ sang versions/ & MT5 MQL5/Experts/)
+  Quantum Neon v1.26.mq5     EA chính (Enum 0 = Apex Hybrid default, 20 chiến lược 6 nhóm 0..19, 23 input, Single-Pass OnTick, Algorithmic HolidayGuard, Hard Same-Dir Trade-Idea Risk Cap, FTMO CE(S)T Guard + Weekend Close, NewsFilter, Global BE+-aware RiskCap)
+  Quantum Neon v1.26.ex5     Bản biên dịch sẵn (0 err/0 warn, đồng bộ sang versions/ & MT5 MQL5/Experts/)
   HolidayGuard.mqh           Lịch ngày lễ & đóng cửa sớm động hằng năm (2020..2099, 0 hardcode năm, O(1) cache theo ngày UTC, 2 lớp bảo vệ + miễn trừ Crypto 24/7 tự động)
-  Exec.mqh                   Tầng thực thi hardened: SQnTickSnap, BL_SendMarket/Stop/Limit, BL_TodaySessionCloseSec, static spec cache, CLOSEONLY mode, TOO_MANY_REQUESTS circuit breaker + rate guard, crash-safe Virtual SL/TP
+  Exec.mqh                   Tầng thực thi hardened: SQnTickSnap, BL_SendMarket/Stop/Limit, BL_EnforceSameDirRisk & BL_TrimExcessSameDirRiskPendings (FTMO <1% Trade Idea guard), BL_TodaySessionCloseSec, static spec cache, CLOSEONLY mode, TOO_MANY_REQUESTS circuit breaker + rate guard, crash-safe Virtual SL/TP, Tester telemetry (PeakReq/Day, MaxSimulOrd, PeakSameDirRisk%)
   StratUtil.mqh              O(1) UTC/CE(S)T clock & QN_BarTimeCached, Single-Pass QN_SnapBuild, BE+-aware PortfolioRiskCap (local/global), QN_SuTrailTick với khôi phục MFE sau restart
   DailyVol.mqh               Tổng hợp D1 UTC từ M5 (0 lookahead, backfill gap khi reconnect): ATR14 D1 + median 250
   NewsFilter.mqh             Bộ lọc tin tức Native MT5 Economic Calendar (100% trên OnTimer, 0 WebRequest)
@@ -27,11 +27,11 @@ ea/QuantumNeon/
   IronEngine.mqh             Iron Stops Swing High-RR Phase 8 v3 (magic +77)
   MultiAssetEngine.mqh       Phase 8 Multi-Asset Diversifiers: Index MR, Crypto H4 CTA, Global D1 CTA (magic +81..+83)
   SniperConvexEngine.mqh     Phase 9 Sniper Convex Suite (5 sub-engine trực giao S1/S3/S4/S5/S6; magic +84..+88; tự nới trần spread 0.25% riêng cho Crypto 24/7, giữ nguyên 0.06% cho XAU/FX/Index)
-  Dash.mqh                   CCanvas HUD (QN_VER v1.25, trạng thái HOLIDAY/WKND/NEWS, 0 µs khi tắt trong non-visual tester)
+  Dash.mqh                   CCanvas HUD (QN_VER v1.26, trạng thái HOLIDAY/WKND/NEWS, 0 µs khi tắt trong non-visual tester)
   SignalFx.mqh               Lớp vẽ tín hiệu lên chart (Dirty-Flag Diffing, 0 µs khi tắt)
-  build.py                   Sync → DATA/MQL5/Experts/QuantumNeon → MetaEditor64 CLI → deploy repo + versions/ + MQL5/Experts/ + tự dọn preset cũ & sync 2 preset v1.25
-  presets/                   2 preset production UTF-16LE tinh gọn (BOM + CRLF, 22 inputs, 2/2 audit pass)
-  versions/                  Lưu trữ đầy đủ các bản `.ex5` lịch sử (bao gồm `Quantum Neon v1.24.ex5`)
+  build.py                   Sync → DATA/MQL5/Experts/QuantumNeon → MetaEditor64 CLI → deploy repo + versions/ + MQL5/Experts/ + tự dọn preset cũ & sync 3 preset v1.26
+  presets/                   3 preset production UTF-16LE tinh gọn (BOM + CRLF, 23 inputs, 3/3 audit pass)
+  versions/                  Lưu trữ đầy đủ các bản `.ex5` lịch sử (bao gồm `Quantum Neon v1.25.ex5` & `v1.24.ex5`)
 ```
 
 **Lệnh build (Windows + MT5):** `python ea/QuantumNeon/build.py`
@@ -40,10 +40,10 @@ ea/QuantumNeon/
 
 ## 2. Danh mục 20 Chiến lược Theo 6 Nhóm (`ENUM_QN_STRATEGY 0..19`) & Bản đồ Magic (`+0..+95`, 0 trùng lặp)
 
-### Nhóm 1 — `[HYBRID]` Pha trộn High-WR + High-RR (`0`, **Mặc định `v1.25`**)
+### Nhóm 1 — `[HYBRID]` Pha trộn High-WR + High-RR (`0`, **Mặc định `v1.26`**)
 | Enum | Tên hiển thị trên MT5 Dropdown | Engine | Magic Offset | Tóm tắt cơ chế |
 |---:|---|---|---|---|
-| **0** | **`[HYBRID] Apex Hybrid (Penta + 0.5x Sniper Trio) (default)`** | `Flagship Penta` + `0.5× Sniper Trio` | `+3..+59`, `+84,+85,+87` | **MVP `v1.25` (Enum 0 default):** Kết hợp nền High-WR `82%` + đuôi phải `+8R..16.5R` (`0.50R` weight): thắng tuyệt đối ở cả MT5 (`+$70,540` Hol=OFF / `+$61,617` Hol=ON `EqDD 9.10%`, `PF Ret 89%`) lẫn 6 năm Python (`+930.5R`, `Stress 2× Calmar 3.31`, cắt stagnation `236d → 130d`) |
+| **0** | **`[HYBRID] Apex Hybrid (Penta + 0.5x Sniper Trio) (default)`** | `Flagship Penta` + `0.5× Sniper Trio` | `+3..+59`, `+84,+85,+87` | **MVP `v1.26` (Enum 0 default):** Kết hợp nền High-WR `82%` + đuôi phải `+8R..16.5R` (`0.50R` weight): thắng tuyệt đối ở cả MT5 (`+$70,540` Hol=OFF / `+$61,617` Hol=ON `EqDD 9.10%`, `PF Ret 89%`) lẫn 6 năm Python (`+930.5R`, `Stress 2× Calmar 3.31`, cắt stagnation `236d → 130d`) |
 
 ### Nhóm 2 — `[FLAGSHIP]` Intraday High-WR (`1..6`, ổn định chủ lực, WR 85–92%)
 | Enum | Tên hiển thị trên MT5 Dropdown | Engine | Magic Offset | Tóm tắt cơ chế |
@@ -167,14 +167,16 @@ ea/QuantumNeon/
 
 ---
 
-## 5. 22 Input Thương Mại, Bộ Lịch `HolidayGuard` & 2 Preset Production Tinh Gọn (`ea/QuantumNeon/presets/*.set`, UTF-16LE BOM + CRLF)
+## 5. 23 Input Thương Mại, Bộ Lịch `HolidayGuard`, Rào Chắn `<1%` Trade Idea & 3 Preset Production Tinh Gọn (`ea/QuantumNeon/presets/*.set`, UTF-16LE BOM + CRLF)
 
-| Preset | Enum (`v1.25`) | Risk% | RiskCap | Daily / MaxDD | HolidayGuard | WeekendClose | Kết quả MT5 `v1.25` (`Model=4`, `2026.01.02–12.29`) |
-|---|---:|---:|---:|---|---|---|---|
-| **`QuantumNeon_Personal_MaxProfit.set`** | **`0` (Apex Hybrid)** | **`1.00%`** | **`OFF`** | `OFF` | **`true`** | `false` | `$10k`: `+$61,617 (+616.2%)` (`100ms`, `PF 2.23`, `EqDD 9.10%`) · `+$56,871` (`Rnd`) · **`HolTr=0`, `HolH=0`, `Crit=0`** |
-| **`QuantumNeon_Prop_FTMO.set`** *(FTMO `$100K`)* | **`1` (Flagship Penta)** | **`0.30%`** | **`3.0R`** | **`3.5% / 7.5%`** | **`true`** | **`true`** | `$100k`: `+$46,940 (+46.9%)` (`100ms`, `PF 2.83`, `EqDD 2.63%`, `WDay 1.55%`) · `+$53,049` (`Rnd`) · **`0.0%` MinLot · `Wknd=0` · `HolH=0` · `HolTr=0` · `Crit=0`** |
+| Preset | Enum (`v1.26`) | Risk% | RiskCap | SameDirCap | Daily / MaxDD | Holiday | Weekend | Kết quả MT5 `v1.26` (`Model=4`, `2026.01.02–12.29`) |
+|---|---:|---:|---:|---:|---|---|---|---|
+| **`QuantumNeon_Personal_MaxProfit.set`** | **`0` (Apex Hybrid)** | **`1.00%`** | `OFF` | `OFF (0.0)` | `OFF` | **`true`** | `false` | `$10k`: `+$61,616.71 (+616.2%)` (`100ms`, `PF 2.23`, `EqDD 9.10%`, 100% khớp `v1.25`) · `HolH=0`, `Crit=0` |
+| **`QuantumNeon_FTMO_Challenge_FastPass.set`** *(Chặng 1 `$100K`)* | **`0` (Apex Hybrid)** | **`0.50%`** | **`5.0R`** | `OFF (0.0)` | **`3.8% / 8.0%`** | **`true`** | `false` | `$100k`: **P1 `10td` (17cd), P2 `4td` (5cd)** · `+$189,748 (+189.8%)` (`100ms`, `PF 2.48`, `EqDD 5.40%`, `WDay 2.76%`) · `+$177,409` (`Rnd`, `WDay 3.81%`) · `PeakReq/Day 261`, `Crit=0` |
+| **`QuantumNeon_FTMO_Funded_Safe1Pct.set`** *(Chặng 2 `$100K`)* | **`1` (Flagship Penta)** | **`0.30%`** | **`3.0R`** | **`0.85%`** | **`3.5% / 7.5%`** | **`true`** | **`true`** | `$100k`: `+$18,005 (+18.0%)` (`100ms`, `PF 3.85`, `EqDD 2.02%`, `WDay 0.78%`) · `+$16,285` (`Rnd`) · **`OpenSD=0.93% (<1%)` · `CmtSD=0.93%` · `PeakReq/Day 85` · `Wknd=0` · `HolH=0` · `Crit=0`** |
 
-- **Toàn bộ 22 Input:** `InpStrategy (0..19, default=0 Apex Hybrid)`, `InpLotMode`, `InpFixedLot`, `InpRiskPercent (1.0)`, `InpDailyLossPct` (CE(S)T Prague), `InpMaxDrawdownPct`, `InpWeekendClose`, **`InpHolidayGuard (true)`**, `InpMaxTotalPos`, `InpAllowOverlap`, `InpPortfolioRiskCap (0.0 OFF)`, `InpGlobalRiskCap`, `InpNewsFilter`, `InpNewsImpact`, `InpNewsBeforeMin`, `InpNewsAfterMin`, `InpTesterGmt`, `InpMaxSpreadPoints`, `InpSlippagePoints`, `InpMagic (909, +0..+95)`, `InpShowDashboard`, `InpShowSignals`.
+- **Toàn bộ 23 Input:** `InpStrategy (0..19, default=0 Apex Hybrid)`, `InpLotMode`, `InpFixedLot`, `InpRiskPercent (1.0)`, `InpDailyLossPct` (CE(S)T Prague), `InpMaxDrawdownPct`, `InpWeekendClose`, **`InpHolidayGuard (true)`**, `InpMaxTotalPos`, `InpAllowOverlap`, `InpPortfolioRiskCap (0.0 OFF)`, `InpGlobalRiskCap`, **`InpMaxSameDirRiskPct (0.0 OFF / 0.85% FTMO Funded)`**, `InpNewsFilter`, `InpNewsImpact`, `InpNewsBeforeMin`, `InpNewsAfterMin`, `InpTesterGmt`, `InpMaxSpreadPoints`, `InpSlippagePoints`, `InpMagic (909, +0..+95)`, `InpShowDashboard`, `InpShowSignals`.
+- **Cơ chế `InpMaxSameDirRiskPct` (`Exec.mqh` — 0% ảnh hưởng khi `= 0.0`):** Trước mọi lệnh `Market / Stop / Limit / Async` trên tất cả 20 chiến lược, tính tổng rủi ro thực tế (`Open non-BE+` + `Pending cùng chiều` + `Async in-flight`) chia cho `MathMin(Balance, Equity)`. Nếu vượt trần (ví dụ `0.85%`), tự động thu nhỏ lot vừa khít ngân sách còn lại (chặn lệnh vụn `< 25%` kích thước gốc) hoặc chặn đặt thêm; kèm `BL_TrimExcessSameDirRiskPendings()` hủy bớt pending xa giá nhất nếu equity giảm. Đảm bảo toán học tổng rủi ro mỗi Trade Idea luôn `< 1.0%` kể cả khi spike khớp sạch pending!
 - **Cơ chế `HolidayGuard.mqh` (0 hardcode năm, hoạt động cho `2020..2099`, cache O(1) theo ngày UTC):**
   - Tự tính hằng năm bằng thuật toán chuẩn (Howard Hinnant epoch-day, Anonymous Gregorian Computus cho Easter/Good Friday, Nth/Last weekday, Observed Weekday Shift + cross-year `Sat Jan 1 -> Fri Dec 31`).
   - **Lớp 1 (`InpWeekendClose=true`):** Kết hợp giờ đóng phiên sàn `SymbolInfoSessionTrade()` với giờ đóng sớm thuật toán (lấy mốc sớm hơn trừ đệm 25–35 phút) trên mọi thứ Sáu đóng sớm (Black Friday, Juneteenth Fri, Jul 3/4 Fri, NYE Fri) và ngày trước lễ đóng cửa trọn ngày (Maundy Thu trước Good Friday, Xmas Eve / Thu 23/12, NYE) → đảm bảo **`WeekendsHeld = 0` & `HolidayHeld = 0`**.

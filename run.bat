@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
 chcp 65001 >nul 2>&1
-title Quantum Neon v1.25 — EA Command Center & Real-Tick Simulator
+title Quantum Neon v1.26 — EA Command Center & Real-Tick Simulator
 
 cd /d "%~dp0"
 
@@ -10,8 +10,8 @@ if "%APP_PORT%"=="" set "APP_PORT=3000"
 set "APP_URL=http://localhost:%APP_PORT%"
 
 echo ============================================================================
-echo   Quantum Neon v1.25 — EA Command Center ^& Real-Tick Visual Simulator
-echo   20 Strategies · 16 Exness Real-Tick Markets (2021-2026) · 2 MT5 Presets
+echo   Quantum Neon v1.26 — EA Command Center ^& Real-Tick Visual Simulator
+echo   20 Strategies · 16 Exness Real-Tick Markets (2021-2026) · 3 MT5 Presets
 echo ============================================================================
 echo.
 

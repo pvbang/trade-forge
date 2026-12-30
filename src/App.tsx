@@ -88,7 +88,7 @@ export default function App() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-display text-sm font-bold tracking-tight text-slate-900 dark:text-[#E6ECF5]">
-                  Quantum Neon v1.25
+                  Quantum Neon v1.26
                 </span>
                 <span className="hidden rounded border border-[#DCE3ED] px-1.5 py-0.5 font-mono text-[10px] text-slate-500 sm:inline dark:border-[#1D2636] dark:text-[#8A99B0]">
                   EA Command Center

@@ -257,6 +257,7 @@ interface PresetInfo {
   strategyName: string;
   riskPercent: number;
   riskCap: number;
+  maxSameDirRiskPct: number;
   dailyLossPct: number;
   maxDrawdownPct: number;
   holidayGuard: boolean;
@@ -277,6 +278,8 @@ function decodeSetFile(buf: Buffer): { text: string; encoding: string } {
 function inferPresetProfile(filename: string): { title: string; profile: string } {
   const base = filename.replace(/\.set$/i, '').replace(/^QuantumNeon_/, '');
   const title = base.replace(/_/g, ' ');
+  if (/Challenge|FastPass/i.test(base)) return { title, profile: 'Stage 1 · FTMO Challenge ($100K)' };
+  if (/Funded|Safe1Pct/i.test(base)) return { title, profile: 'Stage 2 · FTMO Funded <1% ($100K)' };
   if (/FTMO/i.test(base)) return { title, profile: 'Prop Firm (FTMO $100K)' };
   if (/Personal/i.test(base)) return { title, profile: 'Personal MaxProfit (Apex Hybrid)' };
   return { title, profile: 'Production Preset' };
@@ -319,6 +322,7 @@ function readAllPresets(catalog: Array<Record<string, unknown>>): PresetInfo[] {
       strategyName: String(strat?.name || `Strategy #${sid}`),
       riskPercent: Number(map.get('InpRiskPercent') ?? 1.0),
       riskCap: Number(map.get('InpPortfolioRiskCap') ?? 0),
+      maxSameDirRiskPct: Number(map.get('InpMaxSameDirRiskPct') ?? 0),
       dailyLossPct: Number(map.get('InpDailyLossPct') ?? 0),
       maxDrawdownPct: Number(map.get('InpMaxDrawdownPct') ?? 0),
       holidayGuard: String(map.get('InpHolidayGuard') ?? 'true').toLowerCase() === 'true',
@@ -404,7 +408,7 @@ async function startServer() {
       const ping = await bridge.call<{ pong: boolean; markets: number; strategies: number }>('ping');
       res.json({
         status: 'ok',
-        engine: 'Quantum Neon v1.25',
+        engine: 'Quantum Neon v1.26',
         markets: ping.markets,
         strategies: ping.strategies,
         workerReady: bridge.isReady(),
@@ -412,7 +416,7 @@ async function startServer() {
     } catch (err) {
       res.status(503).json({
         status: 'degraded',
-        engine: 'Quantum Neon v1.25',
+        engine: 'Quantum Neon v1.26',
         workerReady: false,
         error: err instanceof Error ? err.message : 'Worker unavailable',
       });
@@ -467,7 +471,7 @@ async function startServer() {
     try {
       const strategies = await bridge.call<Array<Record<string, unknown>>>('catalog');
       res.json({
-        version: 'v1.25',
+        version: 'v1.26',
         total: strategies.length,
         dataSource: 'Exness Real-Tick Engine (2021–2026) + MT5 Model=4 2026 Benchmarks',
         strategies,
@@ -603,7 +607,7 @@ async function startServer() {
   }
 
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Quantum Neon v1.25 Command Center running on http://0.0.0.0:${PORT}`);
+    console.log(`Quantum Neon v1.26 Command Center running on http://0.0.0.0:${PORT}`);
   });
 
   const cleanup = () => {

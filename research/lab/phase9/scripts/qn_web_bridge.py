@@ -1,4 +1,4 @@
-"""Quantum Neon v1.25 — Persistent Real-Tick Python Bridge Worker (`qn_web_bridge.py`).
+"""Quantum Neon v1.26 — Persistent Real-Tick Python Bridge Worker (`qn_web_bridge.py`).
 
 Single-source quantitative backend for the Quantum Neon Web Command Center (`server.ts`).
 Serves:
@@ -1003,19 +1003,23 @@ def run_worker():
 
 
 def run_selftest():
-    print("=== qn_web_bridge.py v1.25 SELFTEST ===", flush=True)
+    print("=== qn_web_bridge.py v1.26 SELFTEST ===", flush=True)
     cat = dispatch("catalog", {})
     assert len(cat) == 20, f"Expected 20 strategies, got {len(cat)}"
 
-    # Contract check against Quantum Neon v1.25.mq5
-    mq5_p = os.path.join(os.path.dirname(os.path.dirname(_LAB)), "ea", "QuantumNeon", "Quantum Neon v1.25.mq5")
+    # Contract check against latest Quantum Neon v*.mq5 (dynamic discovery, matches build.py)
+    ea_dir = os.path.join(os.path.dirname(os.path.dirname(_LAB)), "ea", "QuantumNeon")
+    mq5_files = sorted(f for f in os.listdir(ea_dir) if f.lower().endswith(".mq5"))
+    assert mq5_files, f"No .mq5 found in {ea_dir}"
+    mq5_name = mq5_files[-1]
+    mq5_p = os.path.join(ea_dir, mq5_name)
     src = open(mq5_p, "r", encoding="utf-8").read()
     m = re.search(r"enum\s+ENUM_QN_STRATEGY\s*\{(.*?)\};", src, re.S)
-    assert m, "ENUM_QN_STRATEGY missing in v1.25.mq5"
+    assert m, f"ENUM_QN_STRATEGY missing in {mq5_name}"
     mq5_enums = {int(em.group(2)): em.group(1) for em in re.finditer(r"(QN_STRAT_\w+)\s*=\s*(\d+)", m.group(1))}
     for c in cat:
         assert mq5_enums[c["id"]] == c["enum"], f"Contract drift at {c['id']}: {c['enum']} != {mq5_enums[c['id']]}"
-    print(f"[PASS] catalog: {len(cat)} strategies loaded & 100% matched against Quantum Neon v1.25.mq5", flush=True)
+    print(f"[PASS] catalog: {len(cat)} strategies loaded & 100% matched against {mq5_name}", flush=True)
 
     sums = dispatch("summaries", {})
     assert len(sums) == 16, f"Expected 16 market summaries, got {len(sums)}"
@@ -1030,7 +1034,7 @@ def run_selftest():
             assert bars[i]["time"] > bars[i - 1]["time"], "Non-monotonic bar time"
         print(f"[PASS] ohlcv {sym} {tf}: {len(bars)} bars (range {bars[0]['time']}..{bars[-1]['time']})", flush=True)
 
-    # New v1.25 enum IDs: 0=Apex Hybrid, 1=Flagship Penta, 7=Sniper Penta, 8=Sniper Trio, 13=Index MR, 14=Crypto H4 CTA
+    # Active v1.25+ enum IDs: 0=Apex Hybrid, 1=Flagship Penta, 7=Sniper Penta, 8=Sniper Trio, 13=Index MR, 14=Crypto H4 CTA
     for sid, sym, cm in [(0, "XAUUSD", 1.0), (1, "XAUUSD", 1.0), (7, "XAUUSD", 1.0), (8, "XAUUSD", 2.0), (13, "USTEC", 1.0), (14, "BTCUSD", 1.0)]:
         r = dispatch("backtest", {"strategyId": sid, "symbol": sym, "costMult": cm, "fromYear": 2021, "toYear": 2026})
         assert not r["unsupportedOnSymbol"]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Quantum Neon v1.25 — Single-Source 20-Strategy (6 Groups, Enum 0..19) 6-Year Real-Tick Lab & Catalog Builder.
+"""Quantum Neon v1.26 — Single-Source 20-Strategy (6 Groups, Enum 0..19) 6-Year Real-Tick Lab & Catalog Builder.
 
 Owning layer shared by:
   1. QUANTUM_NEON.md & v124_fair_benchmark.md (6-year 2021-2026 Base 1.0x & Stress 2.0x tables,
@@ -37,7 +37,9 @@ from p9_axis7_tournament_charts import build_limit_ema20_events
 from p9_axis7_gap_checks import sim_limit_1pend
 
 LAB_DATA = os.path.join(_LAB, "data")
-MQ5_PATH = os.path.join(_ROOT, "ea", "QuantumNeon", "Quantum Neon v1.25.mq5")
+_EA_DIR = os.path.join(_ROOT, "ea", "QuantumNeon")
+_MQ5_CANDS = sorted(f for f in os.listdir(_EA_DIR) if f.lower().endswith(".mq5")) if os.path.isdir(_EA_DIR) else []
+MQ5_PATH = os.path.join(_EA_DIR, _MQ5_CANDS[-1] if _MQ5_CANDS else "Quantum Neon v1.26.mq5")
 CATALOG_PATH = os.path.join(P9_DATA, "v125_web_catalog.json")
 TRADES_CACHE_PATH = os.path.join(P9_DATA, "v125_trades_cache.pkl")
 MATRIX_TXT_PATH = os.path.join(P9_RES, "v125_all20_6yr_matrix.txt")
@@ -62,7 +64,7 @@ MULTI_ENGINE_ENUMS = {
     "QN_STRAT_APEX_HYBRID",
 }
 
-# Authoritative Metadata for All 20 Quantum Neon v1.25 Strategies (6 Groups, Enum 0..19)
+# Authoritative Metadata for All 20 Quantum Neon v1.26 Strategies (6 Groups, Enum 0..19)
 STRATEGY_META = [
     # --- Group 1: [HYBRID] High-WR + High-RR (0, default) ---
     dict(id=0, enum="QN_STRAT_APEX_HYBRID", name="Apex Hybrid",
@@ -70,8 +72,8 @@ STRATEGY_META = [
          group="HYBRID", groupBadge="[HYBRID]", groupOrder=1, groupName="High-WR + High-RR Hybrid",
          engine="Flagship Penta + 0.5x Sniper Trio", magic="+3..+59,+84,+85,+87",
          defaultSym="XAUUSD", mt5Sym="XAUUSD+", supportedSyms=["XAUUSD"], portable=False, isMultiEngine=True,
-         style="High-WR + Convex Hybrid (v1.25 Default)",
-         summary="v1.25 Overall Champion (Enum 0 default): Flagship Penta + 0.5x Sniper Trio. Beats Penta on MT5 Fixed (+$61k), Risk 1% (+705%, Calmar 59.4, PF Ret 89%), and 6Y Stress 2x (Calmar 3.31, Stag 130d)."),
+         style="High-WR + Convex Hybrid (v1.26 Default)",
+         summary="v1.26 Overall Champion (Enum 0 default): Flagship Penta + 0.5x Sniper Trio. Beats Penta on MT5 Fixed (+$61k), Risk 1% (+705%, Calmar 59.4, PF Ret 89%), and 6Y Stress 2x (Calmar 3.31, Stag 130d)."),
 
     # --- Group 2: [FLAGSHIP] Intraday High-WR (1..6) ---
     dict(id=1, enum="QN_STRAT_FLAGSHIP_PENTA", name="Flagship Penta",
@@ -397,7 +399,7 @@ def build_all_20():
     p1_c6 = _port(1.0, 6.0)
     p2_c6 = _port(2.0, 6.0)
 
-    # Map all 20 v1.25 Enums (0..19) -> (symbol, trades_1x_c0, trades_2x_c0, trades_1x_c6, trades_2x_c6)
+    # Map all 20 v1.25+ Enums (0..19) -> (symbol, trades_1x_c0, trades_2x_c0, trades_1x_c6, trades_2x_c6)
     raw_map = {
         0:  ("XAUUSD", p1_c0["APEX_HYBRID"],    p2_c0["APEX_HYBRID"],    p1_c6["APEX_HYBRID"],    p2_c6["APEX_HYBRID"]),
         1:  ("XAUUSD", p1_c0["FLAGSHIP_PENTA"], p2_c0["FLAGSHIP_PENTA"], p1_c6["FLAGSHIP_PENTA"], p2_c6["FLAGSHIP_PENTA"]),
@@ -421,7 +423,7 @@ def build_all_20():
         19: ("XAUUSD", gh["GHost_Faithful_ALL8"], gh["GHost_Faithful_ALL8_S2.0x"], None, None),
     }
 
-    # Extra multi-asset cached trade sets (keyed by v1.25 enum IDs: 13=Index MR, 14=Crypto H4, 15=Global D1)
+    # Extra multi-asset cached trade sets (keyed by v1.25+ enum IDs: 13=Index MR, 14=Crypto H4, 15=Global D1)
     extra_cache = {
         (13, "US500"):  (ma["US500_MR_D1_RSI2"]["tr1"], ma["US500_MR_D1_RSI2"]["tr2"]),
         (13, "US30"):   (ma["US30_MR_D1_RSI2"]["tr1"], ma["US30_MR_D1_RSI2"]["tr2"]),
@@ -447,7 +449,7 @@ def build_all_20():
 
     txt_lines = [
         "=" * 175,
-        "QUANTUM NEON v1.25 — MASTER 6-YEAR (2021-2026) REAL-TICK BACKTEST MATRIX (6 GROUPS, ALL 20 STRATEGIES: ENUM 0..19, CAP = OFF)",
+        "QUANTUM NEON v1.26 — MASTER 6-YEAR (2021-2026) REAL-TICK BACKTEST MATRIX (6 GROUPS, ALL 20 STRATEGIES: ENUM 0..19, CAP = OFF)",
         "=" * 175,
         "\n--- TABLE A: BASE 1.0x (CAP = OFF — FULL REAL BID/ASK + SLIP + COMM + DST WED-3x SWAP) ---",
         f"{'ID':>2s} {'Group':12s} {'Strategy':23s} {'Sym':6s} | {'n':>5s} {'m>=':>3s} {'Hold':>5s} {'WR%':>5s} {'RR':>5s} {'PF':>5s} | {'2021':>6s} {'2022':>6s} {'2023':>6s} {'2024':>6s} {'2025':>6s} {'2026':>6s} | {'NetR':>7s} {'AnnR':>6s} {'DD_R':>5s} {'Cal':>5s} {'Stag':>4s} {'PosM':>5s} {'rhoD':>5s} {'Y+':>3s}",
@@ -513,7 +515,7 @@ def build_all_20():
         trades_cache[(sid, sym, 1.0)] = [_norm_trade(x, nm) for x in t1]
         trades_cache[(sid, sym, 2.0)] = [_norm_trade(x, nm) for x in t2]
 
-    all_txt = "\n".join(txt_lines + s2_lines + c6_lines) + f"\n\n[Built all 20 v1.25 strategies in {time.time() - t0:.1f}s]\n"
+    all_txt = "\n".join(txt_lines + s2_lines + c6_lines) + f"\n\n[Built all 20 v1.26 strategies in {time.time() - t0:.1f}s]\n"
     print(all_txt, flush=True)
     open(MATRIX_TXT_PATH, "w", encoding="utf-8").write(all_txt)
     open(CATALOG_PATH, "w", encoding="utf-8").write(json.dumps(catalog, indent=2))

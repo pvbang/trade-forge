@@ -287,6 +287,7 @@ export interface EaPreset {
   strategyName: string;
   riskPercent: number;
   riskCap: number;
+  maxSameDirRiskPct?: number;
   dailyLossPct: number;
   maxDrawdownPct: number;
   holidayGuard?: boolean;

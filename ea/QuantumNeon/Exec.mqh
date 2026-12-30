@@ -36,6 +36,20 @@ double g_blRiskPct       = 0.5;
 bool   g_blAllowEntries  = true;
 int    g_blMaxTotalPos   = 0;      // EA-wide total position cap (0 = unlimited)
 bool   g_blAllowOverlap  = false;  // false = block same-side overlapping orders/positions at same price
+double g_blMaxSameDirRiskPct = 0.0; // Max same-direction Open(non-BE)+Pending risk % (0 = off)
+bool   g_blSameDirTrimDue    = false;
+datetime g_blLastSameDirTrim = 0;
+
+//--- Tester-only compliance & load audit telemetry (0 hot-tick overhead)
+long   g_blTesterReqDayBkt            = -1;
+int    g_blTesterReqDayCnt            = 0;
+int    g_blTesterPeakReqDay           = 0;
+int    g_blTesterTotalReqs            = 0;
+int    g_blTesterMaxSimulPos          = 0;
+int    g_blTesterMaxSimulOrd          = 0;
+double g_blTesterPeakOpenSameDirPct   = 0.0;
+double g_blTesterPeakCommitSameDirPct = 0.0;
+int    g_blTesterOppHedgeEntries      = 0;
 #define BL_MARGIN_USE     0.95     // max share of free margin orders may commit
 #define BL_RC_LOCAL_INVALID_STOPS 900001   // internal: deterministic local geometry pre-check failed (not a server reply)
 #define BL_LIVE_MAX_REQ_PER_MIN   45       // live non-urgent request ceiling per minute
@@ -188,7 +202,7 @@ int      g_closeFailPos = 0;
 struct SBlAsyncClose { ulong tk; uint reqId; ulong sentUs; bool urgent; int fastRetries; };
 struct SBlAsyncMod   { ulong tk; uint reqId; double sl; double tp; double dir; bool deferOnFail; ulong sentUs; };
 struct SBlAsyncDel   { ulong tk; uint reqId; ulong sentUs; };
-struct SBlAsyncStop  { uint reqId; long magic; bool isBuy; double price; double vol; ulong sentUs; bool done; bool ok; uint retcode; ulong orderTk; };
+struct SBlAsyncStop  { uint reqId; long magic; bool isBuy; double price; double sl; double vol; ulong sentUs; bool done; bool ok; uint retcode; ulong orderTk; };
 
 SBlAsyncClose g_asyncClose[BL_ASYNC_SLOTS];
 SBlAsyncMod   g_asyncMod[BL_ASYNC_SLOTS];
@@ -409,7 +423,15 @@ bool BL_ReqBudgetOk(datetime now, bool urgentExit = false)
 
 void BL_CountRequest(datetime now)
 {
-   if(g_blIsTester) return;
+   if(g_blIsTester)
+   {
+      g_blTesterTotalReqs++;
+      long dBkt = (long)now / 86400L;
+      if(dBkt != g_blTesterReqDayBkt) { g_blTesterReqDayBkt = dBkt; g_blTesterReqDayCnt = 0; }
+      g_blTesterReqDayCnt++;
+      if(g_blTesterReqDayCnt > g_blTesterPeakReqDay) g_blTesterPeakReqDay = g_blTesterReqDayCnt;
+      return;
+   }
    long minBkt = (long)now / 60;
    if(minBkt != g_blReqMinBucket) { g_blReqMinBucket = minBkt; g_blReqMinCount = 0; }
    long dayBkt = (long)now / 86400;
@@ -624,7 +646,7 @@ void BL_AddAsyncDel(ulong tk, uint reqId, ulong nowUs)
    g_asyncDel[dst].sentUs = nowUs;
 }
 
-void BL_AddAsyncStop(uint reqId, long magic, bool isBuy, double price, double vol, ulong nowUs)
+void BL_AddAsyncStop(uint reqId, long magic, bool isBuy, double price, double sl, double vol, ulong nowUs)
 {
    int dst = -1;
    for(int i = 0; i < BL_ASYNC_SLOTS; i++)
@@ -637,6 +659,7 @@ void BL_AddAsyncStop(uint reqId, long magic, bool isBuy, double price, double vo
    g_asyncStop[dst].magic   = magic;
    g_asyncStop[dst].isBuy   = isBuy;
    g_asyncStop[dst].price   = price;
+   g_asyncStop[dst].sl      = sl;
    g_asyncStop[dst].vol     = vol;
    g_asyncStop[dst].sentUs  = nowUs;
    g_asyncStop[dst].done    = false;
@@ -900,6 +923,17 @@ void BL_ExecInit()
    g_blModeCheckTime  = 0;
    g_blTradeMode      = SYMBOL_TRADE_MODE_FULL;
    g_blLastTrimTime   = 0;
+   g_blSameDirTrimDue = false;
+   g_blLastSameDirTrim = 0;
+   g_blTesterReqDayBkt            = -1;
+   g_blTesterReqDayCnt            = 0;
+   g_blTesterPeakReqDay           = 0;
+   g_blTesterTotalReqs            = 0;
+   g_blTesterMaxSimulPos          = 0;
+   g_blTesterMaxSimulOrd          = 0;
+   g_blTesterPeakOpenSameDirPct   = 0.0;
+   g_blTesterPeakCommitSameDirPct = 0.0;
+   g_blTesterOppHedgeEntries      = 0;
    g_blFriCutoffSec   = -1;
    g_blFriCloseSec    = -1;
    BL_SnapReset();
@@ -930,7 +964,7 @@ void BL_ExecInit()
       g_asyncMod[i].deferOnFail = false;
       g_asyncDel[i].tk   = 0; g_asyncDel[i].reqId   = 0; g_asyncDel[i].sentUs   = 0;
       g_asyncStop[i].reqId = 0; g_asyncStop[i].magic = 0; g_asyncStop[i].isBuy = false;
-      g_asyncStop[i].price = 0.0; g_asyncStop[i].vol = 0.0; g_asyncStop[i].sentUs = 0;
+      g_asyncStop[i].price = 0.0; g_asyncStop[i].sl = 0.0; g_asyncStop[i].vol = 0.0; g_asyncStop[i].sentUs = 0;
       g_asyncStop[i].done = false; g_asyncStop[i].ok = false; g_asyncStop[i].retcode = 0; g_asyncStop[i].orderTk = 0;
    }
    for(int i = 0; i < BL_CLOSED_RING; i++)
@@ -1368,6 +1402,207 @@ void BL_TrimExcessPendingMargin(datetime now)
    }
 }
 
+//--- v1.26 hard same-direction Trade-Idea risk guard (Open non-BE+ + Pending <= g_blMaxSameDirRiskPct)
+double BL_RiskBaseEquity()
+{
+   double bal = AccountInfoDouble(ACCOUNT_BALANCE);
+   double eq  = AccountInfoDouble(ACCOUNT_EQUITY);
+   double base = (bal > 0.0 && eq > 0.0) ? MathMin(bal, eq) : MathMax(bal, eq);
+   return (base > 0.0) ? base : 0.0;
+}
+
+double BL_CalcOrderRiskPct(bool isBuy, double entry, double sl, double vol, double base)
+{
+   if(vol <= 0.0 || base <= 0.0 || entry <= 0.0) return 0.0;
+   if(sl <= 0.0) return MathMax(g_blRiskPct, 1.0); // conservative fallback for unprotected order
+   double downDist = isBuy ? (entry - sl) : (sl - entry);
+   if(downDist <= 1e-9) return 0.0; // locked at BE+ or better -> zero downside risk
+   double ts = 0.0, tv = 0.0;
+   if(!BL_GetTickParams(ts, tv)) return MathMax(g_blRiskPct, 1.0);
+   double riskUsd = vol * (downDist / ts) * tv;
+   return 100.0 * riskUsd / base;
+}
+
+void BL_SameDirRiskBreakdown(bool isBuy, double base,
+                             double &openRiskPct, double &pendRiskPct,
+                             int &openCnt, int &pendCnt)
+{
+   openRiskPct = 0.0; pendRiskPct = 0.0; openCnt = 0; pendCnt = 0;
+   if(base <= 0.0) return;
+
+   int pTot = PositionsTotal();
+   for(int i = pTot - 1; i >= 0; i--)
+   {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(!BL_IsOwnMagic(PositionGetInteger(POSITION_MAGIC))) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      bool posBuy = ((ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+      if(posBuy != isBuy) continue;
+      openCnt++;
+      double openPx = PositionGetDouble(POSITION_PRICE_OPEN);
+      double sl     = PositionGetDouble(POSITION_SL);
+      double vsl    = BL_VirtGetSL(tk);
+      double effSl  = sl;
+      if(vsl > 0.0 && (effSl <= 0.0 || (isBuy ? (vsl > effSl) : (vsl < effSl))))
+         effSl = vsl;
+      double vol = PositionGetDouble(POSITION_VOLUME);
+      openRiskPct += BL_CalcOrderRiskPct(isBuy, openPx, effSl, vol, base);
+   }
+
+   int oTot = OrdersTotal();
+   for(int i = oTot - 1; i >= 0; i--)
+   {
+      ulong tk = OrderGetTicket(i);
+      if(tk == 0) continue;
+      if(!BL_IsOwnMagic(OrderGetInteger(ORDER_MAGIC))) continue;
+      if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
+      ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
+      bool match = isBuy ? (ot == ORDER_TYPE_BUY_STOP || ot == ORDER_TYPE_BUY_LIMIT)
+                         : (ot == ORDER_TYPE_SELL_STOP || ot == ORDER_TYPE_SELL_LIMIT);
+      if(!match) continue;
+      pendCnt++;
+      double op  = OrderGetDouble(ORDER_PRICE_OPEN);
+      if(op <= 0.0) op = OrderGetDouble(ORDER_PRICE_CURRENT);
+      double osl = OrderGetDouble(ORDER_SL);
+      double vol = OrderGetDouble(ORDER_VOLUME_CURRENT);
+      pendRiskPct += BL_CalcOrderRiskPct(isBuy, op, osl, vol, base);
+   }
+
+   for(int i = 0; i < BL_ASYNC_SLOTS; i++)
+   {
+      if(g_asyncStop[i].reqId == 0 || g_asyncStop[i].done) continue;
+      if(g_asyncStop[i].isBuy != isBuy) continue;
+      pendCnt++;
+      pendRiskPct += BL_CalcOrderRiskPct(isBuy, g_asyncStop[i].price, g_asyncStop[i].sl, g_asyncStop[i].vol, base);
+   }
+}
+
+bool BL_EnforceSameDirRisk(bool isBuy, double entry, double sl, double &lots)
+{
+   if(g_blMaxSameDirRiskPct <= 0.0) return true;
+   if(lots <= 0.0) return false;
+   double base = BL_RiskBaseEquity();
+   if(base <= 0.0) return false;
+   double openPct = 0.0, pendPct = 0.0;
+   int oc = 0, pc = 0;
+   BL_SameDirRiskBreakdown(isBuy, base, openPct, pendPct, oc, pc);
+   double remaining = g_blMaxSameDirRiskPct - (openPct + pendPct);
+   if(remaining <= 1e-6)
+   {
+      g_blLastRetcode = TRADE_RETCODE_REJECT;
+      return false;
+   }
+   double reqRisk = BL_CalcOrderRiskPct(isBuy, entry, sl, lots, base);
+   if(reqRisk <= remaining + 1e-9) return true;
+
+   // Auto-trim lot to fit remaining directional risk budget (blocks dust < 25% of intended risk)
+   if(sl <= 0.0)
+   {
+      g_blLastRetcode = TRADE_RETCODE_REJECT;
+      return false;
+   }
+   double downDist = isBuy ? (entry - sl) : (sl - entry);
+   if(downDist <= 1e-9) return true;
+   double ts = 0.0, tv = 0.0;
+   if(!BL_GetTickParams(ts, tv))
+   {
+      g_blLastRetcode = TRADE_RETCODE_REJECT;
+      return false;
+   }
+   double lossPerLot = (downDist / ts) * tv;
+   if(lossPerLot <= 0.0)
+   {
+      g_blLastRetcode = TRADE_RETCODE_REJECT;
+      return false;
+   }
+   double maxMoney = base * remaining / 100.0;
+   double trimmed = MathFloor((maxMoney / lossPerLot) / g_blLotStep + 1e-9) * g_blLotStep;
+   trimmed = NormalizeDouble(trimmed, g_blLotDigits);
+   if(trimmed < g_blLotMin)
+   {
+      g_blLastRetcode = TRADE_RETCODE_REJECT;
+      return false;
+   }
+   double trimRisk = BL_CalcOrderRiskPct(isBuy, entry, sl, trimmed, base);
+   if(trimRisk > remaining + 1e-6 || trimRisk < 0.25 * reqRisk)
+   {
+      g_blLastRetcode = TRADE_RETCODE_REJECT;
+      return false;
+   }
+   lots = trimmed;
+   return true;
+}
+
+void BL_TrimExcessSameDirRiskPendings(datetime now)
+{
+   if(g_blMaxSameDirRiskPct <= 0.0 || OrdersTotal() <= 0) return;
+   if(!g_blSameDirTrimDue && g_blLastSameDirTrim != 0 && (long)(now - g_blLastSameDirTrim) < 5) return;
+   if(!BL_TradeCanManage(now) || BL_InMarketClosedCooldown(now)) return;
+   g_blSameDirTrimDue  = false;
+   g_blLastSameDirTrim = now;
+
+   double base = BL_RiskBaseEquity();
+   if(base <= 0.0) return;
+   MqlTick tk;
+   if(g_snap.valid && !g_snap.dirty && g_snap.tickOk) tk = g_snap.tick;
+   else if(!SymbolInfoTick(_Symbol, tk)) return;
+
+   for(int sidePass = 0; sidePass < 2; sidePass++)
+   {
+      bool isBuy = (sidePass == 0);
+      double mktPx = isBuy ? tk.ask : tk.bid;
+      for(int iter = 0; iter < 8; iter++)
+      {
+         double openPct = 0.0, pendPct = 0.0;
+         int oc = 0, pc = 0;
+         BL_SameDirRiskBreakdown(isBuy, base, openPct, pendPct, oc, pc);
+         if(pendPct <= 0.0 || (openPct + pendPct) <= g_blMaxSameDirRiskPct + 1e-6) break;
+
+         ulong worstTk = 0;
+         double maxDist = -1.0;
+         for(int i = OrdersTotal() - 1; i >= 0; i--)
+         {
+            ulong otk = OrderGetTicket(i);
+            if(otk == 0) continue;
+            if(!BL_IsOwnMagic(OrderGetInteger(ORDER_MAGIC))) continue;
+            if(OrderGetString(ORDER_SYMBOL) != _Symbol) continue;
+            ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
+            bool match = isBuy ? (ot == ORDER_TYPE_BUY_STOP || ot == ORDER_TYPE_BUY_LIMIT)
+                               : (ot == ORDER_TYPE_SELL_STOP || ot == ORDER_TYPE_SELL_LIMIT);
+            if(!match) continue;
+            double op = OrderGetDouble(ORDER_PRICE_OPEN);
+            if(op <= 0.0) op = OrderGetDouble(ORDER_PRICE_CURRENT);
+            double d = MathAbs(op - mktPx);
+            if(d > maxDist) { maxDist = d; worstTk = otk; }
+         }
+         if(worstTk == 0) break;
+         BL_DeleteOrder(worstTk, true);
+         if(!g_blIsTester) break;
+      }
+   }
+}
+
+void BL_TesterSampleAudit(bool isFillIn)
+{
+   if(!g_blIsTester) return;
+   double base = BL_RiskBaseEquity();
+   if(base <= 0.0) return;
+   double ob = 0.0, pb = 0.0, os = 0.0, ps = 0.0;
+   int obc = 0, pbc = 0, osc = 0, psc = 0;
+   BL_SameDirRiskBreakdown(true,  base, ob, pb, obc, pbc);
+   BL_SameDirRiskBreakdown(false, base, os, ps, osc, psc);
+   double maxOpen   = MathMax(ob, os);
+   double maxCommit = MathMax(ob + pb, os + ps);
+   if(maxOpen   > g_blTesterPeakOpenSameDirPct)   g_blTesterPeakOpenSameDirPct   = maxOpen;
+   if(maxCommit > g_blTesterPeakCommitSameDirPct) g_blTesterPeakCommitSameDirPct = maxCommit;
+   int simulPos = obc + osc;
+   int simulOrd = simulPos + pbc + psc;
+   if(simulPos > g_blTesterMaxSimulPos) g_blTesterMaxSimulPos = simulPos;
+   if(simulOrd > g_blTesterMaxSimulOrd) g_blTesterMaxSimulOrd = simulOrd;
+   if(isFillIn && obc > 0 && osc > 0) g_blTesterOppHedgeEntries++;
+}
+
 #include "NewsFilter.mqh"
 
 //--- validate & build pending stop request (shared by sync BL_SendStop & live BL_SendStopAsync)
@@ -1432,6 +1667,8 @@ bool BL_PrepareStopRequest(bool isBuy, double lots, double price, double sl, dou
       g_blLastRetcode = TRADE_RETCODE_LIMIT_ORDERS;
       return false;
    }
+   if(!BL_EnforceSameDirRisk(isBuy, normPx, normSl, lots))
+      return false;
    req.action       = TRADE_ACTION_PENDING;
    req.symbol       = _Symbol;
    req.volume       = lots;
@@ -1483,6 +1720,7 @@ bool BL_SendStop(bool isBuy, double lots, double price, double sl, double tp, lo
       g_blLastRetcode = res.retcode;
       orderOut = res.order;
       BL_SnapInvalidate();
+      BL_TesterSampleAudit(false);
       return true;
    }
    g_blLastRetcode = res.retcode;
@@ -1513,7 +1751,7 @@ bool BL_SendStopAsync(bool isBuy, double lots, double price, double sl, double t
    {
       g_blLastRetcode = res.retcode;
       reqIdOut = res.request_id;
-      BL_AddAsyncStop(reqIdOut, magic, isBuy, req.price, lots, nowUs);
+      BL_AddAsyncStop(reqIdOut, magic, isBuy, req.price, req.sl, req.volume, nowUs);
       BL_SnapInvalidate();
       return true;
    }
@@ -1583,6 +1821,8 @@ bool BL_PrepareLimitRequest(bool isBuy, double lots, double price, double sl, do
       g_blLastRetcode = TRADE_RETCODE_LIMIT_ORDERS;
       return false;
    }
+   if(!BL_EnforceSameDirRisk(isBuy, normPx, normSl, lots))
+      return false;
    req.action       = TRADE_ACTION_PENDING;
    req.symbol       = _Symbol;
    req.volume       = lots;
@@ -1634,6 +1874,7 @@ bool BL_SendLimit(bool isBuy, double lots, double price, double sl, double tp, l
       g_blLastRetcode = res.retcode;
       orderOut = res.order;
       BL_SnapInvalidate();
+      BL_TesterSampleAudit(false);
       return true;
    }
    g_blLastRetcode = res.retcode;
@@ -1694,13 +1935,16 @@ bool BL_SendMarket(bool isBuy, double lots, double sl, double tp, long magic, st
          g_blLastRetcode = TRADE_RETCODE_INVALID_STOPS;
          return false;
       }
+      double sendLots = lots;
+      if(!BL_EnforceSameDirRisk(isBuy, price, normSl, sendLots))
+         return false;
       MqlTradeRequest req;
       MqlTradeResult  res;
       ZeroMemory(req);
       ZeroMemory(res);
       req.action       = TRADE_ACTION_DEAL;
       req.symbol       = _Symbol;
-      req.volume       = lots;
+      req.volume       = sendLots;
       req.type         = isBuy ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
       req.price        = price;
       req.sl           = normSl;
@@ -1728,6 +1972,7 @@ bool BL_SendMarket(bool isBuy, double lots, double sl, double tp, long magic, st
          g_blLastRetcode = res.retcode;
          posOut = res.order;
          BL_SnapInvalidate();
+         BL_TesterSampleAudit(false);
          return true;
       }
       g_blLastRetcode = res.retcode;
@@ -2486,6 +2731,8 @@ void BL_OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeReque
                   ulong posId  = (ulong)HistoryDealGetInteger(trans.deal, DEAL_POSITION_ID);
                   double inPx  = HistoryDealGetDouble(trans.deal, DEAL_PRICE);
                   BL_RecordOpenDeal(posId, inPx);
+                  g_blSameDirTrimDue = true;
+                  BL_TesterSampleAudit(true);
                }
                else if(de == DEAL_ENTRY_OUT || de == DEAL_ENTRY_OUT_BY || de == DEAL_ENTRY_INOUT)
                {
